@@ -1,5 +1,11 @@
 # Punto de control — leer antes de continuar
 
+## VIGENTE — Revisión del 28 de noviembre de 2026
+
+- Comprobado en producción: calendario NBA y cuotas funcionando (tarea diaria 2×/día sin fallos desde el 13/11; 334 créditos de The Odds API restantes). **Box scores parados en el 31/10: ningún envío desde el PC del propietario desde el 1/11**; el endpoint de ingesta responde correctamente (401 sin clave). Ninguna ejecución manual de «Sincronizar ahora». Variables de Vercel sin cambios desde el 1/11.
+- Corregido: la edición diaria compraba líneas de puntos de jugadores (créditos) antes de comprobar si los datos estaban al día; ahora las comprobaciones gratuitas van primero (3 pruebas nuevas). 612 + 48 pruebas, check 0/0, build OK.
+- Bloqueo: sin box scores no hay señales, resultados ni calibración real. Hace falta el registro `nio_registro.txt` del PC para diagnosticar; ninguna carpeta del PC está compartida con la sesión.
+
 ## VIGENTE — Misión de transformación (12–13 de noviembre de 2026)
 
 - Entregable: `docs/NIOSPORTS_PRO_FINAL_AUDIT.md`. Commits b7e77acf → (este). Todo en `main` y en `claude/focused-ramanujan-9avptc`.

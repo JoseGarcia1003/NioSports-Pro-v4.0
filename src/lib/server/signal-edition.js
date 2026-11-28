@@ -21,15 +21,17 @@ export async function ensureEdition(db, env, { now = Date.now() } = {}) {
   let edition = await readEdition(db, day);
   if (edition) return { day, edition, reason: null, created: false };
   try {
+    // Free checks first (cached schedule, stored box scores); sportsbook lines cost
+    // credits and are only requested once an edition can actually be published.
+    const board = await loadBoard(db, env.BALLDONTLIE_API_KEY, 0);
+    if (!board.games.some(g => Date.parse(g.datetime) > now)) return { day, edition: null, reason: 'no_upcoming_games', created: false };
+    const boxScoresThrough = board.players.reduce((m, p) => (p.games?.[0]?.[0] > m ? p.games[0][0] : m), '');
+    if (!freshness(SPORTS_CONFIG.nba.freshness.boxScores, boxScoresThrough, day).usable) return { day, edition: null, reason: 'data_stale', created: false };
     const store = supabaseStore(db);
     const apiKey = env.ODDS_API_KEY || '';
     const totals = await getNbaTotals({ store, apiKey });
     const market = totals.ok ? await getNbaPlayerPoints({ store, apiKey, events: totals.events, quotaHint: totals.quotaRemaining }) : totals;
     if (!market.ok || !market.players || !Object.keys(market.players).length) return { day, edition: null, reason: 'lines_unavailable', created: false };
-    const board = await loadBoard(db, env.BALLDONTLIE_API_KEY, 0);
-    if (!board.games.some(g => Date.parse(g.datetime) > now)) return { day, edition: null, reason: 'no_upcoming_games', created: false };
-    const boxScoresThrough = board.players.reduce((m, p) => (p.games?.[0]?.[0] > m ? p.games[0][0] : m), '');
-    if (!freshness(SPORTS_CONFIG.nba.freshness.boxScores, boxScoresThrough, day).usable) return { day, edition: null, reason: 'data_stale', created: false };
     const entries = buildSignals({ players: board.players, market: market.players, games: board.games, defense: board.defense, now });
     await db.from('nba_signal_editions').upsert({ day, method: SIGNAL_METHOD, entries }, { onConflict: 'day', ignoreDuplicates: true });
     edition = await readEdition(db, day);
