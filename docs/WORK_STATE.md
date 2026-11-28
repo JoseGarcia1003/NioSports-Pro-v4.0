@@ -1,5 +1,17 @@
 # Punto de control — leer antes de continuar
 
+## VIGENTE — Actualización del entorno de build y pruebas (28 de noviembre de 2026)
+
+- Rama `claude/loving-pascal-v4vj7x`. No publicado en `main` (pendiente de que el propietario lo pida).
+- Cambio (solo `package.json` y `package-lock.json`, sin `--force` ni `--legacy-peer-deps`): vite 5.4.21 → 8.4.0, vitest 1.6.1 → 5.1.2 (elimina tinypool y vite-node), @sveltejs/vite-plugin-svelte 4.0.4 → 7.3.2, @sveltejs/kit 2.70.3 → 2.70.4, @testing-library/svelte 5.3.1 → 5.4.2. Sin cambios: adapter-vercel 5.10.3, @vite-pwa/sveltekit 1.1.0, jsdom 29, svelte-check 3, y ninguna dependencia de ejecución (firebase, stripe, supabase, sentry…). Ningún archivo de configuración ni prueba modificado.
+- `npm audit`: antes 19 avisos (2 críticos, 2 altos, 14 moderados, 1 bajo); después 12 (0 críticos, 1 alto, 10 moderados, 1 bajo). El aviso del 1/11 contaba 21: la base de avisos cambia con el tiempo.
+- Alto restante, justificado: @sveltejs/kit GHSA «DoS while parsing form data from a remote functions `form`» (≥2.42.0 ≤3.1.0). Solo afecta a *remote functions*, que el proyecto no activa (`kit.experimental.remoteFunctions` ausente; ningún `*.remote.js` ni `$app/server`). No hay arreglo en Kit 2: exige Kit 3 (Vite 8, TypeScript 6, Node ≥22.17, adapter-vercel 7), un cambio mayor del framework fuera de este alcance.
+- Moderados restantes (preexistentes): adapter-vercel <6.3.5 (*cache poisoning* vía `__pathname`, rutas prerenderizadas como regex), @vite-pwa/sveltekit/vite-plugin-pwa/workbox-build/glob/minimatch, @sentry/sveltekit → @sentry/bundler-plugins → glob; bajo: cookie <0.7 (vía Kit 2). `security-audit.yml` (falla en moderate+) seguirá fallando, como antes.
+- Por qué NO se subió adapter-vercel a 6.3.5: su trazador (@vercel/nft 1.x) sigue el `createRequire('vite')` del plugin de Vite que `@sentry/sveltekit` reexporta desde su entrada de servidor (importada en `hooks.server.js`). La función pasaba de 19 MB a 155 MB e incluía Vite 8, rolldown, el binario de Node y `/usr/bin/ldd`, con `handler` en ruta absoluta. Con adapter 5.10.3 la función es idéntica a la base (19 MB, mismos módulos, `config.json` idéntico).
+- Verificación (instalación limpia `npm ci`, Node 22.23): 609/609 y 48/48 pruebas; svelte-check 0/0; build OK. Comparado con un build de la base en un worktree aparte: mismas funciones, mismas rutas de Vercel, misma configuración de service worker (NetworkOnly en /api/, skipWaiting, limpieza), mismo manifiesto; precache 135 → 120 entradas por el nuevo empaquetado (rolldown). `vite preview` de ambas: mismos códigos en 12 rutas, mismas cabeceras (CSP con nonce incluida) salvo `Link` de precarga; en Chromium mismo texto renderizado y mismos errores (503 por BD no configurada en local).
+- Requisito nuevo: vitest 5 pide Node ^22.12 o ≥24. CI (`ci.yml`) usa Node 24 y Vercel nodejs24.x. `backtesting.yml` y `security-audit.yml` siguen en Node 20 pero no ejecutan Vite ni Vitest (solo aviso EBADENGINE de npm).
+- Siguiente acción técnica propuesta: (1) aislar el código de build de Sentry de la función (o esperar a que Sentry lo separe) y entonces subir adapter-vercel a 6.3.5 para cerrar los dos moderados de enrutado; (2) evaluar Kit 3 como migración propia.
+
 ## VIGENTE — Misión de transformación (12–13 de noviembre de 2026)
 
 - Entregable: `docs/NIOSPORTS_PRO_FINAL_AUDIT.md`. Commits b7e77acf → (este). Todo en `main` y en `claude/focused-ramanujan-9avptc`.
@@ -9,7 +21,7 @@
 - **Bloqueo real**: `stats.nba.com` y `cdn.nba.com` rechazan servidores en la nube (timeout en Vercel; «Access Denied» desde este entorno). No se disfrazan peticiones. Los box scores siguen dependiendo de la tarea del PC del propietario; último partido cargado 31/10 → sin señales nuevas hasta que se ejecute.
 - Entorno de la sesión: `niosports-pro` permite `cdn.nba.com`, `statsapi.mlb.com` y el dominio de producción (para comprobar la web directamente).
 - Pendiente del propietario: (1) activar la tarea diaria del PC o contratar un proveedor de box scores apto para servidores; (2) confirmar un inicio de sesión con Google y con correo en producción tras el cambio de CSP; (3) `OWNER_USER_IDS`; (4) rotar claves; (5) revisión legal.
-- Siguiente acción técnica: cuando haya box scores nuevos, comprobar que la tarea de las 16:40 UTC sella la edición (seq 2 en `prediction_seals`) y que al día siguiente se liquida; recoger Web Vitals de campo posteriores al nuevo arranque. Actualización mayor de vitest/vite pendiente (avisos solo de desarrollo).
+- Siguiente acción técnica: cuando haya box scores nuevos, comprobar que la tarea de las 16:40 UTC sella la edición (seq 2 en `prediction_seals`) y que al día siguiente se liquida; recoger Web Vitals de campo posteriores al nuevo arranque. Actualización mayor de vitest/vite: hecha el 28/11 (ver sección superior).
 
 ## VIGENTE — Misión «plataforma de nivel mundial» (7 de noviembre de 2026)
 
