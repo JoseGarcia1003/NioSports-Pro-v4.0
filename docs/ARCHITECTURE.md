@@ -86,6 +86,25 @@ Historial de la versión 1.0.0. Prueba del 19/02 al 12/04/2026 (7.167 casos por 
 
 La IA no produce probabilidades: solo explica una ficha de datos y su texto pasa por `verifyAnalysis` (cifras con fuente, fechas registradas, sin lesiones sin dato, sin lenguaje de certeza ni causalidad).
 
+## 4 bis. Tendencias (`src/lib/trends`, `src/lib/nba/trends.js`)
+
+- Página `/sports/nba/tendencias`, API `/api/nba/trends?home=&visitor=&day=0|1`. Registro común a todos los deportes en `src/lib/trends/contract.js`; textos por clave en `src/lib/i18n/{es,en}/tendencias.js`.
+- Cada tendencia compara al jugador o equipo **consigo mismo** fuera de la condición y en la misma temporada, guarda todos sus partidos, corrige por el número de comparaciones (Benjamini-Hochberg por tipo y partido) y ofrece una cifra «esperable» = habitual + diferencia × n / (n + k).
+- `k` y `repeats` se miden, no se eligen: `scripts/measure-nba-trends.mjs` compara lo visto primero con lo ocurrido después y escribe `src/lib/nba/trend-evidence.json`. Un tipo se considera repetible si conserva al menos el 25 % de la diferencia y su intervalo del 95 % no incluye el cero; si no, nunca pasa de «dato histórico».
+- Medición del 24/12/2026 (1.676 partidos, 2025-26 y 2026-27):
+
+| Tipo | Diferencia que se conserva | Intervalo 95 % | ¿Se repite? |
+|---|---|---|---|
+| Compañero sin la figura | 45 % | 33–56 % | Sí |
+| Equipo sin la figura | 39 % | 17–60 % | Sí |
+| Equipo contra un rival | 20 % | 1–39 % | No alcanza el umbral |
+| Ventaja propia de local | 13 % | −9–30 % | No |
+| Jugador contra un rival | 5 % | 1–8 % | No |
+
+- Límites: dos temporadas; ausencia = no jugó (incluye descansos); sin parte de lesiones; asociación, no causa. La medición no publica probabilidades ni alimenta el modelo.
+- Repetir la medición cuando `nba_results` tenga las cinco temporadas anteriores, que `syncPastResults` carga sola (dos peticiones por minuto como máximo, tarea diaria y visitas a la página). Exportar filas a CSV con la cabecera indicada en el script.
+- Los box scores incompletos (menos de 235 minutos por equipo o puntos distintos del resultado final) se excluyen.
+
 ## 5. Sellado y verificación
 
 - Texto exacto = JSON canónico (RFC 8785) con esquema, edición, modelo, datos usados, entradas y huella previa. Huella = SHA-256 del texto.

@@ -148,9 +148,12 @@ export async function syncPastResults(db, { today, apiKey, maxRequests = 2, time
 /** The same, on demand: two requests a minute at most for the whole site. */
 export async function catchUpHistory(db, { today, apiKey, locks = supabaseStore(db), fetchImpl = fetch }) {
   try {
-    if (!apiKey || !(await locks.lock('nba:results:history', BACKFILL_EVERY_S))) return null;
+    // Seasons fill newest first: the oldest one being closed means all are.
+    const oldest = pastSeasons(today).at(-1), last = await lastResultDay(db, oldest);
+    if (last && last >= `${Number(oldest.slice(0, 4)) + 1}-${CLOSED_FROM}`) return { complete: true, stored: 0 };
+    if (!apiKey || !(await locks.lock('nba:results:history', BACKFILL_EVERY_S))) return { complete: false, stored: 0 };
     return await syncPastResults(db, { today, apiKey, maxRequests: 2, timeoutMs: 3500, fetchImpl });
-  } catch { return null; }
+  } catch { return { complete: false, stored: 0 }; }
 }
 
 /** Every stored result of the given teams, newest first; empty while there is none. */

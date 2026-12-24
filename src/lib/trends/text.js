@@ -17,7 +17,7 @@ export function shortName(name) {
 
 export function trendText(t) {
   const p = t.params, rising = t.value >= t.baseline.value;
-  const base = { subject: t.subject.type === 'player' ? shortName(t.subject.name) : t.subject.name, rival: t.opponent?.name, absent: shortName(p.absent), n: t.sample.n, metric: tr(METRICS[t.metric]), value: num(t.value), usual: num(t.baseline.value) };
+  const base = { subject: t.subject.name, rival: t.opponent?.name, absent: shortName(p.absent), n: t.sample.n, metric: tr(METRICS[t.metric]), value: num(t.value), usual: num(t.baseline.value) };
   switch (t.textKey) {
     case 'trend.absence_player': return tr(rising ? 'trend.absence_player.up' : 'trend.absence_player.down', base);
     case 'trend.vs_opponent': return tr('trend.vs_opponent', base);
