@@ -8,12 +8,12 @@
 </script>
 
 <div class="stale" role="note">
-  <span aria-hidden="true">!</span>
   <p><b>{what} están atrasadas{#if through}: llegan hasta el {longDate(through)}{/if}.</b> {detail}</p>
 </div>
 
 <style>
-  .stale { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start; margin: 0 0 16px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--nio-miss) 45%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--nio-miss) 9%, var(--nio-surface)); color: var(--nio-ink); font-size: 14px; line-height: 1.55; }
-  .stale span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--nio-miss); color: var(--nio-miss); font-weight: 800; }
+  .stale { position: relative; margin: 0 0 20px; padding: 2px 0 2px 18px; max-width: 900px; color: var(--nio-muted); font-size: 14px; line-height: 1.55; }
+  .stale::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: var(--nio-miss); }
   .stale p { margin: 0; }
+  .stale b { color: var(--nio-ink); font-weight: 600; }
 </style>

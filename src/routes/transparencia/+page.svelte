@@ -120,9 +120,9 @@
 </div>
 
 <style>
-  .page { max-width: 1000px; margin: 0 auto; padding: 32px 24px 100px; color: var(--nio-ink); font-variant-numeric: tabular-nums; }
-  .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--nio-muted); margin: 0 0 8px; }
-  h1 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(34px, 4.2vw, 52px); line-height: .95; margin: 0 0 12px; }
+  .page { max-width: 1320px; margin: 0 auto; padding: 26px 24px 100px; color: var(--nio-ink); font-variant-numeric: tabular-nums; }
+  .eyebrow { font-size: 14px; color: var(--nio-muted); margin: 0 0 6px; }
+  h1 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(34px, 4vw, 52px); line-height: .95; margin: 0 0 12px; }
   h2 { font-family: var(--font-display); text-transform: uppercase; font-size: 22px; margin: 0 0 10px; }
   h3 { font-size: 15px; margin: 14px 0 6px; }
   .lead { color: var(--nio-muted); line-height: 1.6; max-width: 760px; margin: 0 0 20px; }
@@ -132,23 +132,23 @@
   .warn { padding: 12px 14px; border-radius: 12px; background: var(--nio-gold-soft); border: 1px solid var(--nio-gold-border); font-size: 13px; line-height: 1.55; margin: 0 0 16px; }
   .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
   .tile { border: 1px solid var(--nio-border); border-radius: 14px; background: var(--nio-surface); padding: 14px; display: grid; gap: 2px; }
-  .tile small { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--nio-muted); font-weight: 600; }
+  .tile small { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--nio-muted); font-weight: 600; }
   .tile b { font-family: var(--font-display); font-size: 34px; line-height: 1.05; }
   .tile b.hit { color: var(--nio-hit); }
   .tile em { font-style: normal; font-size: 12px; color: var(--nio-muted); }
   .block { border-top: 1px solid var(--nio-border); padding-top: 18px; margin-top: 18px; }
   .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 0 0 14px; }
   .metrics div { border: 1px solid var(--nio-border); border-radius: 12px; padding: 10px 12px; background: var(--nio-surface); }
-  dt { font-size: 11px; color: var(--nio-muted); font-weight: 600; }
+  dt { font-size: 13px; color: var(--nio-muted); font-weight: 600; }
   dd { margin: 4px 0 0; font-family: var(--font-display); font-size: 22px; }
   .scroller { overflow-x: auto; border: 1px solid var(--nio-border); border-radius: 12px; background: var(--nio-surface); }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--nio-border); white-space: nowrap; }
   th[scope='row'], thead th:first-child { text-align: left; }
-  thead th { background: var(--nio-raised); color: var(--nio-muted); font-size: 11px; }
+  thead th { background: var(--nio-raised); color: var(--nio-muted); font-size: 13px; }
   .chart { margin: 0 0 14px; display: grid; gap: 8px; max-width: 440px; }
   .chart svg { width: 100%; height: auto; }
-  .chart text { font-size: 11px; fill: var(--nio-muted); }
+  .chart text { font-size: 13px; fill: var(--nio-muted); }
   .chart text.title { font-size: 12px; font-weight: 600; fill: var(--nio-ink); }
   .grid { stroke: var(--nio-border); stroke-width: 1; }
   circle.thin { opacity: .35; }

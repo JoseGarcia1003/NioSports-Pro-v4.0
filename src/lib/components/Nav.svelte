@@ -134,8 +134,8 @@
   .nav :is(button, a):focus-visible { outline: 2px solid var(--nav-accent); outline-offset: 3px; }
 
   .nav__inner {
-    max-width: 1280px; margin: 0 auto; height: 100%;
-    padding: 0 20px; display: flex; align-items: center; gap: 8px;
+    max-width: 1320px; margin: 0 auto; height: 100%;
+    padding: 0 24px; display: flex; align-items: center; gap: 8px;
   }
 
   .nav__brand {
@@ -150,12 +150,14 @@
   }
   .nav__link {
     display: flex; align-items: center; gap: 6px;
-    padding: 7px 12px; border-radius: 8px; text-decoration: none;
-    font-size: 0.82rem; font-weight: 600;
+    padding: 7px 13px; border-radius: 8px; text-decoration: none;
+    font-size: 14px; font-weight: 600;
     color: var(--color-text-muted); transition: color 0.15s, background 0.15s; white-space: nowrap;
   }
   .nav__link:hover { color: var(--nav-text); background: var(--color-bg-elevated); }
-  .nav__link--active { color: var(--nav-accent); background: var(--nav-active-bg); box-shadow: inset 0 -2px var(--nio-gold); }
+  .nav__link--active { color: var(--nav-accent); position: relative; }
+  /* The gold seam travels to the new section on every page change. */
+  .nav__link--active::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -10px; height: 3px; border-radius: 3px 3px 0 0; background: var(--nio-gold); view-transition-name: nav-seam; }
 
   /* Controls */
   .nav__controls {
@@ -211,7 +213,8 @@
   @media (max-width: 768px) {
     .nav__links { display: none; }
   }
-  @media (max-width: 400px) {
+  @media (max-width: 768px) { .nav__inner { padding: 0 16px; } }
+  @media (max-width: 340px) {
     .nav__brand :global(.logo__text) { display: none; }
   }
 </style>

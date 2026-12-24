@@ -1,8 +1,29 @@
 <script>
- import { page } from '$app/stores';
- import { PRIMARY_NAV,navActive } from '$lib/product/navigation.js';
- import { Home,Dribbble,Volleyball,Signal,Wallet,User } from 'lucide-svelte';
- const icons={Home,Dribbble,Volleyball,Signal,Wallet,User};
+  import { page } from '$app/stores';
+  import { PRIMARY_NAV, navActive } from '$lib/product/navigation.js';
+  import { Home, Dribbble, Volleyball, Signal, Wallet } from 'lucide-svelte';
+  const icons = { Home, Dribbble, Volleyball, Signal, Wallet };
+  // Cuenta lives in the avatar at the top, so five destinations get real room.
+  const items = PRIMARY_NAV.filter(item => item.href !== '/account');
 </script>
-<nav class="bottom" aria-label="Navegación móvil">{#each PRIMARY_NAV as item}<a href={item.href} class:active={navActive(item,$page.url.pathname)} aria-current={navActive(item,$page.url.pathname)?'page':undefined}><svelte:component this={icons[item.icon]} size={20}/><span>{item.label}</span></a>{/each}</nav>
-<style>.bottom{display:none;position:fixed;bottom:0;left:0;right:0;z-index:100;background:var(--nio-chrome);border-top:1px solid var(--nio-border);padding:8px 4px max(8px,env(safe-area-inset-bottom));grid-template-columns:repeat(6,minmax(0,1fr))}.bottom a{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 0;text-decoration:none;color:var(--nio-muted);font-size:10px;border-radius:10px}.bottom a.active{color:var(--nio-ink);background:var(--nio-selection);box-shadow:inset 0 -2px var(--nio-gold)}.bottom a:focus-visible{outline:2px solid var(--nio-gold)}@media(max-width:768px){.bottom{display:grid}}</style>
+
+<nav class="bottom" aria-label="Navegación móvil">
+  {#each items as item}
+    {@const on = navActive(item, $page.url.pathname)}
+    <a href={item.href} class:active={on} aria-current={on ? 'page' : undefined}>
+      <svelte:component this={icons[item.icon]} size={22} strokeWidth={on ? 2.4 : 1.9} /><span>{item.label}</span>
+    </a>
+  {/each}
+</nav>
+
+<style>
+  .bottom { display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 100; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 6px max(6px, env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--nio-chrome) 88%, transparent); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); border-top: 1px solid var(--nio-border); }
+  a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 11px 0 7px; text-decoration: none; color: var(--nio-muted); font-size: 12px; font-weight: 500; border-radius: 12px; transition: color .18s, transform .18s; }
+  a:active { transform: scale(.93); }
+  .active { color: var(--nio-ink); font-weight: 700; }
+  .active :global(svg) { color: var(--nio-accent); }
+  .active::before { content: ''; position: absolute; top: -1px; width: 34px; height: 3px; border-radius: 0 0 3px 3px; background: var(--nio-gold); view-transition-name: tab-seam; }
+  a:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: -2px; }
+  @media (max-width: 768px) { .bottom { display: grid; } }
+  @media (prefers-reduced-motion: reduce) { a { transition: none; } a:active { transform: none; } }
+</style>

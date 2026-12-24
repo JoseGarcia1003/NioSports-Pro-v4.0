@@ -1,5 +1,5 @@
 <script>
-  import { ArrowUpRight, ArrowRight, Check, ChevronDown } from 'lucide-svelte';
+  import { ArrowDown, Check, ChevronDown } from 'lucide-svelte';
   import Logo from '$lib/components/Logo.svelte';
   import NbaTodayBoard from '$lib/components/NbaTodayBoard.svelte';
 
@@ -24,30 +24,25 @@
   </header>
 
   <section class="hero" aria-labelledby="landing-title">
+    <h1 id="landing-title">El partido,<br />explicado<br /><span>con datos.</span></h1>
     <div class="copy">
-      <p class="eyebrow">NBA · Tenis · Bankroll</p>
-      <h1 id="landing-title">El partido,<br />explicado<br /><span>con datos.</span></h1>
-      <p class="intro">Calendario real, contexto de cada encuentro y control de tu bankroll. Cada cifra indica su fuente y su hora; si un dato falta, lo verás como ausencia, nunca inventado.</p>
+      <p class="intro">Marcadores en vivo, cada jugador frente a su línea y el control de tu bankroll. Cada cifra dice su fuente y su hora; si un dato falta, lo decimos.</p>
       <div class="actions">
-        <a class="primary" href="/login?modo=registro">Crear cuenta gratis <ArrowUpRight size={18} /></a>
-        <a class="secondary" href="#ofrece">Ver qué incluye <ArrowRight size={16} /></a>
+        <a class="primary" href="/login?modo=registro">Crear cuenta gratis</a>
+        <a class="secondary" href="#ofrece">Qué incluye <ArrowDown size={16} /></a>
       </div>
     </div>
-
-    <NbaTodayBoard limit={5} cta={{ href: '/login?next=%2Fsports%2Fnba', label: 'Entra para ver todos los partidos y sus props' }} />
   </section>
 
+  <div class="live"><NbaTodayBoard cta={{ href: '/login?next=%2Fsports%2Fnba', label: 'Entra para analizar este partido' }} /></div>
+
   <section class="offer" id="ofrece" aria-labelledby="offer-title">
-    <div class="section-head"><p class="eyebrow">Qué encontrarás</p><h2 id="offer-title">Lo que ya funciona y lo que estamos construyendo.</h2></div>
-    <div class="cards">
+    <h2 id="offer-title">Todo lo que puedes hacer hoy</h2>
+    <ul>
       {#each offer as item}
-        <article>
-          <span class="chip" class:on={item.live}>{item.status}</span>
-          <h3>{item.title}</h3>
-          <p>{item.text}</p>
-        </article>
+        <li><h3>{item.title}</h3><p>{item.text}</p><span class="chip" class:on={item.live}>{item.status}</span></li>
       {/each}
-    </div>
+    </ul>
   </section>
 
   <section class="principles" id="principios" aria-label="Principios">
@@ -75,9 +70,8 @@
 <style>
   :global(html) { scroll-behavior: smooth; }
   .landing [id] { scroll-margin-top: 24px; }
-  .landing { position: relative; min-height: 100vh; background: radial-gradient(1100px 520px at 78% 8%, color-mix(in srgb, var(--nio-gold) 13%, transparent), transparent 62%), radial-gradient(900px 600px at 0% 0%, color-mix(in srgb, var(--nio-gold) 5%, transparent), transparent 60%), var(--nio-page); color: var(--nio-ink); font-family: var(--font-sans); font-variant-numeric: lining-nums tabular-nums; }
-  .landing > * { max-width: 1240px; margin-inline: auto; padding-inline: 28px; }
-  .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--nio-muted); margin: 0 0 10px; }
+  .landing { position: relative; min-height: 100vh; background: var(--nio-page); color: var(--nio-ink); font-family: var(--font-sans); font-variant-numeric: lining-nums tabular-nums; }
+  .landing > * { max-width: 1368px; margin-inline: auto; padding-inline: 24px; }
 
   .masthead { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 18px; }
   .brand { text-decoration: none; color: inherit; }
@@ -90,25 +84,27 @@
   .join:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 3px; }
   .sign-in { min-height: var(--tap, 44px); display: inline-flex; align-items: center; padding: 0 16px; border: 1px solid var(--nio-border); border-radius: 10px; background: var(--nio-surface); color: var(--nio-ink); text-decoration: none; font-size: 14px; font-weight: 600; }
 
-  .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 56px; align-items: start; padding-block: 56px 72px; }
-  h1 { font-family: var(--font-display); text-transform: uppercase; font-size: clamp(56px, 8.4vw, 118px); line-height: .9; letter-spacing: -.005em; font-weight: 800; margin: 0 0 26px; color: var(--nio-ink); }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 40px; align-items: end; padding-block: 44px 48px; }
+  .live { padding-bottom: 72px; }
+  h1 { font-family: var(--font-display); text-transform: uppercase; font-size: clamp(58px, 9.4vw, 142px); line-height: .84; letter-spacing: -.012em; font-weight: 800; margin: 0; color: var(--nio-ink); }
   h1 span { color: var(--nio-accent); }
-  .intro { font-size: 17px; line-height: 1.7; color: var(--nio-muted); max-width: 540px; margin: 0 0 30px; }
+  .intro { font-size: 17px; line-height: 1.6; color: var(--nio-muted); max-width: 440px; margin: 0 0 24px; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
-  .primary { min-height: 52px; box-shadow: 0 10px 30px color-mix(in srgb, var(--nio-gold) 25%, transparent); display: inline-flex; align-items: center; gap: 10px; padding: 0 22px; border-radius: 12px; background: var(--nio-action); color: var(--nio-action-ink); text-decoration: none; font-weight: 600; font-size: 15px; }
-  .primary :global(svg) { color: var(--nio-action-icon); }
+  .primary { min-height: 52px; transition: filter .18s, transform .18s; display: inline-flex; align-items: center; gap: 10px; padding: 0 22px; border-radius: 12px; background: var(--nio-action); color: var(--nio-action-ink); text-decoration: none; font-weight: 600; font-size: 15px; }
+  .primary:hover { filter: brightness(1.08); } .primary:active { transform: scale(.97); }
   .secondary { display: inline-flex; align-items: center; gap: 8px; color: var(--nio-ink); text-decoration: none; font-weight: 600; font-size: 15px; min-height: 44px; }
   .primary:focus-visible, .secondary:focus-visible, .sign-in:focus-visible, summary:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 3px; }
 
 
   .offer { padding-block: 24px 56px; }
-  .section-head h2, .questions h2 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(32px, 4vw, 52px); letter-spacing: 0; margin: 0 0 26px; max-width: 640px; line-height: 1.15; }
-  .cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
-  .cards article { display: flex; flex-direction: column; gap: 10px; padding: 20px; border: 1px solid var(--nio-border); border-radius: 14px; background: var(--nio-surface); }
-  .cards h3 { font-size: 17px; margin: 0; letter-spacing: -.01em; }
-  .cards p { font-size: 13.5px; line-height: 1.6; color: var(--nio-muted); margin: 0; flex: 1; }
-  .chip { align-self: flex-start; font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: var(--nio-raised); color: var(--nio-muted); }
-  .chip.on { background: var(--nio-gold-soft); color: var(--nio-accent); border: 1px solid var(--nio-gold-border); }
+  .offer h2, .questions h2 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(36px, 4.6vw, 64px); letter-spacing: -.005em; margin: 0 0 24px; line-height: .95; text-wrap: balance; }
+  .offer ul { list-style: none; margin: 0; padding: 0; }
+  .offer li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 130px; gap: 32px; align-items: center; padding: 24px 0; border-top: 1px solid var(--nio-border); }
+  .offer h3 { font-family: var(--font-display); text-transform: uppercase; font-weight: 700; font-size: 30px; line-height: 1; margin: 0; transition: transform .25s var(--ease-out), color .25s; }
+  .offer li:hover h3 { transform: translateX(8px); color: var(--nio-accent); }
+  .offer p { font-size: 16px; line-height: 1.6; color: var(--nio-muted); margin: 0; }
+  .chip { justify-self: end; font-size: 14px; font-weight: 600; color: var(--nio-muted); }
+  .chip.on { color: var(--nio-accent); }
 
   .principles { display: flex; flex-wrap: wrap; gap: 12px 30px; padding-block: 26px; border-block: 1px solid var(--nio-border); }
   .principles p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 500; }
@@ -124,12 +120,10 @@
   footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; padding-block: 28px 40px; border-top: 1px solid var(--nio-border); font-size: 13px; color: var(--nio-muted); }
   footer nav { display: flex; flex-wrap: wrap; gap: 18px; }
 
-  @media (max-width: 1100px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; gap: 36px; padding-block: 32px 48px; } .questions { grid-template-columns: 1fr; gap: 8px; } }
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; gap: 26px; padding-block: 24px 36px; } .live { padding-bottom: 52px; } .offer li { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; } .offer p { grid-column: 1 / -1; grid-row: 2; } .questions { grid-template-columns: 1fr; gap: 8px; } }
   @media (max-width: 640px) {
     .landing > * { padding-inline: 16px; }
     .masthead nav { display: none; }
-    .cards { grid-template-columns: 1fr; }
   }
-  @media (prefers-reduced-motion: reduce) { details[open] summary :global(svg) { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .offer li:hover h3, .primary:active { transform: none; } details[open] summary :global(svg) { transform: none; } }
 </style>

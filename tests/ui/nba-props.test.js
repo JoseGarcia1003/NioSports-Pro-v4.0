@@ -3,6 +3,7 @@ import { render, cleanup, waitFor, fireEvent } from '@testing-library/svelte';
 // The board calls the APIs with the user's session; tests route it to the stubbed fetch.
 vi.mock('$lib/services/authenticated-fetch.js', () => ({ authenticatedFetch: (url, options) => fetch(url, options) }));
 import NbaPropsBoard from '../../src/lib/components/NbaPropsBoard.svelte';
+import { resetNbaBoard } from '../../src/lib/stores/nba-board.js';
 
 // newest first: [date, opp, home, min, pts, reb, ast, fg3m, season, team]
 const g = (pts, fg3m = 2, season = '2026-27') => ['2026-10-30', 'CHI', true, 34, pts, 6, 5, fg3m, season, 'BOS'];
@@ -12,7 +13,7 @@ const payload = {
   players: [{ id: 7, name: 'Jayson Tatum', team: 'BOS', opp: 'ORL', home: false, gameId: 1, minutesL5: 36, games: [g(30, 3), g(28, 1), g(10, 0), g(26, 2), g(24, 4), g(20, 2, '2025-26')] }]
 };
 const respond = (body, status = 200) => vi.fn(async url => String(url).includes('/api/odds/') ? new Response('{}', { status: 503 }) : new Response(JSON.stringify(body), { status }));
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); resetNbaBoard(); vi.unstubAllGlobals(); });
 
 describe('NBA props board', () => {
   it('shows each player with the reference line and hit rates', async () => {

@@ -36,7 +36,7 @@ describe('NBA calendar interactions',()=>{
   await waitFor(()=>expect(screen.getByRole('alert').textContent).toContain('fuente disponible'));
   expect(screen.queryByRole('button',{name:/Fake Home/})).toBeNull();
   await fireEvent.click(screen.getByRole('button',{name:'Reintentar consulta'}));
-  await waitFor(()=>expect(screen.getByText('Sin encuentros en el calendario recibido.')).toBeTruthy());
+  await waitFor(()=>expect(screen.getByText('No hay NBA este día.')).toBeTruthy());
   expect(screen.queryByRole('alert')).toBeNull();
  });
  it('shows the market O/U per game and links to both NBA tools for the selected game',async()=>{
