@@ -1,5 +1,13 @@
 # Punto de control — leer antes de continuar
 
+## VIGENTE — Actualizaciones de seguridad listas para revisión (24 de diciembre de 2026)
+
+- Rama `claude/project-thread-86ylvm`: `main` (f674cbf) + `claude/tender-lovelace-u8erqb` (que incluye `claude/loving-pascal-v4vj7x`) + `npm audit fix` sin `--force` (solo `package-lock.json`: websocket-driver 0.8.3, ws 8.23.4, cross-spawn 7.1.2, parse5 8.1.1, terser, semver y otras transitivas). No fusionado en `main`.
+- `npm audit` del 24/12: `main` 24 avisos (5 críticos, 4 altos) → rama 12 (0 críticos, 2 altos). Altos restantes: @sveltejs/kit (*remote functions*, no usadas; exige Kit 3) y tar (vía @vercel/nft; no aparece en las funciones generadas).
+- Avisos de Kit pendientes de evaluar en la sección siguiente: una búsqueda en `src` y `svelte.config.js` no encontró `use:enhance`, `prerender`, `query.batch` ni *remote functions*.
+- Verificación: 612 + 48 pruebas, check 0/0 y build OK. Sin probar: inicio de sesión, pagos y datos reales.
+- Bloqueo del propietario: GitHub Actions no arrancó el 28/11 («account is locked due to a billing issue»).
+
 ## VIGENTE — Revisión del 28 de noviembre de 2026
 
 - Comprobado en producción: calendario NBA y cuotas funcionando (tarea diaria 2×/día sin fallos desde el 13/11; 334 créditos de The Odds API restantes). **Box scores parados en el 31/10: ningún envío desde el PC del propietario desde el 1/11**; el endpoint de ingesta responde correctamente (401 sin clave). Ninguna ejecución manual de «Sincronizar ahora». Variables de Vercel sin cambios desde el 1/11.
