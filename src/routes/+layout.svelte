@@ -1,4 +1,5 @@
 <script>
+  import { tr, appPath } from '$lib/i18n';
   import '$lib/styles/premium.css';
   import '$lib/styles/product.css';
   import { onMount } from 'svelte';
@@ -29,10 +30,11 @@
   let subscriptionUser = null;
 
   onMount(async () => {
+  import('$lib/i18n/switch.js').then(m => m.rememberZone()).catch(() => {});
   // Anonymous real-user Web Vitals and error reporting (route pattern only).
   import('$lib/telemetry.js').then(m => m.startTelemetry(() => $page.route?.id)).catch(() => {});
   // Firebase (auth + database, ~300 KB) loads after first paint, not in the entry bundle.
-  try { const { initFirebase } = await import('$lib/firebase'); await initFirebase(); } catch { authStore.setUser(null); authStore.setError('No se pudo iniciar la autenticación'); }
+  try { const { initFirebase } = await import('$lib/firebase'); await initFirebase(); } catch { authStore.setUser(null); authStore.setError(tr('No se pudo iniciar la autenticación')); }
   document.documentElement.setAttribute('data-theme', $theme);
   });
 
@@ -55,10 +57,13 @@
     } catch { /* storage unavailable: nothing to remember */ }
   }
 
-$: if (browser && !$authLoading) {
+  // Internal route: /en/… addresses are the same pages.
+  $: here = appPath($page.url.pathname);
+
+  $: if (browser && !$authLoading) {
     // Visitors only see the landing, the access screens and the legal pages;
     // every product screen requires a session (the APIs enforce it too).
-    const path = $page.url.pathname;
+    const path = here;
     const isPublic = path === '/' || path.startsWith('/legal/') || OPEN_ROUTES.includes(path) || PUBLIC_ROUTES.some(r => path.startsWith(r));
     if (!$isAuthenticated && !isPublic) goto(`/login?next=${encodeURIComponent(path + $page.url.search)}`, { replaceState: true });
     if ($isAuthenticated && path === '/') goto('/today');
@@ -73,9 +78,9 @@ $: if (browser && !$authLoading) {
   }
 
   // Pages that render fully on the server without waiting for the session.
-  $: isServerPublic = $page.url.pathname === '/' || $page.url.pathname.startsWith('/legal/') || OPEN_ROUTES.includes($page.url.pathname) || PUBLIC_ROUTES.some(r => $page.url.pathname.startsWith(r));
-  $: isPublicPage = PUBLIC_ROUTES.some(r => $page.url.pathname.startsWith(r));
-  $: isLandingPage = !$isAuthenticated && $page.url.pathname === '/';
+  $: isServerPublic = here === '/' || here.startsWith('/legal/') || OPEN_ROUTES.includes(here) || PUBLIC_ROUTES.some(r => here.startsWith(r));
+  $: isPublicPage = PUBLIC_ROUTES.some(r => here.startsWith(r));
+  $: isLandingPage = !$isAuthenticated && here === '/';
   $: showNav = !isPublicPage && !isLandingPage;
   $: gate = $authLoading && !isServerPublic;
 </script>
@@ -98,7 +103,7 @@ $: if (browser && !$authLoading) {
           </svg>
         </div>
         <div class="app-loading__spinner"></div>
-        <p class="app-loading__text">Cargando NioSports Pro</p>
+        <p class="app-loading__text">{tr('Cargando NioSports Pro')}</p>
       </div>
     </div>
   {/if}

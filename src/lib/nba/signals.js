@@ -2,6 +2,7 @@
 // against the sportsbook consensus line AND backed by the model's probability (on
 // past games, readings the model contradicted hit less than half). Built once, sealed before tip-off,
 // settled later from box scores. A signal is a summary of evidence, not a promise.
+import { msg } from '$lib/i18n';
 import { toGame, hitRate, sided } from './props.js';
 import { analyseProp } from './analysis.js';
 import { playerKey } from '$lib/product/teams.js';
@@ -50,7 +51,7 @@ export function buildSignals({ players, market, games, defense = null, forecasts
 /** Result of one signal from the player's box score on that day (null while pending). */
 export function settle(entry, boxScore) {
   if (!boxScore || !Number.isFinite(boxScore.pts)) return { status: 'pending' };
-  if (boxScore.minutes === 0) return { status: 'void', actual: boxScore.pts, reason: 'No jugó' };
+  if (boxScore.minutes === 0) return { status: 'void', actual: boxScore.pts, reason: msg('No jugó') };
   const v = boxScore.pts;
   if (v === entry.line) return { status: 'push', actual: v };
   const over = v > entry.line;

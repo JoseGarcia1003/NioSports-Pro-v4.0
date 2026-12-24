@@ -1,4 +1,5 @@
 <script>
+  import { tr, link } from '$lib/i18n';
   import { ArrowUpRight } from 'lucide-svelte';
   import { STATE_LABEL, KIND_LABEL, SPORT_HREF } from '$lib/product/sports-hub.js';
   import { modelLabel } from '$lib/product/labels.js';
@@ -8,22 +9,22 @@
   $: sports = data.sports;
 </script>
 
-<svelte:head><title>Deportes · NioSports Pro</title></svelte:head>
+<svelte:head><title>{tr('Deportes · NioSports Pro')}</title></svelte:head>
 
 <div class="page">
   <header>
-    <h1>Deportes</h1>
-    <p class="lead">Qué está conectado hoy en cada deporte. Mostramos solo lo que entrega una fuente real.</p>
+    <h1>{tr('Deportes')}</h1>
+    <p class="lead">{tr('Qué está conectado hoy en cada deporte. Mostramos solo lo que entrega una fuente real.')}</p>
   </header>
   {#if sports}
     <div class="grid">
       {#each ['nba', 'mlb', 'football', 'tennis'].map(id => sports.find(s => s.sport === id)) as s (s.sport)}
         <section class="card" class:first={s.sport === 'nba'} aria-labelledby={`sport-${s.sport}`}>
-          <span class="meter" role="img" aria-label={`${s.kinds.filter(k => k.state === 'live').length} de ${s.kinds.length} fuentes conectadas`}>{#each s.kinds as k}<i data-state={k.state}></i>{/each}</span>
-          <div class="top"><h2 id={`sport-${s.sport}`}>{s.name}</h2><span class="pill" data-state={s.overall}>{STATE_LABEL[s.overall]}</span></div>
-          <ul>{#each s.kinds as k}<li><span>{KIND_LABEL[k.kind]}</span><em data-state={k.state}>{STATE_LABEL[k.state]}</em></li>{/each}</ul>
-          <p class="muted small">Modelos publicados: {Object.keys(s.modelled).length ? Object.values(s.modelled).map(modelLabel).join(', ') : 'ninguno todavía'}</p>
-          <a href={SPORT_HREF[s.sport]}>Abrir {s.name} <ArrowUpRight size={14} aria-hidden="true" /></a>
+          <span class="meter" role="img" aria-label={tr('{length} de {length2} fuentes conectadas', { length: s.kinds.filter(k => k.state === 'live').length, length2: s.kinds.length })}>{#each s.kinds as k}<i data-state={k.state}></i>{/each}</span>
+          <div class="top"><h2 id={`sport-${s.sport}`}>{tr(s.name)}</h2><span class="pill" data-state={s.overall}>{tr(STATE_LABEL[s.overall])}</span></div>
+          <ul>{#each s.kinds as k}<li><span>{tr(KIND_LABEL[k.kind])}</span><em data-state={k.state}>{tr(STATE_LABEL[k.state])}</em></li>{/each}</ul>
+          <p class="muted small">{tr('Modelos publicados: {v}', { v: Object.keys(s.modelled).length ? Object.values(s.modelled).map(modelLabel).join(', ') : tr('ninguno todavía') })}</p>
+          <a href={link(SPORT_HREF[s.sport])}>{tr('Abrir {name}', { name: tr(s.name) })} <ArrowUpRight size={14} aria-hidden="true" /></a>
         </section>
       {/each}
     </div>

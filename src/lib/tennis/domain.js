@@ -1,5 +1,6 @@
+import { msg } from '$lib/i18n';
 import { eloRatings, tennisEligibility, demoRatingProbability } from './elo.js';
-export const SURFACES = { hard: 'Dura', clay: 'Tierra batida', grass: 'Césped' };
+export const SURFACES = { hard: msg('Dura'), clay: msg('Tierra batida'), grass: msg('Césped') };
 export const CIRCUITS = ['ATP', 'WTA', 'Challenger', 'WTA 125', 'ITF Men', 'ITF Women'];
 export const MODEL_VERSION = 'tennis-elo-baseline-0.1';
 export function dateKey(value, timezone = 'America/Guayaquil') {
@@ -106,7 +107,7 @@ export function analyzeMatch(data, match, now = Date.now()) {
   const latest=[match.a,match.b].map(id=>reports.find(r=>r.playerId===id));
   const reasons=tennisEligibility(data,match,a,b,latest,now);
   let probabilityA=null;
-  if(!reasons.length){try{probabilityA=demoRatingProbability(data,match,a,b,cutoff,now);}catch{reasons.push('Los datos no cumplen el contrato temporal del modelo.');}}
+  if(!reasons.length){try{probabilityA=demoRatingProbability(data,match,a,b,cutoff,now);}catch{reasons.push(msg('Los datos no cumplen el contrato temporal del modelo.'));}}
   const h2h=history.filter(h=>[h.a,h.b].includes(match.a)&&[h.a,h.b].includes(match.b));
   return {modelVersion:MODEL_VERSION,status:reasons.length?'abstained':'experimental',probabilityA,reasons,
     ratings:[a,b].map(p=>({overall:Math.round(p.overall),surface:Math.round(p[match.surface]),matches:p.count,surfaceMatches:p.surfaceCount[match.surface]})),
@@ -114,5 +115,5 @@ export function analyzeMatch(data, match, now = Date.now()) {
     h2h:{aWins:h2h.filter(h=>h.winner===match.a).length,bWins:h2h.filter(h=>h.winner===match.b).length,matches:h2h.slice(-5).reverse()},
     injuryReports:latest.map(r=>r??null),asOf:new Date(cutoff).toISOString(),calibrated:false,
     serviceStats:[match.a,match.b].map(id=>(data.playerStats||[]).find(s=>s.playerId===id&&s.season===new Date(match.startAt).getUTCFullYear()&&s.surface==='all'&&Date.parse(s.asOf)<=cutoff)??null),
-    warnings:['Estimación experimental; no hay rentabilidad ni calibración demostrada.','H2H e incidencias se muestran como contexto; no se convierten en ajustes numéricos inventados.',...(latest.some(r=>!r)?['Sin informe de lesiones no significa sin lesiones.']:[])]};
+    warnings:[msg('Estimación experimental; no hay rentabilidad ni calibración demostrada.'),msg('H2H e incidencias se muestran como contexto; no se convierten en ajustes numéricos inventados.'),...(latest.some(r=>!r)?[msg('Sin informe de lesiones no significa sin lesiones.')]:[])]};
 }

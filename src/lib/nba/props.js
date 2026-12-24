@@ -1,11 +1,12 @@
 // Pure prop analytics over a player's newest-first game list.
 // Game tuple from the API: [date, opponent, isHome, minutes, pts, reb, ast, fg3m, season, team]
 
+import { msg } from '$lib/i18n';
 export const STATS = {
-  pts: { label: 'Puntos', short: 'PTS', value: g => g[4] },
-  reb: { label: 'Rebotes', short: 'REB', value: g => g[5] },
-  ast: { label: 'Asistencias', short: 'AST', value: g => g[6] },
-  fg3m: { label: 'Triples', short: '3PM', value: g => g[7] },
+  pts: { label: msg('Puntos'), short: 'PTS', value: g => g[4] },
+  reb: { label: msg('Rebotes'), short: 'REB', value: g => g[5] },
+  ast: { label: msg('Asistencias'), short: 'AST', value: g => g[6] },
+  fg3m: { label: msg('Triples'), short: '3PM', value: g => g[7] },
   pra: { label: 'Pts + Reb + Ast', short: 'PRA', value: g => g[4] + g[5] + g[6] },
   pr: { label: 'Pts + Reb', short: 'P+R', value: g => g[4] + g[5] },
   pa: { label: 'Pts + Ast', short: 'P+A', value: g => g[4] + g[6] },
@@ -79,7 +80,7 @@ export function defenseFor(defense, team, stat) {
   return { value: value(team), rank: ordered.indexOf(team) + 1, of: ordered.length, games: defense[team].games };
 }
 
-export const POSITION_LABEL = { G: 'bases y escoltas', F: 'aleros', C: 'pívots' };
+export const POSITION_LABEL = { G: msg('bases y escoltas'), F: msg('aleros'), C: msg('pívots') };
 
 /**
  * What `team` allows to opposing players of one primary position (G, F or C),

@@ -1,9 +1,10 @@
 // Team props from stored box scores: points scored by a team and the combined
 // game total, measured against a line. Pure functions; no estimates.
+import { msg } from '$lib/i18n';
 const r5 = x => Math.round(x * 2) / 2;
 
 /** Periods a team line can refer to. */
-export const PERIODS = [['game', 'Partido'], ['h1', '1.ª mitad'], ['q1', '1.er cuarto']];
+export const PERIODS = [['game', msg('Partido')], ['h1', msg('1.ª mitad')], ['q1', msg('1.er cuarto')]];
 
 /** [date, opp, home, for, against, season, q1For, q1Against, h1For, h1Against] → object (period fields only when known). */
 export function toTeamGame(t) {

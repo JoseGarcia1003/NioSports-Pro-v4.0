@@ -2,18 +2,19 @@
 // variables it needs, how its readiness was established, and implements a
 // fetch → normalise contract. `verified` is set only after a real production
 // response has been checked; it is never inferred from code existing.
+import { msg } from '$lib/i18n';
 import { providerRequest } from '../core/http.js';
 import { provenance } from '../core/contracts.js';
 
 /** Readiness, from configuration only (no network). */
 export function readiness(adapter, env, sport = null) {
-  if (adapter.mode === 'fixture') return { state: 'fixture', label: 'Datos de prueba (solo desarrollo)' };
-  if (adapter.mode === 'push') return { state: adapter.verified ? 'live' : 'implemented', label: adapter.verified ? 'Conectado (envío propio)' : 'Implementado, sin verificar' };
+  if (adapter.mode === 'fixture') return { state: 'fixture', label: msg('Datos de prueba (solo desarrollo)') };
+  if (adapter.mode === 'push') return { state: adapter.verified ? 'live' : 'implemented', label: adapter.verified ? msg('Conectado (envío propio)') : msg('Implementado, sin verificar') };
   const missing = adapter.env.filter(k => !env[k]);
-  if (missing.length) return { state: 'awaiting_credentials', label: 'Pendiente de credenciales', missing };
+  if (missing.length) return { state: 'awaiting_credentials', label: msg('Pendiente de credenciales'), missing };
   // Verification is per sport: a provider proven for NBA is not proven for football.
   const verified = adapter.verified && (!adapter.verifiedFor || !sport || adapter.verifiedFor.includes(sport));
-  return verified ? { state: 'live', label: 'Conectado y verificado' } : { state: 'configured_unverified', label: 'Configurado; falta verificar respuestas reales' };
+  return verified ? { state: 'live', label: msg('Conectado y verificado') } : { state: 'configured_unverified', label: msg('Configurado; falta verificar respuestas reales') };
 }
 
 const balldontlieStatus = s => (/final/i.test(s || '') ? 'final' : /qtr|half|ot/i.test(s || '') ? 'live' : 'scheduled');
@@ -32,11 +33,11 @@ export const ADAPTERS = Object.freeze({
   },
   'nba-stats-ingest': {
     id: 'nba-stats-ingest', sport: ['nba'], kinds: ['boxscores'], tier: 'free', env: ['INGEST_SECRET'], mode: 'push', verified: true,
-    docs: 'static/tools/nio_nba_stats.py (envío al endpoint /api/ingest/nba-player-games)'
+    docs: msg('static/tools/nio_nba_stats.py (envío al endpoint /api/ingest/nba-player-games)')
   },
   'the-odds-api': {
     id: 'the-odds-api', sport: ['nba', 'football', 'mlb'], kinds: ['odds'], tier: 'free_500_credits', env: ['ODDS_API_KEY'], verified: true, verifiedFor: ['nba'],
-    docs: 'https://the-odds-api.com/liveapi/guides/v4/', note: 'Verificado para NBA (totales y puntos de jugador). Fútbol y MLB usan la misma API pero no se han verificado.'
+    docs: 'https://the-odds-api.com/liveapi/guides/v4/', note: msg('Verificado para NBA (totales y puntos de jugador). Fútbol y MLB usan la misma API pero no se han verificado.')
   },
   'football-data': {
     id: 'football-data', sport: ['football'], kinds: ['schedule', 'results'], tier: 'free_registration', env: ['FOOTBALL_DATA_API_KEY'], verified: false,
@@ -64,7 +65,7 @@ export const ADAPTERS = Object.freeze({
   },
   'mlb-statsapi': {
     id: 'mlb-statsapi', sport: ['mlb'], kinds: ['schedule', 'results'], tier: 'free_public_non_commercial', env: [], verified: true,
-    docs: 'https://statsapi.mlb.com/api/v1/schedule — verificado con respuestas reales el 2026-11-13. Sus términos limitan el uso a fines no comerciales: hace falta un proveedor con licencia antes de cobrar.', limits: { capacity: 30, perMs: 60000 },
+    docs: msg('https://statsapi.mlb.com/api/v1/schedule — verificado con respuestas reales el 2026-11-13. Sus términos limitan el uso a fines no comerciales: hace falta un proveedor con licencia antes de cobrar.'), limits: { capacity: 30, perMs: 60000 },
     async schedule(day, { fetchImpl, log, limiter, timeoutMs, retries } = {}) {
       const { body } = await providerRequest(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=${day}`, { provider: 'mlb-statsapi', fetchImpl, log, limiter, timeoutMs, retries });
       const at = Date.now();
@@ -76,11 +77,11 @@ export const ADAPTERS = Object.freeze({
   },
   'tennis-feed': {
     id: 'tennis-feed', sport: ['tennis'], kinds: ['schedule', 'results'], tier: 'to_be_contracted', env: ['TENNIS_FEED_URL', 'TENNIS_API_KEY', 'TENNIS_PROVIDER_ID'], verified: false,
-    docs: 'Contrato propio de dataset validado en src/lib/tennis/domain.js (validateDataset). Requiere un proveedor que lo entregue.'
+    docs: msg('Contrato propio de dataset validado en src/lib/tennis/domain.js (validateDataset). Requiere un proveedor que lo entregue.')
   },
   fixture: {
     id: 'fixture', sport: ['nba', 'football', 'tennis', 'mlb'], kinds: ['schedule'], tier: 'none', env: [], mode: 'fixture', verified: false,
-    docs: 'Datos de prueba deterministas, marcados isDemo. Rechazados en producción.',
+    docs: msg('Datos de prueba deterministas, marcados isDemo. Rechazados en producción.'),
     async schedule(day, { sport = 'football', env = {} } = {}) {
       if (env.VERCEL_ENV === 'production') throw new Error('fixture_provider_forbidden_in_production');
       const at = Date.now();

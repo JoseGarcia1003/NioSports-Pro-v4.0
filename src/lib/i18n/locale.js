@@ -12,7 +12,7 @@ export const isLocale = v => LOCALES.some(l => l.id === v);
 export const PUBLIC_PATHS = {
   '/': '/en',
   '/deportes': '/en/sports',
-  '/deportes/futbol': '/en/sports/football',
+  '/deportes/futbol': '/en/sports/soccer',
   '/deportes/mlb': '/en/sports/mlb',
   '/transparencia': '/en/transparency',
   '/verificar': '/en/verify',

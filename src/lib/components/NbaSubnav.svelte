@@ -1,4 +1,5 @@
 <script>
+  import { tr } from '$lib/i18n';
   import { page } from '$app/stores';
   import { afterUpdate, onMount } from 'svelte';
   import { NBA_NAV, nbaActive } from '$lib/product/navigation.js';
@@ -25,10 +26,10 @@
   });
 </script>
 
-<nav class="subnav" aria-label="Secciones NBA">
+<nav class="subnav" aria-label={tr('Secciones NBA')}>
   <ul bind:this={list}>
     {#each NBA_NAV as item}
-      <li><a href={item.href} class:active={nbaActive(item, path)} aria-current={nbaActive(item, path) ? 'page' : undefined}>{item.label}</a></li>
+      <li><a href={item.href} class:active={nbaActive(item, path)} aria-current={nbaActive(item, path) ? 'page' : undefined}>{tr(item.label)}</a></li>
     {/each}
   </ul>
 </nav>

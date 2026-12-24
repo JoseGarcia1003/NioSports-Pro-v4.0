@@ -1,4 +1,5 @@
 <script>
+  import { tr, appPath } from '$lib/i18n';
   import { page } from '$app/stores';
   import { PRIMARY_NAV, navActive } from '$lib/product/navigation.js';
   import { Home, Dribbble, Volleyball, Signal, Wallet } from 'lucide-svelte';
@@ -7,11 +8,11 @@
   const items = PRIMARY_NAV.filter(item => item.href !== '/account');
 </script>
 
-<nav class="bottom" aria-label="Navegación móvil">
+<nav class="bottom" aria-label={tr('Navegación móvil')}>
   {#each items as item}
-    {@const on = navActive(item, $page.url.pathname)}
+    {@const on = navActive(item, appPath($page.url.pathname))}
     <a href={item.href} class:active={on} aria-current={on ? 'page' : undefined}>
-      <svelte:component this={icons[item.icon]} size={22} strokeWidth={on ? 2.4 : 1.9} /><span>{item.label}</span>
+      <svelte:component this={icons[item.icon]} size={22} strokeWidth={on ? 2.4 : 1.9} /><span>{tr(item.label)}</span>
     </a>
   {/each}
 </nav>

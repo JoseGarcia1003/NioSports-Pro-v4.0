@@ -1,4 +1,5 @@
 <script>
+  import { tr } from '$lib/i18n';
   import { beforeNavigate } from '$app/navigation';
   import { updated } from '$app/stores';
 
@@ -12,8 +13,8 @@
 
 {#if $updated}
   <div class="update" role="status">
-    <span>Hay una versión nueva de NioSports.</span>
-    <button type="button" on:click={() => location.reload()}>Actualizar</button>
+    <span>{tr('Hay una versión nueva de NioSports.')}</span>
+    <button type="button" on:click={() => location.reload()}>{tr('Actualizar')}</button>
   </div>
 {/if}
 

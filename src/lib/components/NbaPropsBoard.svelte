@@ -1,4 +1,5 @@
 <script>
+  import { tr, intlTag, trn } from '$lib/i18n';
   import { onMount, tick } from 'svelte';
   import { STATS, toGame, hitRate, average, referenceLine, seasonGames, statValue, defenseFor, splitRate, sided, sortRows, teammateSplit, defenseForPosition } from '$lib/nba/props.js';
   import { teamColor, teamStyle, playerKey, startLabel } from '$lib/product/teams.js';
@@ -117,9 +118,9 @@
 
   const pct = r => (r.rate == null ? '—' : `${Math.round(r.rate * 100)}%`);
   const tone = r => (r.rate == null ? '' : r.rate >= 0.6 ? 'hit' : r.rate <= 0.4 ? 'miss' : '');
-  const fmt = n => (n == null ? '—' : n.toLocaleString('es', { maximumFractionDigits: 1 }));
-  const shortDate = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'short' });
-  const timeFormat = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
+  const fmt = n => (n == null ? '—' : n.toLocaleString(intlTag(), { maximumFractionDigits: 1 }));
+  const shortDate = d => new Date(`${d}T12:00:00Z`).toLocaleDateString(intlTag(), { day: 'numeric', month: 'short' });
+  const timeFormat = new Intl.DateTimeFormat(intlTag(), { hour: '2-digit', minute: '2-digit' });
 
   $: rows = sortRows((payload?.players || [])
     .filter(p => gameFilter === 'all' || String(p.gameId) === gameFilter)
@@ -142,25 +143,25 @@
 <section class="props" class:open={detail} aria-labelledby="props-title">
   <header class="head">
     <div>
-      <h1 id="props-title">{view === 'teams' ? 'Mercado de puntos' : 'Props de jugadores'}</h1>
-      <p class="lead">{view === 'teams' ? 'Cuántas veces cada equipo y cada partido superaron la línea.' : 'Cuántas veces cada jugador superó la línea en sus últimos partidos.'}{#if view === 'players'}{' '}Datos oficiales de box score{#if payload?.statsThrough}{' '}hasta el {shortDate(payload.statsThrough)}{/if}.{/if}</p>
+      <h1 id="props-title">{view === 'teams' ? tr('Mercado de puntos') : tr('Props de jugadores')}</h1>
+      <p class="lead">{view === 'teams' ? tr('Cuántas veces cada equipo y cada partido superaron la línea.') : tr('Cuántas veces cada jugador superó la línea en sus últimos partidos.')}{#if view === 'players'}{tr('{v}Datos oficiales de box score', { v: ' ' })}{#if payload?.statsThrough}{tr('{v}hasta el {statsThrough}', { v: ' ', statsThrough: shortDate(payload.statsThrough) })}{/if}.{/if}</p>
     </div>
-    <div class="days" role="group" aria-label="Día">
-      <button type="button" class:on={day === 0} aria-pressed={day === 0} on:click={() => load(0)}>Hoy</button>
-      <button type="button" class:on={day === 1} aria-pressed={day === 1} on:click={() => load(1)}>Mañana</button>
+    <div class="days" role="group" aria-label={tr('Día')}>
+      <button type="button" class:on={day === 0} aria-pressed={day === 0} on:click={() => load(0)}>{tr('Hoy')}</button>
+      <button type="button" class:on={day === 1} aria-pressed={day === 1} on:click={() => load(1)}>{tr('Mañana')}</button>
     </div>
   </header>
 
 
   {#if view === 'players' && statsStale}
-    <StaleNotice through={payload.statsThrough} detail="Los porcentajes describen esos partidos, no la forma actual, y algún jugador puede haber cambiado de equipo. No los uses para decidir hoy." />
+    <StaleNotice through={payload.statsThrough} detail={tr('Los porcentajes describen esos partidos, no la forma actual, y algún jugador puede haber cambiado de equipo. No los uses para decidir hoy.')} />
   {:else if view === 'teams' && teamsStale}
-    <StaleNotice through={payload.teamsThrough} what="Las cifras de equipos" detail="Los porcentajes describen esos partidos, no la forma actual." />
+    <StaleNotice through={payload.teamsThrough} what={tr('Las cifras de equipos')} detail={tr('Los porcentajes describen esos partidos, no la forma actual.')} />
   {/if}
 
   {#if payload?.games?.length}
-    <div class="games" role="group" aria-label="Partido">
-      <button type="button" class:on={gameFilter === 'all'} aria-pressed={gameFilter === 'all'} on:click={() => (gameFilter = 'all')}><span>Todos los partidos</span><small>{payload.games.length}</small></button>
+    <div class="games" role="group" aria-label={tr('Partido')}>
+      <button type="button" class:on={gameFilter === 'all'} aria-pressed={gameFilter === 'all'} on:click={() => (gameFilter = 'all')}><span>{tr('Todos los partidos')}</span><small>{payload.games.length}</small></button>
       {#each payload.games as g (g.id)}
         <button type="button" class:on={gameFilter === String(g.id)} aria-pressed={gameFilter === String(g.id)} style={duelStyle({ visitor_team: { abbreviation: g.visitor }, home_team: { abbreviation: g.home } })} on:click={() => (gameFilter = String(g.id))}><i aria-hidden="true"></i><span>{g.visitor} @ {g.home}</span><small>{startLabel(g, timeFormat)}</small></button>
       {/each}
@@ -169,74 +170,74 @@
 
   {#if view === 'players'}
   <div class="controls">
-    <div class="chips" role="group" aria-label="Estadística">
+    <div class="chips" role="group" aria-label={tr('Estadística')}>
       {#each Object.entries(STATS) as [id, s]}
-        <button type="button" class:on={stat === id} aria-pressed={stat === id} on:click={() => (stat = id)}>{s.short}</button>
+        <button type="button" class:on={stat === id} aria-pressed={stat === id} on:click={() => (stat = id)}>{tr(s.short)}</button>
       {/each}
     </div>
-    <input type="search" placeholder="Buscar jugador o equipo (MIL)…" aria-label="Buscar jugador o equipo" bind:value={query} />
+    <input type="search" placeholder={tr('Buscar jugador o equipo (MIL)…')} aria-label={tr('Buscar jugador o equipo')} bind:value={query} />
   </div>
 
   <button type="button" class="filters-toggle" aria-expanded={showFilters} aria-controls="props-filters" on:click={() => (showFilters = !showFilters)}>
-    Filtros{activeFilters ? ` · ${activeFilters} activo${activeFilters === 1 ? '' : 's'}` : ''} <span aria-hidden="true">{showFilters ? '▲' : '▼'}</span>
+    {tr('Filtros')}{activeFilters ? ` · ${trn(activeFilters, '{n} activo', '{n} activos')}` : ''} <span aria-hidden="true">{showFilters ? '▲' : '▼'}</span>
   </button>
   <div class="filters" id="props-filters" class:collapsed={!showFilters}>
-    <div class="segment" role="group" aria-label="Lado de la línea">
-      <button type="button" class:on={side === 'over'} aria-pressed={side === 'over'} on:click={() => (side = 'over')}>Más de</button>
-      <button type="button" class:on={side === 'under'} aria-pressed={side === 'under'} on:click={() => (side = 'under')}>Menos de</button>
+    <div class="segment" role="group" aria-label={tr('Lado de la línea')}>
+      <button type="button" class:on={side === 'over'} aria-pressed={side === 'over'} on:click={() => (side = 'over')}>{tr('Más de')}</button>
+      <button type="button" class:on={side === 'under'} aria-pressed={side === 'under'} on:click={() => (side = 'under')}>{tr('Menos de')}</button>
     </div>
-    <div class="segment" role="group" aria-label="Localía de hoy">
-      {#each [['all', 'Todos'], ['home', 'Local'], ['away', 'Visitante']] as [id, label]}
+    <div class="segment" role="group" aria-label={tr('Localía de hoy')}>
+      {#each [['all', tr('Todos')], ['home', tr('Local')], ['away', tr('Visitante')]] as [id, label]}
         <button type="button" class:on={venue === id} aria-pressed={venue === id} on:click={() => (venue = id)}>{label}</button>
       {/each}
     </div>
-    <label class="select">Minutos L5
+    <label class="select">{tr('Minutos L5')}
       <select bind:value={minMinutes}>
-        <option value={0}>Todos</option><option value={20}>20+</option><option value={25}>25+</option><option value={30}>30+</option>
+        <option value={0}>{tr('Todos')}</option><option value={20}>20+</option><option value={25}>25+</option><option value={30}>30+</option>
       </select>
     </label>
-    <label class="select">Ordenar
+    <label class="select">{tr('Ordenar')}
       <select bind:value={sortBy}>
-        <option value="minutes">Más minutos</option><option value="l5">Mejor L5</option><option value="l10">Mejor L10</option><option value="l20">Mejor L20</option><option value="season">Mejor temporada</option>
+        <option value="minutes">{tr('Más minutos')}</option><option value="l5">{tr('Mejor L5')}</option><option value="l10">{tr('Mejor L10')}</option><option value="l20">{tr('Mejor L20')}</option><option value="season">{tr('Mejor temporada')}</option>
       </select>
     </label>
   </div>
   <p class="notice">
-    {#if market}<b>«Casa»</b>: línea real de puntos, mediana entre casas de apuestas ({market.source}, actualizada {timeFormat.format(new Date(market.fetchedAt))}). {/if}<b>«Ref.»</b>: línea de referencia (mediana de sus últimos 10 partidos ajustada a ,5), <b>no es la línea de una casa</b>. Ajusta cualquiera con − / +.
+    {#if market}<b>{tr('«Casa»')}</b>{tr(': línea real de puntos, mediana entre casas de apuestas ({source}, actualizada {v}).', { source: market.source, v: timeFormat.format(new Date(market.fetchedAt)) })} {/if}<b>{tr('«Ref.»')}</b>{tr(': línea de referencia (mediana de sus últimos 10 partidos ajustada a ,5),')} <b>{tr('no es la línea de una casa')}</b>{tr('. Ajusta cualquiera con − / +.')}
   </p>
   {/if}
 
   {#if state === 'loading'}
-    <div class="wait" role="status"><span class="sr">Cargando jugadores y estadísticas…</span>{#each Array(view === 'teams' ? 3 : 8) as _}<i class:tall={view === 'teams'}></i>{/each}</div>
+    <div class="wait" role="status"><span class="sr">{tr('Cargando jugadores y estadísticas…')}</span>{#each Array(view === 'teams' ? 3 : 8) as _}<i class:tall={view === 'teams'}></i>{/each}</div>
   {:else if state === 'unavailable'}
-    <div class="state"><p>No pudimos cargar las estadísticas ahora mismo. No mostramos cifras sin fuente.</p><button type="button" on:click={() => load()}>Reintentar</button></div>
+    <div class="state"><p>{tr('No pudimos cargar las estadísticas ahora mismo. No mostramos cifras sin fuente.')}</p><button type="button" on:click={() => load()}>{tr('Reintentar')}</button></div>
   {:else if view === 'teams' && payload?.games?.length}
     <NbaTeamsBoard games={payload.games} teams={payload.teams ?? null} through={payload.teamsThrough ?? null} source={payload.teamsSource ?? null} {gameFilter} bind:side />
   {:else if state === 'empty'}
-    <p class="state">No hay partidos o jugadores con datos suficientes para este día.</p>
+    <p class="state">{tr('No hay partidos o jugadores con datos suficientes para este día.')}</p>
   {:else}
     <div class="layout" class:with-detail={detail}>
-      <div class="table" role="table" aria-label={`Props de ${STATS[stat].label}`}>
+      <div class="table" role="table" aria-label={tr('Props de {label}', { label: tr(STATS[stat].label) })}>
         <div class="tr th" role="row">
-          <span role="columnheader">Jugador</span><span role="columnheader">Línea</span><span role="columnheader">L5</span><span role="columnheader">L10</span><span role="columnheader">L20</span><span role="columnheader">Temp.</span><span role="columnheader">Prom. L10</span><span role="columnheader">Últimos 10</span>
+          <span role="columnheader">{tr('Jugador')}</span><span role="columnheader">{tr('Línea')}</span><span role="columnheader">L5</span><span role="columnheader">L10</span><span role="columnheader">L20</span><span role="columnheader">{tr('Temp.')}</span><span role="columnheader">{tr('Prom. L10')}</span><span role="columnheader">{tr('Últimos 10')}</span>
         </div>
         {#each rows.slice(0, shown) as r (r.p.id)}
           <div class="tr" role="row" class:active={selected === r.p.id}>
             <span role="cell" class="player-cell"><button type="button" class="player" on:click={() => select(r.p.id)} aria-expanded={selected === r.p.id}>
               <i class="badge" style={teamStyle(r.p.team)}>{r.p.team}</i>
-              <span><b>{r.p.name}</b><small>{r.p.home ? 'vs' : '@'} {r.p.opp} · {fmt(r.p.minutesL5)} min L5{#if r.def}{' '}<em class="def" class:good={r.def.rank <= 10} class:bad={r.def.rank > r.def.of - 10} title={`${r.p.opp} permite ${fmt(r.def.value)} por partido; puesto ${r.def.rank} de ${r.def.of} (1 = permite más)`}>DEF {r.def.rank}º</em>{/if}</small></span>
+              <span><b>{r.p.name}</b><small>{r.p.home ? 'vs' : '@'} {r.p.opp} · {fmt(r.p.minutesL5)} min L5{#if r.def}{' '}<em class="def" class:good={r.def.rank <= 10} class:bad={r.def.rank > r.def.of - 10} title={tr('{opp} permite {value} por partido; puesto {rank} de {of} (1 = permite más)', { opp: r.p.opp, value: fmt(r.def.value), rank: r.def.rank, of: r.def.of })}>{tr('DEF {rank}º', { rank: r.def.rank })}</em>{/if}</small></span>
             </button></span>
             <span class="line" role="cell">
-              <button type="button" aria-label="Bajar línea" on:click={() => nudge(r.p, -0.5)}>−</button>
-              <b class:custom={r.custom} title={r.custom ? 'Línea ajustada por ti' : r.book ? `Mediana de ${r.book.books.length} casas` : 'Línea de referencia'}>{fmt(r.line)}</b>
-              <button type="button" aria-label="Subir línea" on:click={() => nudge(r.p, 0.5)}>+</button>
-              {#if r.custom}<button type="button" class="reset" aria-label="Volver a la línea inicial" on:click={() => reset(r.p)}>↺</button>{:else}<em class="src" class:mkt={r.book}>{r.book ? 'Casa' : 'Ref.'}</em>{/if}
+              <button type="button" aria-label={tr('Bajar línea')} on:click={() => nudge(r.p, -0.5)}>−</button>
+              <b class:custom={r.custom} title={r.custom ? tr('Línea ajustada por ti') : r.book ? tr('Mediana de {length} casas', { length: r.book.books.length }) : tr('Línea de referencia')}>{fmt(r.line)}</b>
+              <button type="button" aria-label={tr('Subir línea')} on:click={() => nudge(r.p, 0.5)}>+</button>
+              {#if r.custom}<button type="button" class="reset" aria-label={tr('Volver a la línea inicial')} on:click={() => reset(r.p)}>↺</button>{:else}<em class="src" class:mkt={r.book}>{r.book ? tr('Casa') : tr('Ref.')}</em>{/if}
             </span>
             {#each [r.l5, r.l10, r.l20, r.season] as h, i}
-              <span role="cell" class={`rate ${tone(h)}`} data-label={['L5', 'L10', 'L20', 'Temp.'][i]}><b>{pct(h)}</b><small title={h.push ? `${h.push} partido(s) exactamente en la línea, no cuentan` : ''}>{h.hits}/{h.over + h.under}{h.push ? ` · ${h.push} =` : ''}</small></span>
+              <span role="cell" class={`rate ${tone(h)}`} data-label={['L5', 'L10', 'L20', tr('Temp.')][i]}><b>{pct(h)}</b><small title={h.push ? tr('{push} partido(s) exactamente en la línea, no cuentan', { push: h.push }) : ''}>{h.hits}/{h.over + h.under}{h.push ? ` · ${h.push} =` : ''}</small></span>
             {/each}
             <span role="cell" class="avg">{fmt(r.avg)}</span>
-            <span role="cell" class="spark" aria-label={`Últimos 10: ${r.spark.map(g => statValue(g, stat)).join(', ')}`}>
+            <span role="cell" class="spark" aria-label={tr('Últimos 10: {v}', { v: r.spark.map(g => statValue(g, stat)).join(', ') })}>
               {#each r.spark as g}
                 {@const v = statValue(g, stat)}
                 {@const max = Math.max(r.line * 2, ...r.spark.map(x => statValue(x, stat)), 1)}
@@ -246,37 +247,37 @@
             </span>
           </div>
         {/each}
-        {#if !rows.length}<p class="state">Ningún jugador coincide con la búsqueda.</p>{/if}
+        {#if !rows.length}<p class="state">{tr('Ningún jugador coincide con la búsqueda.')}</p>{/if}
       </div>
-      {#if rows.length > shown}<button type="button" class="more" on:click={() => (shown += PAGE)}>Mostrar {Math.min(PAGE, rows.length - shown)} jugadores más · {rows.length - shown} restantes</button>{/if}
+      {#if rows.length > shown}<button type="button" class="more" on:click={() => (shown += PAGE)}>{tr('Mostrar {PAGE} jugadores más · {v} restantes', { PAGE: Math.min(PAGE, rows.length - shown), v: rows.length - shown })}</button>{/if}
 
       {#if detail}
         {@const games20 = detail.p.games.slice(0, 20).reverse()}
         {@const hist = Array.isArray(history[detail.p.id]) ? history[detail.p.id] : null}
         {@const reading = analyseProp({ games: detail.p.games, history: hist, stat, side, line: detail.line, opponent: detail.p.opp, home: detail.p.home, defense: payload?.defense })}
         {@const max = Math.max(detail.line * 1.6, ...games20.map(g => statValue(g, stat)), 1)}
-        <button type="button" class="veil" tabindex="-1" aria-label="Cerrar" on:click={close}></button>
-        <aside class="detail" style={teamStyle(detail.p.team)} bind:this={detailEl} aria-label={`Detalle de ${detail.p.name}`}>
+        <button type="button" class="veil" tabindex="-1" aria-label={tr('Cerrar')} on:click={close}></button>
+        <aside class="detail" style={teamStyle(detail.p.team)} bind:this={detailEl} aria-label={tr('Detalle de {name}', { name: detail.p.name })}>
           <div class="detail-head">
             <span class="mark-team" aria-hidden="true">{detail.p.team}</span>
-            <div><h2>{detail.p.name}</h2><p>{STATS[stat].label} · {side === 'over' ? 'más de' : 'menos de'} {fmt(detail.line)} · {detail.p.home ? 'vs' : '@'} {detail.p.opp}</p></div>
-            <button type="button" class="close" aria-label="Cerrar detalle" on:click={close}>✕</button>
+            <div><h2>{detail.p.name}</h2><p>{tr(STATS[stat].label)} · {side === 'over' ? tr('más de') : tr('menos de')} {fmt(detail.line)} · {detail.p.home ? 'vs' : '@'} {detail.p.opp}</p></div>
+            <button type="button" class="close" aria-label={tr('Cerrar detalle')} on:click={close}>✕</button>
           </div>
           <div class="kpis">
-            {#each [['L5', detail.l5], ['L10', detail.l10], ['L20', detail.l20], ['Temporada', detail.season]] as [label, h]}
-              <div class={tone(h)}><span>{label}</span><b>{pct(h)}</b><small>{h.hits} de {h.over + h.under}</small></div>
+            {#each [['L5', detail.l5], ['L10', detail.l10], ['L20', detail.l20], [tr('Temporada'), detail.season]] as [label, h]}
+              <div class={tone(h)}><span>{label}</span><b>{pct(h)}</b><small>{tr('{hits} de {v}', { hits: h.hits, v: h.over + h.under })}</small></div>
             {/each}
           </div>
           {#if !statsStale && detail.p.projections?.stats?.[stat]}
             {@const projection = detail.p.projections.stats[stat]}
-            <ProjectionStrip {projection} line={detail.line} odds={projectionLine(projection, detail.line)} {side} unit={STATS[stat].label.toLowerCase()} />
+            <ProjectionStrip {projection} line={detail.line} odds={projectionLine(projection, detail.line)} {side} unit={tr(STATS[stat].label).toLowerCase()} />
           {/if}
           <section class="reading" aria-labelledby="reading-title">
             <div class="reading-head">
-              <h3 id="reading-title">Lectura de los datos</h3>
-              {#if statsStale}<span class="verdict mixta">Sin veredicto</span>{:else}<span class={`verdict ${reading.reading}`}>{reading.reading === 'favorable' ? 'Favorable' : reading.reading === 'desfavorable' ? 'Desfavorable' : 'Mixta'}</span>{/if}
+              <h3 id="reading-title">{tr('Lectura de los datos')}</h3>
+              {#if statsStale}<span class="verdict mixta">{tr('Sin veredicto')}</span>{:else}<span class={`verdict ${reading.reading}`}>{reading.reading === 'favorable' ? tr('Favorable') : reading.reading === 'desfavorable' ? tr('Desfavorable') : tr('Mixta')}</span>{/if}
             </div>
-            <p class="tally">{#if statsStale}Datos hasta el {shortDate(payload.statsThrough)}: demasiado antiguos para un veredicto sobre el partido de hoy.{' '}{/if}{reading.favour} señal{reading.favour === 1 ? '' : 'es'} a favor · {reading.against} en contra · para «{side === 'over' ? 'más de' : 'menos de'} {fmt(detail.line)}»{#if !hist} · cargando historial…{/if}</p>
+            <p class="tally">{#if statsStale}{tr('Datos hasta el {statsThrough}: demasiado antiguos para un veredicto sobre el partido de hoy.{v}', { statsThrough: shortDate(payload.statsThrough), v: ' ' })}{/if}{trn(reading.favour, '{n} señal a favor', '{n} señales a favor')} · {tr('{n} en contra', { n: reading.against })} · {side === 'over' ? tr('para «más de {line}»', { line: fmt(detail.line) }) : tr('para «menos de {line}»', { line: fmt(detail.line) })}{#if !hist} {tr('· cargando historial…')}{/if}</p>
             <ul>
               {#each reading.findings as f}
                 <li class:pro={f.weight > 0} class:con={f.weight < 0} class:caution={f.caution}>
@@ -285,50 +286,50 @@
                 </li>
               {/each}
             </ul>
-            <p class="muted">Resumen automático de datos verificados. No es una probabilidad ni una recomendación de apuesta.</p>
+            <p class="muted">{tr('Resumen automático de datos verificados. No es una probabilidad ni una recomendación de apuesta.')}</p>
           </section>
           <div class="context">
             {#if detail.def}
-              <p class="def-line"><b>Defensa de {detail.p.opp}:</b> permite {fmt(detail.def.value)} {STATS[stat].label.toLowerCase()} por partido · puesto <b class:good={detail.def.rank <= 10} class:bad={detail.def.rank > detail.def.of - 10}>{detail.def.rank}º de {detail.def.of}</b> (1 = permite más) · {detail.def.games} partidos esta temporada.</p>
+              <p class="def-line"><b>{tr('Defensa de {opp}:', { opp: detail.p.opp })}</b> {tr('permite {value} {v} por partido · puesto', { value: fmt(detail.def.value), v: tr(STATS[stat].label).toLowerCase() })} <b class:good={detail.def.rank <= 10} class:bad={detail.def.rank > detail.def.of - 10}>{tr('{rank}º de {of}', { rank: detail.def.rank, of: detail.def.of })}</b> {tr('(1 = permite más) · {games} partidos esta temporada.', { games: detail.def.games })}</p>
             {/if}
             {#if detail.posDef}
-              <p class="def-line"><b>Contra {detail.posDef.label} ({detail.p.position}):</b> {detail.p.opp} permite {fmt(detail.posDef.value)} {STATS[stat].label.toLowerCase()} por partido · puesto <b class:good={detail.posDef.rank <= 10} class:bad={detail.posDef.rank > detail.posDef.of - 10}>{detail.posDef.rank}º de {detail.posDef.of}</b> · {detail.posDef.games} partidos{detail.posDef.games < 8 ? ' (muestra aún corta)' : ''}. Posición oficial de stats.nba.com.</p>
+              <p class="def-line"><b>{tr('Contra {label} ({position}):', { label: tr(detail.posDef.label), position: detail.p.position })}</b> {tr('{opp} permite {value} {v} por partido · puesto', { opp: detail.p.opp, value: fmt(detail.posDef.value), v: tr(STATS[stat].label).toLowerCase() })} <b class:good={detail.posDef.rank <= 10} class:bad={detail.posDef.rank > detail.posDef.of - 10}>{tr('{rank}º de {of}', { rank: detail.posDef.rank, of: detail.posDef.of })}</b> {tr('· {games} partidos{v}. Posición oficial de stats.nba.com.', { games: detail.posDef.games, v: detail.posDef.games < 8 ? tr(' (muestra aún corta)') : '' })}</p>
             {/if}
             {#if history[detail.p.id] === 'loading'}
-              <p class="muted" role="status">Cargando historial completo…</p>
+              <p class="muted" role="status">{tr('Cargando historial completo…')}</p>
             {:else if history[detail.p.id] === 'error'}
-              <p class="muted">No se pudo cargar el historial completo.</p>
+              <p class="muted">{tr('No se pudo cargar el historial completo.')}</p>
             {:else if hist}
               <div class="splits">
-                {#each [['Local', g => g.home], ['Visitante', g => !g.home], [`vs ${detail.p.opp}`, g => g.opponent === detail.p.opp], ['30+ min', g => g.minutes >= 30]] as [label, fn]}
+                {#each [[tr('Local'), g => g.home], [tr('Visitante'), g => !g.home], [`vs ${detail.p.opp}`, g => g.opponent === detail.p.opp], ['30+ min', g => g.minutes >= 30]] as [label, fn]}
                   {@const h = sided(splitRate(hist, stat, detail.line, fn), side)}
-                  <div class={tone(h)}><span>{label}</span><b>{pct(h)}</b><small>{h.n ? `${h.hits} de ${h.over + h.under}` : 'sin partidos'}</small></div>
+                  <div class={tone(h)}><span>{label}</span><b>{pct(h)}</b><small>{h.n ? tr('{hits} de {v}', { hits: h.hits, v: h.over + h.under }) : tr('sin partidos')}</small></div>
                 {/each}
               </div>
               {#if mates[detail.p.id]?.length}
                 {@const mate = mates[detail.p.id].find(m => String(m.id) === mateId)}
                 <div class="mate">
-                  <label>Sin compañero
+                  <label>{tr('Sin compañero')}
                     <select bind:value={mateId}>
-                      <option value="">Elegir compañero…</option>
-                      {#each mates[detail.p.id] as m}<option value={String(m.id)}>{m.name} · {fmt(m.minutes)} min · faltó a {m.missed}</option>{/each}
+                      <option value="">{tr('Elegir compañero…')}</option>
+                      {#each mates[detail.p.id] as m}<option value={String(m.id)}>{tr('{name} · {minutes} min · faltó a {missed}', { name: m.name, minutes: fmt(m.minutes), missed: m.missed })}</option>{/each}
                     </select>
                   </label>
                   {#if mate}
                     {@const split = teammateSplit(hist, stat, detail.line, mate)}
                     <div class="splits two">
-                      {#each [[`Sin ${mate.name}`, sided(split.without, side)], [`Con ${mate.name}`, sided(split.with, side)]] as [label, h]}
-                        <div class={tone(h)}><span>{label}</span><b>{pct(h)}</b><small>{h.n ? `${h.hits} de ${h.over + h.under}` : 'sin partidos'}</small></div>
+                      {#each [[tr('Sin {name}', { name: mate.name }), sided(split.without, side)], [tr('Con {name}', { name: mate.name }), sided(split.with, side)]] as [label, h]}
+                        <div class={tone(h)}><span>{label}</span><b>{pct(h)}</b><small>{h.n ? tr('{hits} de {v}', { hits: h.hits, v: h.over + h.under }) : tr('sin partidos')}</small></div>
                       {/each}
                     </div>
-                    <p class="muted">{split.without.n < 5 ? 'Muestra pequeña: menos de 5 partidos sin él, no es concluyente. ' : ''}Temporada {mate.season} con {mate.team}. Cuenta como ausente si no tiene estadísticas en ese partido (lesión, descanso o decisión técnica; la fuente no distingue el motivo). Solo se listan compañeros habituales.</p>
+                    <p class="muted">{tr('{v}Temporada {season} con {team}. Cuenta como ausente si no tiene estadísticas en ese partido (lesión, descanso o decisión técnica; la fuente no distingue el motivo). Solo se listan compañeros habituales.', { v: split.without.n < 5 ? tr('Muestra pequeña: menos de 5 partidos sin él, no es concluyente. ') : '', season: mate.season, team: mate.team })}</p>
                   {/if}
                 </div>
               {/if}
-              <p class="muted">Divisiones sobre {hist.length} partidos guardados (temporadas {[...new Set(hist.map(g => g.season))].join(' y ')}).</p>
+              <p class="muted">{tr('Divisiones sobre {n} partidos guardados (temporadas {seasons}).', { n: hist.length, seasons: [...new Set(hist.map(g => g.season))].join(tr(' y ')) })}</p>
             {/if}
           </div>
-          <div class="chart" role="img" aria-label={`Últimos ${games20.length} partidos frente a la línea ${detail.line}`}>
+          <div class="chart" role="img" aria-label={tr('Últimos {length} partidos frente a la línea {line}', { length: games20.length, line: fmt(detail.line) })}>
             <em class="ref" style={`bottom:${(detail.line / max) * 100}%`}><span>{fmt(detail.line)}</span></em>
             {#each games20 as g, i}
               {@const v = statValue(g, stat)}
@@ -339,7 +340,7 @@
               </div>
             {/each}
           </div>
-          <p class="foot">Del más antiguo (izquierda) al más reciente (derecha). Incluye la temporada anterior si hace falta para completar 20 partidos. Fuente: stats.nba.com.</p>
+          <p class="foot">{tr('Del más antiguo (izquierda) al más reciente (derecha). Incluye la temporada anterior si hace falta para completar 20 partidos. Fuente: stats.nba.com.')}</p>
         </aside>
       {/if}
     </div>

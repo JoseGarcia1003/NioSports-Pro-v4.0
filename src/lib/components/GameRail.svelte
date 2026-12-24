@@ -1,4 +1,5 @@
 <script>
+  import { tr, intlTag } from '$lib/i18n';
   import { ChevronLeft, ChevronRight } from 'lucide-svelte';
   import { afterUpdate } from 'svelte';
   import { gameStatus, totalLineFor } from '$lib/product/teams.js';
@@ -10,9 +11,9 @@
   export let lines = null;
   export let selectedId = null;
   export let onSelect = () => {};
-  export let label = 'Partidos NBA';
+  export let label = tr('Partidos NBA');
 
-  const clock = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
+  const clock = new Intl.DateTimeFormat(intlTag(), { hour: '2-digit', minute: '2-digit' });
   const status = g => gameStatus(Number.isFinite(Date.parse(g.datetime)) ? g : { ...g, datetime: g.status }, d => clock.format(d));
   let strip, start = true, end = true, revealed = null;
   function edges() { if (strip) { start = strip.scrollLeft < 8; end = strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 8; } }
@@ -26,20 +27,20 @@
 
 <svelte:window on:resize={edges} />
 <div class="rail" class:more-left={!start} class:more-right={!end}>
-  {#if !start}<button class="arrow left" type="button" aria-label="Partidos anteriores" on:click={() => move(-1)}><ChevronLeft size={20} /></button>{/if}
+  {#if !start}<button class="arrow left" type="button" aria-label={tr('Partidos anteriores')} on:click={() => move(-1)}><ChevronLeft size={20} /></button>{/if}
   <div class="strip" role="group" aria-label={label} bind:this={strip} on:scroll|passive={edges}>
     {#each games as game (game.id)}
       {@const st = status(game)}
       {@const ou = st.score ? null : totalLineFor(game, lines)}
       <button type="button" class="game" style={duelStyle(game)} aria-pressed={selectedId === game.id}
-        aria-label={`${game.visitor_team.full_name} en ${game.home_team.full_name}, ${st.label}${st.score ? `, ${game.visitor_team_score} a ${game.home_team_score}` : ''}`} on:click={() => onSelect(game.id)}>
-        <span class="state" class:live={st.live}>{st.label}{#if ou}<em>O/U {ou.point.toLocaleString('es', { maximumFractionDigits: 1 })}</em>{/if}</span>
+        aria-label={tr('{full_name} en {full_name2}, {label}{v}', { full_name: game.visitor_team.full_name, full_name2: game.home_team.full_name, label: st.label, v: st.score ? `, ${game.visitor_team_score} a ${game.home_team_score}` : '' })} on:click={() => onSelect(game.id)}>
+        <span class="state" class:live={st.live}>{st.label}{#if ou}<em>O/U {ou.point.toLocaleString(intlTag(), { maximumFractionDigits: 1 })}</em>{/if}</span>
         <span class="row v" class:dim={st.score && !st.live && game.visitor_team_score < game.home_team_score}><i></i>{game.visitor_team.abbreviation}{#if st.score}<b><RollingNumber value={game.visitor_team_score} /></b>{/if}</span>
         <span class="row h" class:dim={st.score && !st.live && game.home_team_score < game.visitor_team_score}><i></i>{game.home_team.abbreviation}{#if st.score}<b><RollingNumber value={game.home_team_score} /></b>{/if}</span>
       </button>
     {/each}
   </div>
-  {#if !end}<button class="arrow right" type="button" aria-label="Más partidos" on:click={() => move(1)}><ChevronRight size={20} /></button>{/if}
+  {#if !end}<button class="arrow right" type="button" aria-label={tr('Más partidos')} on:click={() => move(1)}><ChevronRight size={20} /></button>{/if}
 </div>
 
 <style>

@@ -48,6 +48,7 @@ Autoriza las mejoras técnicas razonables del repositorio sin pedir aprobación 
 
 ## Calidad y entregas
 
+- Todo texto visible va en español e inglés: `tr('Texto en español')` y su traducción en `src/lib/i18n/en/`. Fechas, números y dinero con las funciones de `$lib/i18n`. Guía: `docs/I18N.md`.
 - No inventar partidos, lesiones, estadísticas, cuotas, acierto, rentabilidad, clientes ni conexiones. Demostraciones explícitas y aisladas de producción.
 - Planes, identidad y datos privados se protegen en servidor. No basta con ocultarlos o difuminarlos en la interfaz.
 - Cada entrega debe incluir una mejora utilizable o cerrar un problema concreto con evidencia. Evitar jornadas enteras de análisis sin editar.

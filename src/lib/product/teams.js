@@ -1,5 +1,6 @@
 // balldontlie uses "LA Clippers"; The Odds API uses "Los Angeles Clippers".
 // Matching on the team nickname ("Clippers", "Trail Blazers") covers both.
+import { tr } from '$lib/i18n';
 export function sameTeam(oddsName, nickname) {
   return typeof oddsName === 'string' && typeof nickname === 'string' && nickname.length > 2 && oddsName.toLowerCase().endsWith(nickname.toLowerCase());
 }
@@ -35,35 +36,35 @@ export function teamStyle(abbreviation) {
 
 /** «C4 · 3:39», «Descanso», «Fin C3» or «Prórroga · 2:10» from the provider's clock. */
 function liveLabel(game) {
-  if (!game.period) return 'En juego';
+  if (!game.period) return tr('En juego');
   const time = String(game.time || '');
-  if (/half/i.test(time)) return 'Descanso';
-  const part = game.period > 4 ? (game.period > 5 ? `Prórroga ${game.period - 4}` : 'Prórroga') : `C${game.period}`;
-  if (/end/i.test(time)) return `Fin ${part}`;
+  if (/half/i.test(time)) return tr('Descanso');
+  const part = game.period > 4 ? (game.period > 5 ? tr('Prórroga {v}', { v: game.period - 4 }) : tr('Prórroga')) : tr('C{n}', { n: game.period });
+  if (/end/i.test(time)) return `${tr('Fin')} ${part}`;
   const clock = time.match(/(\d{0,2}:\d{2}(?:\.\d)?|:\d{1,2}\.\d)\s*$/)?.[1];
-  return clock ? `${part} · ${clock.startsWith(':') ? `0${clock}` : clock}` : `En juego · ${part}`;
+  return clock ? `${part} · ${clock.startsWith(':') ? `0${clock}` : clock}` : tr('En juego · {part}', { part });
 }
 
 // Game state shared by every view of today's slate.
 export function gameStatus(game, format) {
   const s = String(game.status_state || '').toLowerCase();
-  if (s === 'postponed' || game.postponed) return { label: 'Aplazado', score: false, live: false };
-  if (s === 'canceled') return { label: 'Cancelado', score: false, live: false };
-  if (s === 'final' || /final/i.test(game.status)) return { label: game.period > 4 ? 'Final · prórroga' : 'Final', score: true, live: false };
+  if (s === 'postponed' || game.postponed) return { label: tr('Aplazado'), score: false, live: false };
+  if (s === 'canceled') return { label: tr('Cancelado'), score: false, live: false };
+  if (s === 'final' || /final/i.test(game.status)) return { label: game.period > 4 ? tr('Final · prórroga') : tr('Final'), score: true, live: false };
   if (s === 'in_progress' || s === 'live' || (game.period > 0 && s !== 'scheduled')) return { label: liveLabel(game), score: true, live: true };
   const start = new Date(game.datetime);
-  return { label: Number.isNaN(start.getTime()) ? 'Por confirmar' : format(start), score: false, live: false };
+  return { label: Number.isNaN(start.getTime()) ? tr('Por confirmar') : format(start), score: false, live: false };
 }
 
 /** Short state for a board game (its status is the provider's state word): a started game shows no tip-off time. */
 export function startLabel(game, timeFormat) {
   const state = String(game?.status || '').toLowerCase();
-  if (state === 'in_progress' || state === 'live') return 'En juego';
-  if (state.startsWith('final')) return 'Final';
-  if (state === 'postponed') return 'Aplazado';
-  if (state === 'canceled') return 'Cancelado';
+  if (state === 'in_progress' || state === 'live') return tr('En juego');
+  if (state.startsWith('final')) return tr('Final');
+  if (state === 'postponed') return tr('Aplazado');
+  if (state === 'canceled') return tr('Cancelado');
   const start = new Date(game?.datetime);
-  return Number.isNaN(start.getTime()) ? 'Por confirmar' : timeFormat.format(start);
+  return Number.isNaN(start.getTime()) ? tr('Por confirmar') : timeFormat.format(start);
 }
 
 // Pair a provider game with its betting event: same nicknames, start within 12 h.

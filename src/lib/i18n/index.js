@@ -45,14 +45,15 @@ export function tr(key, params) {
 }
 export const trn = (n, one, other, params) => tr(n === 1 ? one : other, { n: num(n), ...params });
 export const msg = text => text;
+export const percentSign = () => (locale() === 'en' ? '%' : ' %');
 
 // ── Numbers, money and dates ──────────────────────────────────────
 const cache = new Map();
-function formatter(Kind, options) {
-  const id = `${Kind.name}|${intlTag()}|${JSON.stringify(options)}`;
+function formatter(Kind, options, tag = intlTag()) {
+  const id = `${Kind.name}|${tag}|${JSON.stringify(options)}`;
   if (!cache.has(id)) {
     if (cache.size > 500) cache.clear();
-    cache.set(id, new Kind(intlTag(), options));
+    cache.set(id, new Kind(tag, options));
   }
   return cache.get(id);
 }
@@ -68,7 +69,9 @@ export function pct(ratio, max = 1, min = 0) {
 }
 /** Amount in dollars (not cents). */
 export function usd(v) {
-  return missing(v) ? '—' : formatter(Intl.NumberFormat, { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' }).format(Number(v));
+  // Without a known country, Spanish uses Ecuador's format ($1.234,50).
+  const tag = intlTag() === 'es' ? 'es-EC' : intlTag();
+  return missing(v) ? '—' : formatter(Intl.NumberFormat, { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' }, tag).format(Number(v));
 }
 
 const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
@@ -86,3 +89,34 @@ export const dateTime = value => day(value, { dateStyle: 'medium', timeStyle: 's
 
 /** Public pages have an English address (/en/…); every other link is unchanged. */
 export const link = path => (locale() === 'en' ? enPath(path) ?? path : path);
+
+// ── Sentences already written in Spanish by the server or the sealed record ──
+const patterns = {};
+function patternsOf(loc) {
+  const keys = Object.keys(catalogs[loc]);
+  if (patterns[loc]?.size !== keys.length) {
+    const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    patterns[loc] = { size: keys.length, list: keys.filter(k => /\{\w+\}/.test(k) && k.replace(/\{\w+\}/g, '').trim().length > 5)
+      .sort((a, b) => b.replace(/\{\w+\}/g, '').length - a.replace(/\{\w+\}/g, '').length)
+      .map(key => ({ key, names: [...key.matchAll(/\{(\w+)\}/g)].map(m => m[1]), re: new RegExp(`^${source(key).split(/\{\w+\}/).map(escape).join('(.*?)')}$`) })) };
+  }
+  return patterns[loc].list;
+}
+/** Translates a finished Spanish sentence by recognising which text produced it. Unknown sentences stay as they are. */
+export function trText(text) {
+  if (!text || locale() === DEFAULT_LOCALE) return text ?? '';
+  if (Object.hasOwn(catalogs[locale()], text)) return tr(text);
+  for (const p of patternsOf(locale())) {
+    const m = p.re.exec(text);
+    if (m) return tr(p.key, Object.fromEntries(p.names.map((name, i) => [name, piece(m[i + 1])])));
+  }
+  return text;
+}
+/** A captured piece: a number in Spanish format or a term of the catalog. */
+function piece(value) {
+  if (/^-?\d+,\d+$/.test(value)) return num(value.replace(',', '.'), 2);
+  if (/^\d+[\s\u00a0]%$/.test(value)) return pct(parseFloat(value) / 100, 0);
+  const own = catalogs[locale()];
+  const capital = value.charAt(0).toUpperCase() + value.slice(1);
+  return own[value] ?? own[capital]?.toLowerCase() ?? value;
+}

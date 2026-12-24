@@ -1,14 +1,15 @@
 <script>
+  import { tr, intlTag } from '$lib/i18n';
   /** Last day covered by the data (YYYY-MM-DD). */
   export let through = null;
-  export let what = 'Las estadísticas de jugadores';
+  export let what = tr('Las estadísticas de jugadores');
   /** What the reader should take from it on this screen. */
-  export let detail = 'Los porcentajes describen esos partidos, no la forma actual.';
-  const longDate = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' });
+  export let detail = tr('Los porcentajes describen esos partidos, no la forma actual.');
+  const longDate = d => new Date(`${d}T12:00:00Z`).toLocaleDateString(intlTag(), { day: 'numeric', month: 'long', year: 'numeric' });
 </script>
 
 <div class="stale" role="note">
-  <p><b>{what} están atrasadas{#if through}: llegan hasta el {longDate(through)}{/if}.</b> {detail}</p>
+  <p><b>{tr('{what} están atrasadas', { what })}{#if through}{tr(': llegan hasta el {through}', { through: longDate(through) })}{/if}.</b> {detail}</p>
 </div>
 
 <style>

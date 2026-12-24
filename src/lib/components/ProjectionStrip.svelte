@@ -1,5 +1,6 @@
 <script>
-  const decimals = n => n.toLocaleString('es', { maximumFractionDigits: 1 });
+  import { tr, intlTag, pct as fmtPct } from '$lib/i18n';
+  const decimals = n => n.toLocaleString(intlTag(), { maximumFractionDigits: 1 });
   // The model's estimate for one player and statistic: where it expects the
   // result, how wide its 80 % interval is, and where the line falls inside it.
   export let projection;
@@ -8,7 +9,7 @@
   export let side = 'over';
   export let unit = '';
 
-  const pct = v => `${Math.round(v * 100)} %`;
+  const pct = v => fmtPct(v, 0);
   $: [low, high] = projection.interval80;
   $: top = Math.max(high, line, projection.mean) * 1.15 || 1;
   $: at = v => `${Math.min(100, Math.max(0, (v / top) * 100))}%`;
@@ -16,17 +17,17 @@
 </script>
 
 <section class="projection" aria-labelledby="projection-title">
-  <div class="top"><h3 id="projection-title">Estimación del modelo</h3><span class="trial">En prueba</span></div>
+  <div class="top"><h3 id="projection-title">{tr('Estimación del modelo')}</h3><span class="trial">{tr('En prueba')}</span></div>
   <div class="figures">
-    <p><b>{decimals(projection.mean)}</b><span>{unit} esperados</span></p>
-    <p><b class="gold">{pct(p)}</b><span>{side === 'under' ? 'menos' : 'más'} de {decimals(line)}{#if odds.push >= .005}, {pct(odds.push)} exacto{/if}</span></p>
+    <p><b>{decimals(projection.mean)}</b><span>{tr('{unit} esperados', { unit })}</span></p>
+    <p><b class="gold">{pct(p)}</b><span>{tr('{v} de {line}', { v: side === 'under' ? tr('menos') : tr('más'), line: decimals(line) })}{#if odds.push >= .005}{tr(', {push} exacto', { push: pct(odds.push) })}{/if}</span></p>
   </div>
-  <div class="strip" role="img" aria-label={`Entre ${low} y ${high} en 8 de cada 10 casos estimados. Media ${decimals(projection.mean)}, línea ${decimals(line)}`}>
+  <div class="strip" role="img" aria-label={tr('Entre {low} y {high} en 8 de cada 10 casos estimados. Media {mean}, línea {line}', { low, high, mean: decimals(projection.mean), line: decimals(line) })}>
     <i class="range" style={`left:${at(low)};right:calc(100% - ${at(high)})`}></i>
     <i class="mean" style={`left:${at(projection.mean)}`}></i>
     <i class="line" style={`left:${at(line)}`}></i>
   </div>
-  <p class="note"><span class="key"></span> línea {decimals(line)} · franja: entre {low} y {high} en 8 de cada 10 casos estimados. No conoce lesiones ni alineaciones y todavía no ha demostrado ser más preciso que las casas: no es una recomendación de apuesta. <a href="/transparencia">Ver resultados</a></p>
+  <p class="note"><span class="key"></span> {tr('línea {line} · franja: entre {low} y {high} en 8 de cada 10 casos estimados. No conoce lesiones ni alineaciones y todavía no ha demostrado ser más preciso que las casas: no es una recomendación de apuesta.', { line: decimals(line), low, high })} <a href="/transparencia">{tr('Ver resultados')}</a></p>
 </section>
 
 <style>

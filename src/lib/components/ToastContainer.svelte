@@ -5,13 +5,14 @@
   keep their single meaning (done / failed).
 -->
 <script>
+  import { tr } from '$lib/i18n';
   import { toasts } from '$lib/stores/ui';
 
   const TYPE_CONFIG = {
-    success: { mark: '✓', label: 'Hecho' },
+    success: { mark: '✓', label: tr('Hecho') },
     error: { mark: '✕', label: 'Error' },
-    warning: { mark: '!', label: 'Aviso' },
-    info: { mark: 'i', label: 'Información' }
+    warning: { mark: '!', label: tr('Aviso') },
+    info: { mark: 'i', label: tr('Información') }
   };
 </script>
 
@@ -22,7 +23,7 @@
     <div class={`toast ${toast.type in TYPE_CONFIG ? toast.type : 'info'}`} role={toast.type === 'error' ? 'alert' : 'status'}>
       <span class="toast__icon" aria-hidden="true">{cfg.mark}</span>
       <p class="toast__message"><span class="sr-only">{`${cfg.label}: `}</span>{toast.message}</p>
-      <button class="toast__close" on:click={() => toasts.dismiss(toast.id)} aria-label="Cerrar aviso">×</button>
+      <button class="toast__close" on:click={() => toasts.dismiss(toast.id)} aria-label={tr('Cerrar aviso')}>×</button>
     </div>
   {/each}
 </div>
