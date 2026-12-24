@@ -1,4 +1,5 @@
 <script>
+  import { tr, intlTag } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { nbaSeason, loadNbaSeason } from '$lib/stores/nba-season.js';
   import StaleNotice from './StaleNotice.svelte';
@@ -10,31 +11,31 @@
   let season = '';
   onMount(() => loadNbaSeason());
 
-  const shortDate = d => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'long' }) : '—');
+  const shortDate = d => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString(intlTag(), { day: 'numeric', month: 'long' }) : '—');
   const pctText = v => (v >= 1 ? '1.000' : v.toFixed(3).replace(/^0/, ''));
-  const gbText = v => (v === 0 ? '—' : v.toLocaleString('es', { maximumFractionDigits: 1 }));
-  const num = v => (v == null ? '—' : v.toLocaleString('es', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+  const gbText = v => (v === 0 ? '—' : v.toLocaleString(intlTag(), { maximumFractionDigits: 1 }));
+  const num = v => (v == null ? '—' : v.toLocaleString(intlTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
   const signed = v => (v == null ? '—' : `${v > 0 ? '+' : ''}${num(v)}`);
   $: data = $nbaSeason.data;
   $: through = data?.standingsThrough ?? data?.through ?? null;
   $: stale = data?.standingsStale === true;
-  $: groups = data ? [['E', 'Conferencia Este'], ['W', 'Conferencia Oeste']].filter(([c]) => conf === 'both' || conf === c) : [];
+  $: groups = data ? [['E', tr('Conferencia Este')], ['W', tr('Conferencia Oeste')]].filter(([c]) => conf === 'both' || conf === c) : [];
 </script>
 
 <section class="standings" aria-labelledby="standings-title">
   <header class="head">
     <div>
-      <h1 id="standings-title">Clasificación</h1>
-      <p class="lead">Fase regular {data?.season ?? ''}, por conferencia.{#if through}{' '}Resultados hasta el {shortDate(through)}{#if data.standingsSource}{' '}({data.standingsSource}){/if}.{/if}</p>
+      <h1 id="standings-title">{tr('Clasificación')}</h1>
+      <p class="lead">{tr('Fase regular {v}, por conferencia.', { v: data?.season ?? '' })}{#if through}{tr('{v}Resultados hasta el {through}', { v: ' ', through: shortDate(through) })}{#if data.standingsSource}{' '}({data.standingsSource}){/if}.{/if}</p>
     </div>
     <div class="tools">
-      <div class="segment" role="group" aria-label="Conferencia">
-        {#each [['both', 'Ambas'], ['E', 'Este'], ['W', 'Oeste']] as [id, label]}
+      <div class="segment" role="group" aria-label={tr('Conferencia')}>
+        {#each [['both', tr('Ambas')], ['E', tr('Este')], ['W', tr('Oeste')]] as [id, label]}
           <button type="button" class:on={conf === id} aria-pressed={conf === id} on:click={() => (conf = id)}>{label}</button>
         {/each}
       </div>
       {#if data?.seasons}
-        <label class="season">Temporada
+        <label class="season">{tr('Temporada')}
           <select bind:value={season} on:change={() => loadNbaSeason(season)}>
             {#each data.seasons as s, i}<option value={i === 0 ? '' : s}>{s}</option>{/each}
           </select>
@@ -44,27 +45,27 @@
   </header>
 
   {#if $nbaSeason.state === 'loading' || $nbaSeason.state === 'idle'}
-    <div class="wait" role="status"><span class="sr">Cargando clasificación…</span>{#each Array(12) as _}<i></i>{/each}</div>
+    <div class="wait" role="status"><span class="sr">{tr('Cargando clasificación…')}</span>{#each Array(12) as _}<i></i>{/each}</div>
   {:else if $nbaSeason.state === 'unavailable'}
-    <div class="state"><p>No pudimos cargar la clasificación. No mostramos datos sin fuente.</p><button type="button" on:click={() => loadNbaSeason(season)}>Reintentar</button></div>
+    <div class="state"><p>{tr('No pudimos cargar la clasificación. No mostramos datos sin fuente.')}</p><button type="button" on:click={() => loadNbaSeason(season)}>{tr('Reintentar')}</button></div>
   {:else}
-    {#if stale}<StaleNotice {through} what="Las posiciones" detail="Faltan los partidos jugados desde entonces." />{/if}
+    {#if stale}<StaleNotice {through} what={tr('Las posiciones')} detail={tr('Faltan los partidos jugados desde entonces.')} />{/if}
     <div class="grid" class:single={conf !== 'both'}>
       {#each groups as [c, title]}
         <section class="conf" aria-labelledby={`conf-${c}`}>
           <h2 id={`conf-${c}`} class="slash">{title}</h2>
           <!-- Scrollable region must be keyboard-focusable (WCAG 2.1.1; axe scrollable-region-focusable). -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="scroller" tabindex="0" role="region" aria-label={`Tabla de la ${title.toLowerCase()}`}>
+    <div class="scroller" tabindex="0" role="region" aria-label={tr('Tabla de la {v}', { v: title.toLowerCase() })}>
             <table>
               <thead>
                 <tr>
-                  <th class="rk" scope="col">#</th><th class="name" scope="col">Equipo</th>
-                  <th scope="col" title="Ganados">G</th><th scope="col" title="Perdidos">P</th><th scope="col" title="Porcentaje de victorias">%V</th>
-                  <th scope="col" title="Partidos de diferencia con el líder">DIF. P</th><th scope="col" title="Balance contra equipos de la conferencia">CONF</th>
-                  <th scope="col" title="Balance como local">LOCAL</th><th scope="col" title="Balance como visitante">VISIT.</th>
-                  <th scope="col" title="Últimos 10 partidos">ÚLT. 10</th><th scope="col" title="Racha actual: G ganados, P perdidos">RACHA</th>
-                  <th scope="col" title="Puntos anotados por partido">PTS</th><th scope="col" title="Puntos permitidos por partido">RIV</th><th scope="col" title="Diferencia de puntos por partido">DIF</th>
+                  <th class="rk" scope="col">#</th><th class="name" scope="col">{tr('Equipo')}</th>
+                  <th scope="col" title={tr('Ganados')}>{tr('G')}</th><th scope="col" title={tr('Perdidos')}>{tr('P')}</th><th scope="col" title={tr('Porcentaje de victorias')}>{tr('%V')}</th>
+                  <th scope="col" title={tr('Partidos de diferencia con el líder')}>{tr('DIF. P')}</th><th scope="col" title={tr('Balance contra equipos de la conferencia')}>{tr('CONF')}</th>
+                  <th scope="col" title={tr('Balance como local')}>{tr('LOCAL')}</th><th scope="col" title={tr('Balance como visitante')}>{tr('VISIT.')}</th>
+                  <th scope="col" title={tr('Últimos 10 partidos')}>{tr('ÚLT. 10')}</th><th scope="col" title={tr('Racha actual: G ganados, P perdidos')}>{tr('RACHA')}</th>
+                  <th scope="col" title={tr('Puntos anotados por partido')}>PTS</th><th scope="col" title={tr('Puntos permitidos por partido')}>{tr('RIV')}</th><th scope="col" title={tr('Diferencia de puntos por partido')}>{tr('DIF')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -74,7 +75,7 @@
                     <th class="name" scope="row"><span class="team"><i class="badge" style={teamStyle(t.team)}>{t.team}</i><span class="tname">{t.name}</span></span></th>
                     <td>{t.w}</td><td>{t.l}</td><td class="strong"><span class="wp" style={`--n:${t.winPct};--team:${teamBright(t.team)}`}>{pctText(t.winPct)}</span></td><td>{gbText(t.gb)}</td>
                     <td>{t.confRecord}</td><td>{t.home}</td><td>{t.away}</td><td>{t.last10}</td>
-                    <td class:win={t.streak.startsWith('G')} class:loss={t.streak.startsWith('P')}>{t.streak || '—'}</td>
+                    <td class:win={t.streak.startsWith('G')} class:loss={t.streak.startsWith('P')}>{t.streak ? `${tr(t.streak[0])}${t.streak.slice(1)}` : '—'}</td>
                     <td>{num(t.ppg)}</td><td>{num(t.oppPpg)}</td><td class:win={t.diff > 0} class:loss={t.diff < 0}>{signed(t.diff)}</td>
                   </tr>
                 {/each}
@@ -84,7 +85,7 @@
         </section>
       {/each}
     </div>
-    <p class="legend"><span class="po"></span> Puestos 1–6: playoffs directos · <span class="pi"></span> 7–10: torneo play-in. Orden por % de victorias; empates resueltos por diferencia de puntos (desempate simplificado: los criterios oficiales de la NBA son más amplios).</p>
+    <p class="legend"><span class="po"></span> {tr('Puestos 1–6: playoffs directos ·')} <span class="pi"></span> {tr('7–10: torneo play-in. Orden por % de victorias; empates resueltos por diferencia de puntos (desempate simplificado: los criterios oficiales de la NBA son más amplios).')}</p>
   {/if}
 </section>
 

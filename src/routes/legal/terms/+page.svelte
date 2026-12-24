@@ -1,72 +1,73 @@
 <script>
-  const lastUpdated = 'Abril 2026';
+  import { tr, link } from '$lib/i18n';
+  const lastUpdated = tr('Abril 2026');
   const appName = 'NioSports Pro';
   const email = 'joseluisgarciafonseca@gmail.com';
 </script>
 
 <svelte:head>
-  <title>Términos · NioSports Pro</title>
+  <title>{tr('Términos · NioSports Pro')}</title>
 </svelte:head>
 
 <div class="legal-page">
   <div class="legal-header">
-    <a href="/" class="back">← Volver</a>
-    <h1>Términos de Servicio</h1>
-    <p class="updated">Última actualización: {lastUpdated}</p>
+    <a href={link('/')} class="back">{tr('← Volver')}</a>
+    <h1>{tr('Términos de Servicio')}</h1>
+    <p class="updated">{tr('Última actualización: {lastUpdated}', { lastUpdated })}</p>
   </div>
 
   <div class="legal-body">
     <section>
-      <h2>1. Aceptación de los Términos</h2>
-      <p>Al acceder y usar {appName} ("el Servicio"), aceptas estar vinculado por estos Términos de Servicio. Si no estás de acuerdo con alguna parte de estos términos, no puedes acceder al Servicio.</p>
+      <h2>{tr('1. Aceptación de los Términos')}</h2>
+      <p>{tr('Al acceder y usar {appName} ("el Servicio"), aceptas estar vinculado por estos Términos de Servicio. Si no estás de acuerdo con alguna parte de estos términos, no puedes acceder al Servicio.', { appName })}</p>
     </section>
 
     <section>
-      <h2>2. Descripción del Servicio</h2>
-      <p>{appName} es una plataforma de análisis estadístico deportivo que ofrece análisis estadísticos y, cuando hay datos suficientes, pronósticos sobre eventos deportivos. El Servicio incluye o incluirá:</p>
+      <h2>{tr('2. Descripción del Servicio')}</h2>
+      <p>{tr('{appName} es una plataforma de análisis estadístico deportivo que ofrece análisis estadísticos y, cuando hay datos suficientes, pronósticos sobre eventos deportivos. El Servicio incluye o incluirá:', { appName })}</p>
       <ul>
-        <li>Análisis y pronósticos estadísticos sobre partidos, jugadores y equipos</li>
-        <li>Herramientas de seguimiento de bankroll personal</li>
-        <li>Un historial público de pronósticos registrados antes del inicio de cada evento, cuando esté disponible</li>
+        <li>{tr('Análisis y pronósticos estadísticos sobre partidos, jugadores y equipos')}</li>
+        <li>{tr('Herramientas de seguimiento de bankroll personal')}</li>
+        <li>{tr('Un historial público de pronósticos registrados antes del inicio de cada evento, cuando esté disponible')}</li>
       </ul>
     </section>
 
     <section>
-      <h2>3. Disclaimer — No es Asesoramiento Financiero</h2>
-      <p><strong>{appName} NO es un servicio de asesoramiento financiero, de inversión, ni de apuestas.</strong> Toda la información proporcionada es exclusivamente para fines de entretenimiento y análisis estadístico.</p>
-      <p>El Servicio no garantiza ninguna tasa de acierto ni beneficio. Cualquier cifra de rendimiento que se publique indicará su muestra y periodo; el rendimiento pasado no garantiza resultados futuros. Nunca apuestes dinero que no puedas permitirte perder.</p>
+      <h2>{tr('3. Disclaimer — No es Asesoramiento Financiero')}</h2>
+      <p><strong>{tr('{appName} NO es un servicio de asesoramiento financiero, de inversión, ni de apuestas.', { appName })}</strong> {tr('Toda la información proporcionada es exclusivamente para fines de entretenimiento y análisis estadístico.')}</p>
+      <p>{tr('El Servicio no garantiza ninguna tasa de acierto ni beneficio. Cualquier cifra de rendimiento que se publique indicará su muestra y periodo; el rendimiento pasado no garantiza resultados futuros. Nunca apuestes dinero que no puedas permitirte perder.')}</p>
     </section>
 
     <section>
-      <h2>4. Planes y Pagos</h2>
-      <p>El Servicio ofrece planes de suscripción procesados a través de Stripe. Al suscribirte:</p>
+      <h2>{tr('4. Planes y Pagos')}</h2>
+      <p>{tr('El Servicio ofrece planes de suscripción procesados a través de Stripe. Al suscribirte:')}</p>
       <ul>
-        <li>Los cargos se realizan de forma recurrente (mensual o anual)</li>
-        <li>Puedes cancelar en cualquier momento desde el portal de facturación</li>
-        <li>No se ofrecen reembolsos por períodos parciales ya utilizados</li>
-        <li>Los precios pueden cambiar con 30 días de aviso previo</li>
+        <li>{tr('Los cargos se realizan de forma recurrente (mensual o anual)')}</li>
+        <li>{tr('Puedes cancelar en cualquier momento desde el portal de facturación')}</li>
+        <li>{tr('No se ofrecen reembolsos por períodos parciales ya utilizados')}</li>
+        <li>{tr('Los precios pueden cambiar con 30 días de aviso previo')}</li>
       </ul>
     </section>
 
     <section>
-      <h2>5. Uso Aceptable</h2>
-      <p>Aceptas no usar el Servicio para:</p>
+      <h2>{tr('5. Uso Aceptable')}</h2>
+      <p>{tr('Aceptas no usar el Servicio para:')}</p>
       <ul>
-        <li>Reproducir o redistribuir las predicciones sin autorización</li>
-        <li>Realizar ingeniería inversa del modelo predictivo</li>
-        <li>Usar bots o scrapers automatizados</li>
-        <li>Compartir credenciales de cuenta</li>
+        <li>{tr('Reproducir o redistribuir las predicciones sin autorización')}</li>
+        <li>{tr('Realizar ingeniería inversa del modelo predictivo')}</li>
+        <li>{tr('Usar bots o scrapers automatizados')}</li>
+        <li>{tr('Compartir credenciales de cuenta')}</li>
       </ul>
     </section>
 
     <section>
-      <h2>6. Limitación de Responsabilidad</h2>
-      <p>{appName} y su propietario no son responsables de pérdidas financieras derivadas del uso de las predicciones. El Servicio se proporciona "tal cual" sin garantías de ningún tipo.</p>
+      <h2>{tr('6. Limitación de Responsabilidad')}</h2>
+      <p>{tr('{appName} y su propietario no son responsables de pérdidas financieras derivadas del uso de las predicciones. El Servicio se proporciona "tal cual" sin garantías de ningún tipo.', { appName })}</p>
     </section>
 
     <section>
-      <h2>7. Contacto</h2>
-      <p>Para consultas sobre estos términos: <a href="mailto:{email}">{email}</a></p>
+      <h2>{tr('7. Contacto')}</h2>
+      <p>{tr('Para consultas sobre estos términos:')} <a href="mailto:{email}">{email}</a></p>
     </section>
   </div>
 </div>

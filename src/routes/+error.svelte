@@ -1,17 +1,18 @@
 <script>
+  import { tr } from '$lib/i18n';
   import { page } from '$app/stores';
   $: notFound = $page.status === 404;
 </script>
 
-<svelte:head><title>{notFound ? 'Página no encontrada' : 'Algo falló'} · NioSports Pro</title></svelte:head>
+<svelte:head><title>{notFound ? tr('Página no encontrada') : tr('Algo falló')} · NioSports Pro</title></svelte:head>
 
 <section class="error" aria-labelledby="error-title">
   <p class="code" aria-hidden="true">{$page.status}</p>
-  <h1 id="error-title">{notFound ? 'Esta página no existe' : 'No pudimos abrir esta página'}</h1>
-  <p class="lead">{notFound ? 'El enlace puede estar mal escrito o la página cambió de sitio.' : 'Prueba de nuevo en un momento. Si sigue igual, vuelve más tarde.'}</p>
+  <h1 id="error-title">{notFound ? tr('Esta página no existe') : tr('No pudimos abrir esta página')}</h1>
+  <p class="lead">{notFound ? tr('El enlace puede estar mal escrito o la página cambió de sitio.') : tr('Prueba de nuevo en un momento. Si sigue igual, vuelve más tarde.')}</p>
   <div class="actions">
-    {#if notFound}<a class="primary" href="/">Ir al inicio</a>{:else}<button type="button" class="primary" on:click={() => location.reload()}>Reintentar</button><a href="/">Ir al inicio</a>{/if}
-    <a href="/deportes">Ver deportes</a>
+    {#if notFound}<a class="primary" href="/">{tr('Ir al inicio')}</a>{:else}<button type="button" class="primary" on:click={() => location.reload()}>{tr('Reintentar')}</button><a href="/">{tr('Ir al inicio')}</a>{/if}
+    <a href="/deportes">{tr('Ver deportes')}</a>
   </div>
 </section>
 

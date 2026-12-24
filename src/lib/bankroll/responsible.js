@@ -3,6 +3,7 @@
 //  - Tightening a limit applies at once; loosening waits a 24 h cooling-off.
 //  - A pause blocks new stakes until it ends and cannot be shortened.
 //  - Alerts describe behaviour; they never suggest staking more.
+import { tr } from '$lib/i18n';
 export const COOLING_OFF_MS = 24 * 3600e3;
 export const LIMIT_FIELDS = ['maxStakeMinor', 'dailyStakeMinor', 'weeklyLossMinor'];
 
@@ -59,19 +60,19 @@ export function riskAlerts(tickets, now = Date.now()) {
   const settled = list.filter(t => ['win', 'loss'].includes(t.status));
   let streak = 0;
   for (let i = settled.length - 1; i >= 0 && settled[i].status === 'loss'; i--) streak++;
-  if (streak >= 3) alerts.push({ id: 'loss_streak', level: 'warning', text: `Llevas ${streak} tickets perdidos seguidos. Es un buen momento para parar y revisar.` });
+  if (streak >= 3) alerts.push({ id: 'loss_streak', level: 'warning', text: tr('Llevas {streak} tickets perdidos seguidos. Es un buen momento para parar y revisar.', { streak }) });
   for (let i = 1; i < list.length; i++) {
     const prev = list[i - 1], cur = list[i];
     // Typical stake BEFORE this ticket (the ticket itself must not hide the jump).
     const before = list.slice(0, i).map(t => t.stake_minor).sort((a, b) => a - b);
     const median = before[Math.floor((before.length - 1) / 2)];
     if (prev.status === 'loss' && Date.parse(cur.created_at) - Date.parse(prev.created_at) < 3600e3 && cur.stake_minor >= 1.5 * Math.max(median, prev.stake_minor) && now - Date.parse(cur.created_at) < 7 * DAY) {
-      alerts.push({ id: 'chasing', level: 'warning', text: 'Subiste el importe poco después de una pérdida. Perseguir pérdidas aumenta el riesgo; considera una pausa.' });
+      alerts.push({ id: 'chasing', level: 'warning', text: tr('Subiste el importe poco después de una pérdida. Perseguir pérdidas aumenta el riesgo; considera una pausa.') });
       break;
     }
   }
   const last7 = list.filter(t => now - Date.parse(t.created_at) < 7 * DAY).reduce((s, t) => s + t.stake_minor, 0);
   const prior = list.filter(t => now - Date.parse(t.created_at) >= 7 * DAY && now - Date.parse(t.created_at) < 35 * DAY).reduce((s, t) => s + t.stake_minor, 0) / 4;
-  if (prior > 0 && last7 > 2 * prior) alerts.push({ id: 'escalation', level: 'info', text: 'Esta semana registraste más del doble de importe que tu media semanal del último mes.' });
+  if (prior > 0 && last7 > 2 * prior) alerts.push({ id: 'escalation', level: 'info', text: tr('Esta semana registraste más del doble de importe que tu media semanal del último mes.') });
   return alerts;
 }

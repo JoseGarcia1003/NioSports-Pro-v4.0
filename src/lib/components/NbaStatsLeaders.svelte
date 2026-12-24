@@ -1,4 +1,5 @@
 <script>
+  import { tr, intlTag, num } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { nbaSeason, loadNbaSeason } from '$lib/stores/nba-season.js';
   import { PLAYER_COLUMNS, TEAM_COLUMNS, QUICK_STATS, formatStat } from '$lib/nba/stat-columns.js';
@@ -20,7 +21,7 @@
   function setView(v) { view = v; key = v === 'players' ? 'pts' : 'winPct'; dir = 'desc'; limit = 50; }
   function sort(k) { if (k === key) dir = dir === 'desc' ? 'asc' : 'desc'; else { key = k; dir = 'desc'; } limit = 50; }
 
-  const shortDate = d => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'long' }) : '—');
+  const shortDate = d => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString(intlTag(), { day: 'numeric', month: 'long' }) : '—');
   $: data = $nbaSeason.data;
   $: columns = view === 'players' ? PLAYER_COLUMNS : TEAM_COLUMNS;
   $: col = columns.find(c => c.key === key) ?? columns[0];
@@ -41,11 +42,11 @@
 <section class="stats" aria-labelledby="stats-title">
   <header class="head">
     <div>
-      <h1 id="stats-title">Estadísticas</h1>
-      <p class="lead">Promedios por partido de la fase regular {data?.season ?? ''}. Pulsa una columna para ordenar.{#if data?.through}{' '}Datos oficiales de box score hasta el {shortDate(data.through)}.{/if}</p>
+      <h1 id="stats-title">{tr('Estadísticas')}</h1>
+      <p class="lead">{tr('Promedios por partido de la fase regular {v}. Pulsa una columna para ordenar.', { v: data?.season ?? '' })}{#if data?.through}{tr('{v}Datos oficiales de box score hasta el {through}.', { v: ' ', through: shortDate(data.through) })}{/if}</p>
     </div>
     {#if data?.seasons}
-      <label class="season">Temporada
+      <label class="season">{tr('Temporada')}
         <select bind:value={season} on:change={changeSeason}>
           {#each data.seasons as s, i}<option value={i === 0 ? '' : s}>{s}</option>{/each}
         </select>
@@ -53,17 +54,17 @@
     {/if}
   </header>
 
-  {#if data?.stale}<StaleNotice through={data.through} what={view === 'players' ? 'Las estadísticas de jugadores' : 'Las estadísticas de equipos'} detail="Los promedios no incluyen los partidos jugados desde entonces. La clasificación se actualiza aparte." />{/if}
+  {#if data?.stale}<StaleNotice through={data.through} what={view === 'players' ? tr('Las estadísticas de jugadores') : tr('Las estadísticas de equipos')} detail={tr('Los promedios no incluyen los partidos jugados desde entonces. La clasificación se actualiza aparte.')} />{/if}
   <div class="bar">
-    <div class="segment" role="tablist" aria-label="Tipo de estadística">
-      <button type="button" role="tab" aria-selected={view === 'players'} class:on={view === 'players'} on:click={() => setView('players')}>Jugadores</button>
-      <button type="button" role="tab" aria-selected={view === 'teams'} class:on={view === 'teams'} on:click={() => setView('teams')}>Equipos</button>
+    <div class="segment" role="tablist" aria-label={tr('Tipo de estadística')}>
+      <button type="button" role="tab" aria-selected={view === 'players'} class:on={view === 'players'} on:click={() => setView('players')}>{tr('Jugadores')}</button>
+      <button type="button" role="tab" aria-selected={view === 'teams'} class:on={view === 'teams'} on:click={() => setView('teams')}>{tr('Equipos')}</button>
     </div>
-    <input type="search" bind:value={query} placeholder={view === 'players' ? 'Buscar jugador…' : 'Buscar equipo…'} aria-label={view === 'players' ? 'Buscar jugador' : 'Buscar equipo'} />
+    <input type="search" bind:value={query} placeholder={view === 'players' ? tr('Buscar jugador…') : tr('Buscar equipo…')} aria-label={view === 'players' ? tr('Buscar jugador') : tr('Buscar equipo')} />
     {#if view === 'players'}
-      <label class="select">Equipo
+      <label class="select">{tr('Equipo')}
         <select bind:value={team}>
-          <option value="all">Todos</option>
+          <option value="all">{tr('Todos')}</option>
           {#each Object.entries(TEAMS).sort((a, b) => a[1][2].localeCompare(b[1][2])) as [code, t]}<option value={code}>{t[2]}</option>{/each}
         </select>
       </label>
@@ -71,42 +72,42 @@
   </div>
 
   {#if view === 'players'}
-    <div class="quick" role="group" aria-label="Líderes por estadística">
+    <div class="quick" role="group" aria-label={tr('Líderes por estadística')}>
       {#each QUICK_STATS as k}
         {@const c = PLAYER_COLUMNS.find(x => x.key === k)}
-        <button type="button" class:on={key === k} aria-pressed={key === k} on:click={() => { key = k; dir = 'desc'; limit = 50; }} title={c.title}>{c.label}</button>
+        <button type="button" class:on={key === k} aria-pressed={key === k} on:click={() => { key = k; dir = 'desc'; limit = 50; }} title={tr(c.title)}>{tr(c.label)}</button>
       {/each}
     </div>
   {/if}
 
   {#if $nbaSeason.state === 'loading' || $nbaSeason.state === 'idle'}
-    <div class="wait" role="status"><span class="sr">Cargando estadísticas oficiales…</span>{#each Array(10) as _}<i></i>{/each}</div>
+    <div class="wait" role="status"><span class="sr">{tr('Cargando estadísticas oficiales…')}</span>{#each Array(10) as _}<i></i>{/each}</div>
   {:else if $nbaSeason.state === 'unavailable'}
-    <div class="state"><p>No pudimos cargar las estadísticas. No mostramos cifras sin fuente.</p><button type="button" on:click={() => loadNbaSeason(season)}>Reintentar</button></div>
+    <div class="state"><p>{tr('No pudimos cargar las estadísticas. No mostramos cifras sin fuente.')}</p><button type="button" on:click={() => loadNbaSeason(season)}>{tr('Reintentar')}</button></div>
   {:else}
     {#if podium.length}
-      {#key key}<ol class="podium" aria-label={`Líderes en ${col.title.toLowerCase()}`}>
+      {#key key}<ol class="podium" aria-label={tr('Líderes en {v}', { v: tr(col.title).toLowerCase() })}>
         {#each podium as p (p.id)}
-          <li style={teamStyle(p.team)}><span class="abbr" aria-hidden="true">{p.team}</span><b>{formatStat(col, p[key])}</b><span class="lead-name"><strong>{p.name}</strong><small>{p.rank}º en {col.title.toLowerCase()}</small></span></li>
+          <li style={teamStyle(p.team)}><span class="abbr" aria-hidden="true">{p.team}</span><b>{formatStat(col, p[key])}</b><span class="lead-name"><strong>{p.name}</strong><small>{tr('{rank}º en {v}', { rank: p.rank, v: tr(col.title).toLowerCase() })}</small></span></li>
         {/each}
       </ol>{/key}
     {/if}
     <p class="meta">
-      <span><b>{ranked.length}</b> {view === 'players' ? 'jugadores' : 'equipos'} · ordenado por <b title={col.title}>{col.label}</b> ({col.title.toLowerCase()}), {dir === 'desc' ? 'de mayor a menor' : 'de menor a mayor'}</span>
-      {#if qualifier}<span class="qual">Mínimo {qualifier[1].toLocaleString('es')} {qualifier[0] === 'fga' ? 'tiros de campo' : qualifier[0] === 'fg3a' ? 'triples' : 'tiros libres'} intentados por partido y {Math.ceil(maxGp / 2)} partidos jugados.</span>{/if}
+      <span><b>{ranked.length}</b> {tr('{v} · ordenado por', { v: view === 'players' ? tr('jugadores') : tr('equipos') })} <b title={tr(col.title)}>{tr(col.label)}</b> ({tr(col.title).toLowerCase()}), {dir === 'desc' ? tr('de mayor a menor') : tr('de menor a mayor')}</span>
+      {#if qualifier}<span class="qual">{tr(qualifier[0] === 'fga' ? 'Mínimo {min} tiros de campo intentados por partido y {games} partidos jugados.' : qualifier[0] === 'fg3a' ? 'Mínimo {min} triples intentados por partido y {games} partidos jugados.' : 'Mínimo {min} tiros libres intentados por partido y {games} partidos jugados.', { min: num(qualifier[1]), games: Math.ceil(maxGp / 2) })}</span>{/if}
     </p>
     <!-- Scrollable region must be keyboard-focusable (WCAG 2.1.1; axe scrollable-region-focusable). -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="scroller" tabindex="0" role="region" aria-label="Tabla de estadísticas">
+    <div class="scroller" tabindex="0" role="region" aria-label={tr('Tabla de estadísticas')}>
       <table>
         <thead>
           <tr>
             <th class="rk" scope="col">#</th>
-            <th class="name" scope="col">{view === 'players' ? 'Jugador' : 'Equipo'}</th>
-            {#if view === 'players'}<th scope="col" title="Equipo">EQ</th>{/if}
+            <th class="name" scope="col">{view === 'players' ? tr('Jugador') : tr('Equipo')}</th>
+            {#if view === 'players'}<th scope="col" title={tr('Equipo')}>{tr('EQ')}</th>{/if}
             {#each columns as c}
               <th scope="col" class:active={c.key === key} aria-sort={c.key === key ? (dir === 'desc' ? 'descending' : 'ascending') : 'none'}>
-                <button type="button" title={c.title} on:click={() => sort(c.key)}>{c.label}{#if c.key === key}<span aria-hidden="true">{dir === 'desc' ? '▼' : '▲'}</span>{/if}</button>
+                <button type="button" title={tr(c.title)} on:click={() => sort(c.key)}>{tr(c.label)}{#if c.key === key}<span aria-hidden="true">{dir === 'desc' ? '▼' : '▲'}</span>{/if}</button>
               </th>
             {/each}
           </tr>
@@ -122,15 +123,15 @@
               {#each columns as c}<td class:active={c.key === key} class:pos={c.signed && r[c.key] > 0} class:neg={c.signed && r[c.key] < 0}>{formatStat(c, r[c.key])}</td>{/each}
             </tr>
           {:else}
-            <tr><td colspan={columns.length + 3} class="empty">Ningún resultado coincide con la búsqueda.</td></tr>
+            <tr><td colspan={columns.length + 3} class="empty">{tr('Ningún resultado coincide con la búsqueda.')}</td></tr>
           {/each}
         </tbody>
       </table>
     </div>
     {#if ranked.length > limit}
-      <button type="button" class="more" on:click={() => (limit += 50)}>Mostrar 50 más ({ranked.length - limit} restantes)</button>
+      <button type="button" class="more" on:click={() => (limit += 50)}>{tr('Mostrar 50 más ({v} restantes)', { v: ranked.length - limit })}</button>
     {/if}
-    <p class="foot">Promedios por partido calculados con el box score oficial de cada partido (stats.nba.com). Los porcentajes salen de los totales de la temporada, como en las tablas oficiales. Pueden diferir en una décima por redondeo de minutos.</p>
+    <p class="foot">{tr('Promedios por partido calculados con el box score oficial de cada partido (stats.nba.com). Los porcentajes salen de los totales de la temporada, como en las tablas oficiales. Pueden diferir en una décima por redondeo de minutos.')}</p>
   {/if}
 </section>
 

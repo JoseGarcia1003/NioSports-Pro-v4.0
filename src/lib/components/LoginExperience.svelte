@@ -1,4 +1,5 @@
 <script>
+  import { tr, link } from '$lib/i18n';
   import ArrowLeft from 'lucide-svelte/icons/arrow-left';
   import ArrowRight from 'lucide-svelte/icons/arrow-right';
   import ArrowUpRight from 'lucide-svelte/icons/arrow-up-right';
@@ -7,6 +8,7 @@
   import ShieldCheck from 'lucide-svelte/icons/shield-check';
   import Sun from 'lucide-svelte/icons/sun';
   import Moon from 'lucide-svelte/icons/moon';
+  import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
   import Logo from '$lib/components/Logo.svelte';
   import { loginWithEmail, loginWithGoogle, registerWithEmail, resetPassword } from '$lib/firebase';
   import { theme } from '$lib/stores/ui';
@@ -21,18 +23,18 @@
   function changeMode(next) { if (loading) return; mode = next; error = ''; notice = ''; showPassword = false; password = ''; }
   function friendlyError(code) {
     return ({
-      'auth/invalid-email': 'Revisa el formato de tu correo electrónico.',
-      'auth/user-not-found': 'Correo o contraseña incorrectos.',
-      'auth/wrong-password': 'Correo o contraseña incorrectos.',
-      'auth/invalid-credential': 'Correo o contraseña incorrectos.',
-      'auth/email-already-in-use': 'Ya existe una cuenta con ese correo. Puedes iniciar sesión o recuperar tu contraseña.',
-      'auth/weak-password': 'Usa una contraseña de al menos 6 caracteres.',
-      'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos antes de volver a intentarlo.',
-      'auth/network-request-failed': 'No pudimos conectar. Comprueba tu conexión e inténtalo de nuevo.',
-      'auth/popup-blocked': 'Permite la ventana de Google para continuar.',
-      'auth/unauthorized-domain': 'El acceso con Google no está habilitado en esta dirección. Prueba con tu correo.',
-      'auth/operation-not-allowed': 'Este método de acceso todavía no está habilitado.'
-    })[code] ?? 'No pudimos completar el acceso. Inténtalo de nuevo más tarde.';
+      'auth/invalid-email': tr('Revisa el formato de tu correo electrónico.'),
+      'auth/user-not-found': tr('Correo o contraseña incorrectos.'),
+      'auth/wrong-password': tr('Correo o contraseña incorrectos.'),
+      'auth/invalid-credential': tr('Correo o contraseña incorrectos.'),
+      'auth/email-already-in-use': tr('Ya existe una cuenta con ese correo. Puedes iniciar sesión o recuperar tu contraseña.'),
+      'auth/weak-password': tr('Usa una contraseña de al menos 6 caracteres.'),
+      'auth/too-many-requests': tr('Demasiados intentos. Espera unos minutos antes de volver a intentarlo.'),
+      'auth/network-request-failed': tr('No pudimos conectar. Comprueba tu conexión e inténtalo de nuevo.'),
+      'auth/popup-blocked': tr('Permite la ventana de Google para continuar.'),
+      'auth/unauthorized-domain': tr('El acceso con Google no está habilitado en esta dirección. Prueba con tu correo.'),
+      'auth/operation-not-allowed': tr('Este método de acceso todavía no está habilitado.')
+    })[code] ?? tr('No pudimos completar el acceso. Inténtalo de nuevo más tarde.');
   }
   async function submit() {
     if (loading) return;
@@ -40,7 +42,7 @@
     try {
       if (mode === 'forgot') {
         await resetPassword(email.trim());
-        notice = 'Si existe una cuenta con este correo, recibirás las instrucciones para recuperar el acceso. Revisa también la carpeta de spam.';
+        notice = tr('Si existe una cuenta con este correo, recibirás las instrucciones para recuperar el acceso. Revisa también la carpeta de spam.');
       } else {
         await (mode === 'register' ? registerWithEmail : loginWithEmail)(email.trim(), password);
         await goto(next);
@@ -57,42 +59,43 @@
   }
 </script>
 
-<svelte:head><title>{mode === 'register' ? 'Crea tu cuenta' : mode === 'forgot' ? 'Recupera tu acceso' : 'Bienvenido de nuevo'} · NioSports Pro</title></svelte:head>
+<svelte:head><title>{mode === 'register' ? tr('Crea tu cuenta') : mode === 'forgot' ? tr('Recupera tu acceso') : tr('Bienvenido de nuevo')} · NioSports Pro</title></svelte:head>
 <div class="access-page">
   <section class="access-story" aria-label="NioSports Pro">
     <div class="story-glow" aria-hidden="true"></div>
-    <a class="story-brand" href="/" aria-label="NioSports Pro — Inicio"><Logo size={36} /></a>
-    <div class="story-copy"><span class="story-eyebrow">NBA · TENIS · BANKROLL</span><h2>El partido, <br />explicado <br /><span>con datos.</span></h2>
+    <a class="story-brand" href={link('/')} aria-label={tr('NioSports Pro — Inicio')}><Logo size={36} /></a>
+    <div class="story-copy"><span class="story-eyebrow">{tr('NBA · TENIS · BANKROLL')}</span><h2>{tr('El partido,')} <br />{tr('explicado')} <br /><span>{tr('con datos.')}</span></h2>
       <ul class="story-points">
-        <li><b>Props NBA</b> con tasa de acierto L5, L10, L20 y temporada.</li>
-        <li><b>Defensa del rival</b>, local o visitante y cara a cara.</li>
-        <li><b>Tu bankroll</b> claro: capital, exposición y resultados.</li>
+        <li><b>Props NBA</b> {tr('con tasa de acierto L5, L10, L20 y temporada.')}</li>
+        <li><b>{tr('Defensa del rival')}</b>{tr(', local o visitante y cara a cara.')}</li>
+        <li><b>{tr('Tu bankroll')}</b> {tr('claro: capital, exposición y resultados.')}</li>
       </ul>
-      <a href="/">Conoce NioSports <ArrowUpRight size={16} /></a></div>
-    <div class="story-footer"><span>Datos con fuente y hora</span><span>NIOSPORTS / PRO</span></div>
+      <a href={link('/')}>{tr('Conoce NioSports')} <ArrowUpRight size={16} /></a></div>
+    <div class="story-footer"><span>{tr('Datos con fuente y hora')}</span><span>NIOSPORTS / PRO</span></div>
   </section>
   <section class="access-panel" aria-labelledby="access-title">
-    <div class="access-top"><a href="/"><ArrowLeft size={16} /> Volver al inicio</a><button class="theme-button" aria-label="Cambiar tema" on:click={theme.toggle}>{#if $theme === 'dark'}<Sun size={18} />{:else}<Moon size={18} />{/if}</button></div>
+    <div class="access-top"><a href={link('/')}><ArrowLeft size={16} /> {tr('Volver al inicio')}</a><span class="top-tools"><LanguageSwitch compact /><button class="theme-button" aria-label={tr('Cambiar tema')} on:click={theme.toggle}>{#if $theme === 'dark'}<Sun size={18} />{:else}<Moon size={18} />{/if}</button></span></div>
     <div class="access-form-wrap">
-      <span class="form-eyebrow">TU ESPACIO PERSONAL</span>
-      <h1 id="access-title">{mode === 'login' ? 'Bienvenido de nuevo.' : mode === 'register' ? 'Empieza con criterio.' : 'Recupera tu acceso.'}</h1>
-      <p class="access-intro">{mode === 'login' ? 'Retoma tus análisis. Continúa tu historia.' : mode === 'register' ? 'Crea tu cuenta y reúne tus decisiones en un solo lugar.' : 'Te ayudamos a volver a tu cuenta con tu correo electrónico.'}</p>
-      {#if mode !== 'forgot'}<div class="access-modes" role="group" aria-label="Tipo de acceso"><button disabled={loading} aria-pressed={mode === 'login'} class:selected={mode === 'login'} on:click={() => changeMode('login')}>Iniciar sesión</button><button disabled={loading} aria-pressed={mode === 'register'} class:selected={mode === 'register'} on:click={() => changeMode('register')}>Crear cuenta</button></div>{/if}
+      <span class="form-eyebrow">{tr('TU ESPACIO PERSONAL')}</span>
+      <h1 id="access-title">{mode === 'login' ? tr('Bienvenido de nuevo.') : mode === 'register' ? tr('Empieza con criterio.') : tr('Recupera tu acceso.')}</h1>
+      <p class="access-intro">{mode === 'login' ? tr('Retoma tus análisis. Continúa tu historia.') : mode === 'register' ? tr('Crea tu cuenta y reúne tus decisiones en un solo lugar.') : tr('Te ayudamos a volver a tu cuenta con tu correo electrónico.')}</p>
+      {#if mode !== 'forgot'}<div class="access-modes" role="group" aria-label={tr('Tipo de acceso')}><button disabled={loading} aria-pressed={mode === 'login'} class:selected={mode === 'login'} on:click={() => changeMode('login')}>{tr('Iniciar sesión')}</button><button disabled={loading} aria-pressed={mode === 'register'} class:selected={mode === 'register'} on:click={() => changeMode('register')}>{tr('Crear cuenta')}</button></div>{/if}
       {#if error}<p class="access-message access-error" role="alert">{error}</p>{/if}
       {#if notice}<p class="access-message access-notice" role="status">{notice}</p>{/if}
       <form on:submit|preventDefault={submit} aria-busy={loading}>
-        <label for="account-email">Correo electrónico</label><input id="account-email" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required disabled={loading} bind:value={email} />
-        {#if mode !== 'forgot'}<div class="password-heading"><label for="account-password">Contraseña</label>{#if mode === 'login'}<button type="button" class="forgot-link" disabled={loading} on:click={() => changeMode('forgot')}>¿La olvidaste?</button>{/if}</div><div class="password-input"><input id="account-password" name="password" type={showPassword ? 'text' : 'password'} autocomplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder={mode === 'register' ? 'Al menos 6 caracteres' : 'Tu contraseña'} minlength={mode === 'register' ? 6 : undefined} required disabled={loading} bind:value={password} /><button class="password-toggle" type="button" disabled={loading} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={showPassword} on:click={() => showPassword = !showPassword}>{#if showPassword}<EyeOff size={18} />{:else}<Eye size={18} />{/if}</button></div>{/if}
-        <button class="submit-button" type="submit" disabled={loading}>{loading ? 'Un momento…' : mode === 'login' ? 'Entrar a mi espacio' : mode === 'register' ? 'Crear mi cuenta' : 'Enviar instrucciones'}<ArrowRight size={18} /></button>
+        <label for="account-email">{tr('Correo electrónico')}</label><input id="account-email" name="email" type="email" autocomplete="email" placeholder={tr('tu@correo.com')} required disabled={loading} bind:value={email} />
+        {#if mode !== 'forgot'}<div class="password-heading"><label for="account-password">{tr('Contraseña')}</label>{#if mode === 'login'}<button type="button" class="forgot-link" disabled={loading} on:click={() => changeMode('forgot')}>{tr('¿La olvidaste?')}</button>{/if}</div><div class="password-input"><input id="account-password" name="password" type={showPassword ? 'text' : 'password'} autocomplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder={mode === 'register' ? tr('Al menos 6 caracteres') : tr('Tu contraseña')} minlength={mode === 'register' ? 6 : undefined} required disabled={loading} bind:value={password} /><button class="password-toggle" type="button" disabled={loading} aria-label={showPassword ? tr('Ocultar contraseña') : tr('Mostrar contraseña')} aria-pressed={showPassword} on:click={() => showPassword = !showPassword}>{#if showPassword}<EyeOff size={18} />{:else}<Eye size={18} />{/if}</button></div>{/if}
+        <button class="submit-button" type="submit" disabled={loading}>{loading ? tr('Un momento…') : mode === 'login' ? tr('Entrar a mi espacio') : mode === 'register' ? tr('Crear mi cuenta') : tr('Enviar instrucciones')}<ArrowRight size={18} /></button>
       </form>
-      {#if mode !== 'forgot'}<div class="access-divider"><span>o continúa con</span></div><button class="google-button" disabled={loading} on:click={google}><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.2l6.7-6.7C35.7 2.5 30.2 0 24 0 14.7 0 6.7 5.4 2.8 13.3l7.8 6C12.5 13.1 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17z"/><path fill="#FBBC05" d="M10.6 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6A23.9 23.9 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l8-6z"/><path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7.5-5.8c-2 1.4-4.6 2.2-7.7 2.2-6.2 0-11.5-4.2-13.4-9.9l-8 6.1C6.7 42.6 14.7 48 24 48z"/></svg>Continuar con Google</button>{:else}<button class="back-button" disabled={loading} on:click={() => changeMode('login')}><ArrowLeft size={15} /> Volver al inicio de sesión</button>{/if}
-      <div class="access-footnote"><ShieldCheck size={17} /><p>Tu cuenta es personal.<br />Tú decides cómo seguir el juego.</p></div>
+      {#if mode !== 'forgot'}<div class="access-divider"><span>{tr('o continúa con')}</span></div><button class="google-button" disabled={loading} on:click={google}><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.2l6.7-6.7C35.7 2.5 30.2 0 24 0 14.7 0 6.7 5.4 2.8 13.3l7.8 6C12.5 13.1 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17z"/><path fill="#FBBC05" d="M10.6 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6A23.9 23.9 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l8-6z"/><path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7.5-5.8c-2 1.4-4.6 2.2-7.7 2.2-6.2 0-11.5-4.2-13.4-9.9l-8 6.1C6.7 42.6 14.7 48 24 48z"/></svg>{tr('Continuar con Google')}</button>{:else}<button class="back-button" disabled={loading} on:click={() => changeMode('login')}><ArrowLeft size={15} /> {tr('Volver al inicio de sesión')}</button>{/if}
+      <div class="access-footnote"><ShieldCheck size={17} /><p>{tr('Tu cuenta es personal.')}<br />{tr('Tú decides cómo seguir el juego.')}</p></div>
     </div>
-    <footer><span>© {new Date().getFullYear()} NioSports Pro</span><a href="/legal/privacy">Privacidad</a><a href="/legal/responsible-gambling">Juego responsable</a></footer>
+    <footer><span>© {new Date().getFullYear()} NioSports Pro</span><a href={link('/legal/privacy')}>{tr('Privacidad')}</a><a href={link('/legal/responsible-gambling')}>{tr('Juego responsable')}</a></footer>
   </section>
 </div>
 
 <style>
+  .top-tools { display: inline-flex; align-items: center; gap: 4px; }
   .access-page { --ink:var(--nio-ink); --muted:var(--nio-muted); --panel:var(--nio-page); --field:var(--nio-surface); --line:var(--nio-border); --action:var(--nio-action); --action-ink:var(--nio-action-ink); display:grid; grid-template-columns:1fr 1fr; min-height:100svh; position:relative; font-family:var(--font-sans); background:var(--panel); color:var(--ink); }
   .access-story { position:relative; isolation:isolate; overflow:hidden; background:var(--nio-surface); color:var(--nio-ink); border-right:1px solid var(--nio-border); min-height:800px; display:flex; flex-direction:column; justify-content:space-between; padding:44px; }
   .story-glow { position:absolute; inset:0; z-index:-2; background:radial-gradient(700px 420px at 15% 20%, color-mix(in srgb, var(--nio-gold) 16%, transparent), transparent 65%), radial-gradient(600px 500px at 100% 100%, color-mix(in srgb, var(--nio-gold) 8%, transparent), transparent 60%); }

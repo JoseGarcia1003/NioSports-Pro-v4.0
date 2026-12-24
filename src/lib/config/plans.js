@@ -1,6 +1,7 @@
 // src/lib/config/plans.js
 // Feature gating configuration for NioSports Pro
 
+import { msg } from '$lib/i18n';
 export const PLANS = {
   free: {
     id: 'free',
@@ -16,7 +17,7 @@ export const PLANS = {
       csvExport: false,
       totalesCalculator: true,
     },
-    badge: 'Gratis',
+    badge: msg('Gratis'),
     color: '#94A3B8',
   },
   pro: {
@@ -33,7 +34,7 @@ export const PLANS = {
       csvExport: true,
       totalesCalculator: true,
     },
-    badge: 'Popular',
+    badge: msg('Popular'),
     color: '#6366F1',
   },
   elite: {
@@ -50,7 +51,7 @@ export const PLANS = {
       csvExport: true,
       totalesCalculator: true,
     },
-    badge: 'Completo',
+    badge: msg('Completo'),
     color: '#10B981',
   },
 };

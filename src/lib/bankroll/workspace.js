@@ -1,3 +1,4 @@
+import { tr } from '$lib/i18n';
 import { writable } from 'svelte/store';
 
 // One controller per mounted workspace. A user ID alone cannot identify a
@@ -18,8 +19,8 @@ export function createBankrollWorkspace({ session, request, example, makeKey = (
   }
   const current = run => !disposed && run.generation === generation;
   const errorMessage = error => error?.name === 'TimeoutError'
-    ? 'La solicitud tardó demasiado. Comprueba el registro antes de reintentar.'
-    : error?.message || 'No se pudo consultar el registro.';
+    ? tr('La solicitud tardó demasiado. Comprueba el registro antes de reintentar.')
+    : error?.message || tr('No se pudo consultar el registro.');
 
   function start({ demo = false } = {}) {
     if (started || disposed) return;
@@ -50,7 +51,7 @@ export function createBankrollWorkspace({ session, request, example, makeKey = (
     try {
       const response = await request('/api/bankroll', { signal: run.signal });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error || 'Registro no disponible.');
+      if (!response.ok) throw new Error(body.error || tr('Registro no disponible.'));
       if (current(run)) update({ data: body });
     } catch (error) {
       if (current(run)) update({ failure: errorMessage(error) });
@@ -69,9 +70,9 @@ export function createBankrollWorkspace({ session, request, example, makeKey = (
       const response = await request('/api/bankroll', { method: 'POST', signal: run.signal,
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': requestKey }, body: encoded });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'No se pudo registrar el movimiento.');
+      if (!response.ok) throw new Error(result.error || tr('No se pudo registrar el movimiento.'));
       if (!current(run)) return false;
-      update({ data: result, draftVersion: clearDraft(), success: 'Movimiento registrado. Saldo actualizado.' });
+      update({ data: result, draftVersion: clearDraft(), success: tr('Movimiento registrado. Saldo actualizado.') });
       return true;
     } catch (error) {
       if (current(run)) update({ failure: errorMessage(error) });

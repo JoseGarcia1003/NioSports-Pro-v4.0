@@ -1,4 +1,5 @@
 <script>
+  import { tr, intlTag, trn } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { nbaToday, loadNbaToday, hasLiveGames, pollLive } from '$lib/stores/nba-today.js';
   import { totalLineFor } from '$lib/product/teams.js';
@@ -7,12 +8,12 @@
   import GameRail from './GameRail.svelte';
 
   /** Visitors are sent to sign in instead of the app. */
-  export let cta = { href: '/sports/nba', label: 'Ver todos los partidos' };
+  export let cta = { href: '/sports/nba', label: tr('Ver todos los partidos') };
 
   // Today's real NBA slate with consensus total lines; never filled with samples.
   let chosen = null;
   onMount(() => { loadNbaToday(); return pollLive(() => hasLiveGames($nbaToday.games), () => loadNbaToday({ force: true, quiet: true })); });
-  const timeFormat = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
+  const timeFormat = new Intl.DateTimeFormat(intlTag(), { hour: '2-digit', minute: '2-digit' });
   $: ({ state, games, fetchedAt, lines } = $nbaToday);
   $: busy = state === 'loading' || state === 'idle';
   $: featured = games.find(g => g.id === chosen) || featuredGame(games);
@@ -20,26 +21,26 @@
 
 <section class="board" aria-labelledby="board-title" aria-busy={busy}>
   <div class="board-head">
-    <h2 id="board-title" class="slash">Hoy en la NBA</h2>
-    {#if state === 'ready'}<span>{games.length} {games.length === 1 ? 'partido' : 'partidos'}{#if hasLiveGames(games)}<em>, se actualiza cada minuto</em>{/if}</span>{/if}
+    <h2 id="board-title" class="slash">{tr('Hoy en la NBA')}</h2>
+    {#if state === 'ready'}<span>{trn(games.length, '{n} partido', '{n} partidos')}{#if hasLiveGames(games)}<em>{tr(', se actualiza cada minuto')}</em>{/if}</span>{/if}
   </div>
 
   {#if busy}
-    <div class="skeleton rail-wait" aria-hidden="true"></div><div class="skeleton duel-wait" role="status" aria-label="Cargando partidos"></div>
+    <div class="skeleton rail-wait" aria-hidden="true"></div><div class="skeleton duel-wait" role="status" aria-label={tr('Cargando partidos')}></div>
   {:else if state === 'ready' && featured}
     {#if games.length > 1}<GameRail {games} {lines} selectedId={featured.id} onSelect={id => (chosen = id)} />{/if}
-    <GameDuel game={featured} line={totalLineFor(featured, lines)} label={chosen ? 'NBA hoy' : 'Partido destacado'} level={3}>
+    <GameDuel game={featured} line={totalLineFor(featured, lines)} label={chosen ? tr('NBA hoy') : tr('Partido destacado')} level={3}>
       <a class="cta" href={cta.href}>{cta.label}</a>
     </GameDuel>
   {:else if state === 'empty'}
-    <p class="state">No hay partidos programados hoy según el proveedor.</p>
+    <p class="state">{tr('No hay partidos programados hoy según el proveedor.')}</p>
   {:else}
-    <div class="state"><p>No pudimos confirmar los partidos ahora mismo. No mostramos datos sin fuente.</p><button type="button" on:click={() => loadNbaToday({ force: true })}>Reintentar</button></div>
+    <div class="state"><p>{tr('No pudimos confirmar los partidos ahora mismo. No mostramos datos sin fuente.')}</p><button type="button" on:click={() => loadNbaToday({ force: true })}>{tr('Reintentar')}</button></div>
   {/if}
 
   <p class="source">
-    {#if fetchedAt && state !== 'unavailable'}Partidos: balldontlie · consultado {timeFormat.format(fetchedAt)} · hora local{:else}Partidos: balldontlie{/if}.
-    {#if state === 'ready'}{#if lines}Líneas de total: {lines.source} · mediana entre casas · actualizadas {timeFormat.format(new Date(lines.fetchedAt))}.{:else}Líneas de total no disponibles ahora mismo.{/if}{/if}
+    {#if fetchedAt && state !== 'unavailable'}{tr('Partidos: balldontlie · consultado {fetchedAt} · hora local', { fetchedAt: timeFormat.format(fetchedAt) })}{:else}{tr('Partidos: balldontlie')}{/if}.
+    {#if state === 'ready'}{#if lines}{tr('Líneas de total: {source} · mediana entre casas · actualizadas {v}.', { source: lines.source, v: timeFormat.format(new Date(lines.fetchedAt)) })}{:else}{tr('Líneas de total no disponibles ahora mismo.')}{/if}{/if}
   </p>
 </section>
 

@@ -1,4 +1,5 @@
 <script>
+  import { tr, intlTag, usd, pct, num, day, trn } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { ArrowRight, ChevronDown } from 'lucide-svelte';
   import { currentUser } from '$lib/stores/auth.js';
@@ -38,16 +39,13 @@
   });
 
   $: name = $currentUser?.displayName?.trim().split(/\s+/)[0];
-  const today = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-  const time = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
-  const usd = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
-  const money = v => usd.format(Number(v || 0) / 100);
+  const today = day(new Date(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const time = new Intl.DateTimeFormat(intlTag(), { hour: '2-digit', minute: '2-digit' });
+    const money = v => usd(Number(v || 0) / 100);
   /** Signed amount with a real minus sign: «+$38,20», «−$20,00». */
-  const signed = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${usd.format(Math.abs(Number(v || 0)) / 100)}`;
-  const pct = v => (v == null ? '—' : `${v < 0 ? '−' : ''}${Math.abs(v * 100).toLocaleString('es', { maximumFractionDigits: 1 })} %`);
-  const num = v => v.toLocaleString('es', { maximumFractionDigits: 1 });
-  const MOVES = { deposit: 'Capital añadido', withdraw: 'Capital retirado', stake: 'Ticket registrado', settle: 'Ticket liquidado' };
-  const KIND = { streak: 'Racha', rest: 'Descanso', total: 'Total', last10: 'Forma' };
+  const signed = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${usd(Math.abs(Number(v || 0)) / 100)}`;
+  const MOVES = { deposit: tr('Capital añadido'), withdraw: tr('Capital retirado'), stake: tr('Ticket registrado'), settle: tr('Ticket liquidado') };
+  const KIND = { streak: tr('Racha'), rest: tr('Descanso'), total: 'Total', last10: tr('Forma') };
 
   $: ({ state: slate, games, fetchedAt, lines } = $nbaToday);
   $: slateBusy = slate === 'loading' || slate === 'idle';
@@ -57,18 +55,18 @@
   $: record = recordLabel(d?.record?.summary);
   $: bank = d?.bankroll;
   $: busy = state === 'loading';
-  $: trend = (bank?.trend || []).map(p => ({ value: p.value, label: `${MOVES[p.kind] ?? 'Movimiento'} · ${new Date(p.at).toLocaleDateString('es', { day: 'numeric', month: 'short' })}` }));
+  $: trend = (bank?.trend || []).map(p => ({ value: p.value, label: `${MOVES[p.kind] ?? tr('Movimiento')} · ${new Date(p.at).toLocaleDateString(intlTag(), { day: 'numeric', month: 'short' })}` }));
 
   // First steps: size of a ticket for the capital the member is thinking of.
   let start = '100';
   $: startAmount = /^\d{1,7}([.,]\d{1,2})?$/.test(start.trim()) ? Number(start.replace(',', '.')) : 0;
 
   const tools = [
-    ['/sports/nba/props', 'Props de jugadores', 'Cada jugador frente a su línea'],
-    ['/sports/nba/puntos', 'Mercado de puntos', 'Equipos, mitades y totales'],
-    ['/sports/nba/estadisticas', 'Estadísticas', 'Líderes de la temporada'],
-    ['/sports/nba/clasificacion', 'Clasificación', 'Este, Oeste y forma'],
-    ['/deportes', 'Otros deportes', 'Fútbol, tenis y MLB']
+    ['/sports/nba/props', tr('Props de jugadores'), tr('Cada jugador frente a su línea')],
+    ['/sports/nba/puntos', tr('Mercado de puntos'), tr('Equipos, mitades y totales')],
+    ['/sports/nba/estadisticas', tr('Estadísticas'), tr('Líderes de la temporada')],
+    ['/sports/nba/clasificacion', tr('Clasificación'), tr('Este, Oeste y forma')],
+    ['/deportes', tr('Otros deportes'), tr('Fútbol, tenis y MLB')]
   ];
 </script>
 
@@ -76,14 +74,14 @@
   <header class="head">
     <div>
       <p class="date">{today}</p>
-      <h1>{name ? `Hola, ${name}` : 'Tu jornada'}</h1>
+      <h1>{name ? tr('Hola, {name}', { name }) : tr('Tu jornada')}</h1>
     </div>
     <div class="head-side">
       {#if state === 'unavailable'}
-        <div class="alert" role="alert"><p>No pudimos cargar tu resumen. Tus datos no se han perdido.</p><button type="button" on:click={load}>Reintentar</button></div>
+        <div class="alert" role="alert"><p>{tr('No pudimos cargar tu resumen. Tus datos no se han perdido.')}</p><button type="button" on:click={load}>{tr('Reintentar')}</button></div>
       {:else if notices.length}
         <details class="alerts">
-          <summary><i class={notices.some(n => n.level === 'warn') ? 'warn' : 'ok'} aria-hidden="true"></i>{notices.length} {notices.length === 1 ? 'aviso' : 'avisos'}<ChevronDown size={16} aria-hidden="true" /></summary>
+          <summary><i class={notices.some(n => n.level === 'warn') ? 'warn' : 'ok'} aria-hidden="true"></i>{trn(notices.length, '{n} aviso', '{n} avisos')}<ChevronDown size={16} aria-hidden="true" /></summary>
           <ul>
             {#each notices as n (n.id)}
               <li><i class={n.level} aria-hidden="true"></i><p>{n.text}{#if n.href}{' '}<a href={n.href}>{n.action}</a>{/if}</p></li>
@@ -95,21 +93,21 @@
     </div>
   </header>
 
-  <section class="slate" aria-label="Partidos NBA de hoy" aria-busy={slateBusy}>
+  <section class="slate" aria-label={tr('Partidos NBA de hoy')} aria-busy={slateBusy}>
     {#if slateBusy}
-      <div class="rail-wait skeleton" aria-hidden="true"></div><div class="duel-wait skeleton" role="status" aria-label="Cargando los partidos"></div>
+      <div class="rail-wait skeleton" aria-hidden="true"></div><div class="duel-wait skeleton" role="status" aria-label={tr('Cargando los partidos')}></div>
     {:else if featured}
       {#if games.length > 1}<GameRail {games} {lines} selectedId={featured.id} onSelect={id => (chosen = id)} />{/if}
-      <GameDuel game={featured} line={totalLineFor(featured, lines)} preview={context?.games?.[featured.id]} label={chosen ? 'NBA hoy' : 'Partido destacado'}>
-        <a class="act main" href={`/sports/nba/props?game=${featured.id}`}>Props de jugadores</a>
-        <a class="act" href={`/sports/nba/puntos?game=${featured.id}`}>Mercado de puntos</a>
-        <a class="act" href={`/sports/nba?game=${featured.id}`}>Cómo llegan</a>
+      <GameDuel game={featured} line={totalLineFor(featured, lines)} preview={context?.games?.[featured.id]} label={chosen ? tr('NBA hoy') : tr('Partido destacado')}>
+        <a class="act main" href={`/sports/nba/props?game=${featured.id}`}>{tr('Props de jugadores')}</a>
+        <a class="act" href={`/sports/nba/puntos?game=${featured.id}`}>{tr('Mercado de puntos')}</a>
+        <a class="act" href={`/sports/nba?game=${featured.id}`}>{tr('Cómo llegan')}</a>
       </GameDuel>
-      <p class="source">Partidos: balldontlie, {time.format(fetchedAt)}{#if lines}. Líneas: {lines.source}, mediana entre casas, {time.format(new Date(lines.fetchedAt))}{:else}. Líneas de total no disponibles ahora mismo{/if}. Hora local.</p>
+      <p class="source">{tr('Partidos: balldontlie, {fetchedAt}', { fetchedAt: time.format(fetchedAt) })}{#if lines}{tr('. Líneas: {source}, mediana entre casas, {v}', { source: lines.source, v: time.format(new Date(lines.fetchedAt)) })}{:else}{tr('. Líneas de total no disponibles ahora mismo')}{/if}{tr('. Hora local.')}</p>
     {:else if slate === 'empty'}
-      <div class="panel quiet"><h2>Hoy no hay NBA</h2><p>El calendario no tiene partidos para hoy. Mira los de mañana o repasa los de ayer.</p><a class="act main" href="/sports/nba">Abrir el calendario</a></div>
+      <div class="panel quiet"><h2>{tr('Hoy no hay NBA')}</h2><p>{tr('El calendario no tiene partidos para hoy. Mira los de mañana o repasa los de ayer.')}</p><a class="act main" href="/sports/nba">{tr('Abrir el calendario')}</a></div>
     {:else}
-      <div class="panel quiet"><h2>Sin calendario ahora mismo</h2><p>No pudimos confirmar los partidos y no mostramos datos sin fuente.</p><button class="act main" type="button" on:click={() => loadNbaToday({ force: true })}>Volver a consultar</button></div>
+      <div class="panel quiet"><h2>{tr('Sin calendario ahora mismo')}</h2><p>{tr('No pudimos confirmar los partidos y no mostramos datos sin fuente.')}</p><button class="act main" type="button" on:click={() => loadNbaToday({ force: true })}>{tr('Volver a consultar')}</button></div>
     {/if}
   </section>
 
@@ -117,7 +115,7 @@
     <div class="col">
       {#if readings.length}
         <section aria-labelledby="read-title">
-          <h2 id="read-title" class="slash">Lo que destaca hoy</h2>
+          <h2 id="read-title" class="slash">{tr('Lo que destaca hoy')}</h2>
           <ul class="readings">
             {#each readings as r (r.id)}
               <li><a href={`/sports/nba?game=${r.gameId}`} style={teamStyle(r.team)}>
@@ -130,71 +128,71 @@
       {/if}
 
       <section class="panel" aria-labelledby="top-title">
-        <div class="panel-head"><h2 id="top-title" class="slash">Señales de hoy</h2><a class="more" href="/predictions">Ver señales <ArrowRight size={16} aria-hidden="true" /></a></div>
+        <div class="panel-head"><h2 id="top-title" class="slash">{tr('Señales de hoy')}</h2><a class="more" href="/predictions">{tr('Ver señales')} <ArrowRight size={16} aria-hidden="true" /></a></div>
         {#if busy}
           <div class="skeleton block" aria-hidden="true"></div>
         {:else if d?.edition?.sealed && d.edition.top.length}
           <ul class="picks">
             {#each d.edition.top as s}
               {#if s.locked}
-                <li class="locked"><i class="badge" style={teamStyle(s.team)}>{s.team}</i><span class="who"><b>Selección premium</b><small>vs {s.opponent} · {time.format(new Date(s.tipoff))}</small></span></li>
+                <li class="locked"><i class="badge" style={teamStyle(s.team)}>{s.team}</i><span class="who"><b>{tr('Selección premium')}</b><small>vs {s.opponent} · {time.format(new Date(s.tipoff))}</small></span></li>
               {:else}
                 <li>
                   <i class="badge" style={teamStyle(s.team)}>{s.team}</i>
                   <span class="who"><b>{s.name}</b><small>{s.home ? 'vs' : '@'} {s.opponent} · {time.format(new Date(s.tipoff))}</small></span>
-                  <span class="call"><b>{s.side === 'over' ? 'Más de' : 'Menos de'} {num(s.line)}</b><small>{s.p != null ? `${Math.round(s.p * 100)} % según el modelo` : 'puntos'}</small></span>
+                  <span class="call"><b>{s.side === 'over' ? tr('Más de') : tr('Menos de')} {num(s.line)}</b><small>{s.p != null ? tr('{v} % según el modelo', { v: Math.round(s.p * 100) }) : tr('puntos')}</small></span>
                 </li>
               {/if}
             {/each}
           </ul>
-          <p class="muted">Selladas a las {time.format(new Date(d.edition.sealedAt))}{#if d.edition.sealHash}, huella <code>{d.edition.sealHash.slice(0, 10)}…</code>{/if}. Una probabilidad no es una garantía.</p>
+          <p class="muted">{tr('Selladas a las {v}', { v: time.format(new Date(d.edition.sealedAt)) })}{#if d.edition.sealHash}{tr(', huella')} <code>{d.edition.sealHash.slice(0, 10)}…</code>{/if}{tr('. Una probabilidad no es una garantía.')}</p>
         {:else if d?.edition?.sealed}
-          <p class="muted">Hoy ninguna prop alcanza el umbral del método. Abstenerse también es una decisión.</p>
+          <p class="muted">{tr('Hoy ninguna prop alcanza el umbral del método. Abstenerse también es una decisión.')}</p>
         {:else}
           <EditionSteps reason={d?.edition?.reason} fresh={d?.data?.fresh ?? null} />
-          <p class="muted">La edición se publica sola antes del primer partido, cuando las tres condiciones se cumplen.</p>
+          <p class="muted">{tr('La edición se publica sola antes del primer partido, cuando las tres condiciones se cumplen.')}</p>
         {/if}
         {#if !busy && d}
-          <a class="record" href="/transparencia"><span>Historial de 30 días</span><b>{record.value === '—' ? '' : record.value}</b><small>{record.note}</small><ArrowRight size={16} aria-hidden="true" /></a>
+          <a class="record" href="/transparencia"><span>{tr('Historial de 30 días')}</span><b>{record.value === '—' ? '' : record.value}</b><small>{record.note}</small><ArrowRight size={16} aria-hidden="true" /></a>
         {/if}
       </section>
     </div>
 
     <section class="panel bank" aria-labelledby="bank-title">
-      <div class="panel-head"><h2 id="bank-title" class="slash">Tu bankroll</h2><a class="more" href="/bankroll">Abrir <ArrowRight size={16} aria-hidden="true" /></a></div>
+      <div class="panel-head"><h2 id="bank-title" class="slash">{tr('Tu bankroll')}</h2><a class="more" href="/bankroll">{tr('Abrir')} <ArrowRight size={16} aria-hidden="true" /></a></div>
       {#if busy}
         <div class="skeleton block tall" aria-hidden="true"></div>
       {:else if bank?.started}
-        <div><span class="figure">{money(bank.availableMinor)}</span><p class="muted">disponible{#if bank.reservedMinor > 0}, con {money(bank.reservedMinor)} en juego{/if}</p></div>
+        <div><span class="figure">{money(bank.availableMinor)}</span><p class="muted">{tr('disponible')}{#if bank.reservedMinor > 0}{tr(', con {reservedMinor} en juego', { reservedMinor: money(bank.reservedMinor) })}{/if}</p></div>
         <BalanceChart points={trend} height={120} format={money} />
         <dl class="stats">
-          <div><dt>Beneficio</dt><dd class:pos={bank.profitMinor > 0} class:neg={bank.profitMinor < 0}>{signed(bank.profitMinor)}</dd></div>
+          <div><dt>{tr('Beneficio')}</dt><dd class:pos={bank.profitMinor > 0} class:neg={bank.profitMinor < 0}>{signed(bank.profitMinor)}</dd></div>
           <div><dt>Yield</dt><dd>{pct(bank.metrics?.yield)}</dd></div>
-          <div><dt>Acierto</dt><dd>{bank.metrics?.decided ? `${bank.metrics.won}/${bank.metrics.decided}` : '—'}</dd></div>
+          <div><dt>{tr('Acierto')}</dt><dd>{bank.metrics?.decided ? `${bank.metrics.won}/${bank.metrics.decided}` : '—'}</dd></div>
         </dl>
-        {#if bank.metrics && !bank.metrics.conclusive}<p class="muted">Con menos de 30 tickets liquidados estas cifras son orientativas.</p>{/if}
+        {#if bank.metrics && !bank.metrics.conclusive}<p class="muted">{tr('Con menos de 30 tickets liquidados estas cifras son orientativas.')}</p>{/if}
         {#if bank.recent?.length}
-          <ul class="moves" aria-label="Últimos movimientos">
+          <ul class="moves" aria-label={tr('Últimos movimientos')}>
             {#each bank.recent as m (m.id)}<li><span>{MOVES[m.kind] ?? m.kind}{m.note ? ` · ${m.note}` : ''}</span><b class:pos={m.deltaMinor > 0 && m.kind === 'settle'}>{signed(m.deltaMinor)}</b></li>{/each}
           </ul>
         {/if}
       {:else if bank}
-        <label class="ask" for="start-amount">¿Con cuánto capital empiezas?</label>
+        <label class="ask" for="start-amount">{tr('¿Con cuánto capital empiezas?')}</label>
         <div class="amount"><span aria-hidden="true">$</span><input id="start-amount" inputmode="decimal" autocomplete="off" maxlength="10" bind:value={start} /></div>
-        <div class="presets" role="group" aria-label="Importes rápidos">{#each ['50', '100', '250', '500'] as v}<button type="button" aria-pressed={start === v} on:click={() => (start = v)}>${v}</button>{/each}</div>
+        <div class="presets" role="group" aria-label={tr('Importes rápidos')}>{#each ['50', '100', '250', '500'] as v}<button type="button" aria-pressed={start === v} on:click={() => (start = v)}>${v}</button>{/each}</div>
         <dl class="stats two" aria-live="polite">
-          <div><dt>1 % por ticket</dt><dd>{startAmount ? usd.format(startAmount * .01) : '—'}</dd></div>
-          <div><dt>2 % por ticket</dt><dd>{startAmount ? usd.format(startAmount * .02) : '—'}</dd></div>
+          <div><dt>{tr('1 % por ticket')}</dt><dd>{startAmount ? usd(startAmount * .01) : '—'}</dd></div>
+          <div><dt>{tr('2 % por ticket')}</dt><dd>{startAmount ? usd(startAmount * .02) : '—'}</dd></div>
         </dl>
-        <a class="act main" href={startAmount ? `/bankroll?inicio=${startAmount}` : '/bankroll'}>Empezar mi registro</a>
-        <p class="muted">Es un registro personal: NioSports no mueve dinero ni envía apuestas.</p>
+        <a class="act main" href={startAmount ? `/bankroll?inicio=${startAmount}` : '/bankroll'}>{tr('Empezar mi registro')}</a>
+        <p class="muted">{tr('Es un registro personal: NioSports no mueve dinero ni envía apuestas.')}</p>
       {:else}
-        <p class="muted">No pudimos consultar tu bankroll ahora mismo.</p>
+        <p class="muted">{tr('No pudimos consultar tu bankroll ahora mismo.')}</p>
       {/if}
     </section>
   </div>
 
-  <nav aria-label="Explorar">
+  <nav aria-label={tr('Explorar')}>
     <ul class="tools">{#each tools as [href, label, text]}<li><a href={href}><b>{label}</b><span>{text}</span></a></li>{/each}</ul>
   </nav>
 </div>

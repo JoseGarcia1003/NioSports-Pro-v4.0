@@ -1,20 +1,21 @@
 // Season statistics and standings computed from official box scores
 // (stats.nba.com via the owner's ingestion). Pure functions only.
 
+import { msg } from '$lib/i18n';
 /** Current NBA alignment: conference (E/W), division and full name. */
 export const TEAMS = {
-  BOS: ['E', 'Atlántico', 'Boston Celtics'], BKN: ['E', 'Atlántico', 'Brooklyn Nets'], NYK: ['E', 'Atlántico', 'New York Knicks'],
-  PHI: ['E', 'Atlántico', 'Philadelphia 76ers'], TOR: ['E', 'Atlántico', 'Toronto Raptors'],
-  CHI: ['E', 'Central', 'Chicago Bulls'], CLE: ['E', 'Central', 'Cleveland Cavaliers'], DET: ['E', 'Central', 'Detroit Pistons'],
-  IND: ['E', 'Central', 'Indiana Pacers'], MIL: ['E', 'Central', 'Milwaukee Bucks'],
-  ATL: ['E', 'Sureste', 'Atlanta Hawks'], CHA: ['E', 'Sureste', 'Charlotte Hornets'], MIA: ['E', 'Sureste', 'Miami Heat'],
-  ORL: ['E', 'Sureste', 'Orlando Magic'], WAS: ['E', 'Sureste', 'Washington Wizards'],
-  DEN: ['W', 'Noroeste', 'Denver Nuggets'], MIN: ['W', 'Noroeste', 'Minnesota Timberwolves'], OKC: ['W', 'Noroeste', 'Oklahoma City Thunder'],
-  POR: ['W', 'Noroeste', 'Portland Trail Blazers'], UTA: ['W', 'Noroeste', 'Utah Jazz'],
-  GSW: ['W', 'Pacífico', 'Golden State Warriors'], LAC: ['W', 'Pacífico', 'LA Clippers'], LAL: ['W', 'Pacífico', 'Los Angeles Lakers'],
-  PHX: ['W', 'Pacífico', 'Phoenix Suns'], SAC: ['W', 'Pacífico', 'Sacramento Kings'],
-  DAL: ['W', 'Suroeste', 'Dallas Mavericks'], HOU: ['W', 'Suroeste', 'Houston Rockets'], MEM: ['W', 'Suroeste', 'Memphis Grizzlies'],
-  NOP: ['W', 'Suroeste', 'New Orleans Pelicans'], SAS: ['W', 'Suroeste', 'San Antonio Spurs']
+  BOS: ['E', msg('Atlántico'), 'Boston Celtics'], BKN: ['E', msg('Atlántico'), 'Brooklyn Nets'], NYK: ['E', msg('Atlántico'), 'New York Knicks'],
+  PHI: ['E', msg('Atlántico'), 'Philadelphia 76ers'], TOR: ['E', msg('Atlántico'), 'Toronto Raptors'],
+  CHI: ['E', msg('Central'), 'Chicago Bulls'], CLE: ['E', msg('Central'), 'Cleveland Cavaliers'], DET: ['E', msg('Central'), 'Detroit Pistons'],
+  IND: ['E', msg('Central'), 'Indiana Pacers'], MIL: ['E', msg('Central'), 'Milwaukee Bucks'],
+  ATL: ['E', msg('Sureste'), 'Atlanta Hawks'], CHA: ['E', msg('Sureste'), 'Charlotte Hornets'], MIA: ['E', msg('Sureste'), 'Miami Heat'],
+  ORL: ['E', msg('Sureste'), 'Orlando Magic'], WAS: ['E', msg('Sureste'), 'Washington Wizards'],
+  DEN: ['W', msg('Noroeste'), 'Denver Nuggets'], MIN: ['W', msg('Noroeste'), 'Minnesota Timberwolves'], OKC: ['W', msg('Noroeste'), 'Oklahoma City Thunder'],
+  POR: ['W', msg('Noroeste'), 'Portland Trail Blazers'], UTA: ['W', msg('Noroeste'), 'Utah Jazz'],
+  GSW: ['W', msg('Pacífico'), 'Golden State Warriors'], LAC: ['W', msg('Pacífico'), 'LA Clippers'], LAL: ['W', msg('Pacífico'), 'Los Angeles Lakers'],
+  PHX: ['W', msg('Pacífico'), 'Phoenix Suns'], SAC: ['W', msg('Pacífico'), 'Sacramento Kings'],
+  DAL: ['W', msg('Suroeste'), 'Dallas Mavericks'], HOU: ['W', msg('Suroeste'), 'Houston Rockets'], MEM: ['W', msg('Suroeste'), 'Memphis Grizzlies'],
+  NOP: ['W', msg('Suroeste'), 'New Orleans Pelicans'], SAS: ['W', msg('Suroeste'), 'San Antonio Spurs']
 };
 
 /** NBA season label for a date: the season starts in October. */

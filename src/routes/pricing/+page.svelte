@@ -1,4 +1,5 @@
 <script>
+  import { tr } from '$lib/i18n';
   import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
   import { page } from '$app/stores';
   import { userId, authLoading } from '$lib/stores/auth';
@@ -14,18 +15,18 @@
   $: paidPlan = $userId && ['active', 'trialing', 'past_due'].includes($subscription.status) && $subscription.plan !== 'free' ? $subscription.plan : null;
 
   const included = [
-    ['Props de jugadores NBA', 'L5, L10, L20 y temporada; local o visitante; con y sin un compañero; defensa del rival.'],
-    ['Props de equipo y totales', 'Puntos de cada equipo y total del partido frente a la línea real de las casas.'],
-    ['Señales del día', 'Selladas antes del partido y liquidadas con el box score oficial, en un historial que no se edita.'],
-    ['Bankroll personal', 'Capital disponible, comprometido y beneficio separados.'],
-    ['Calendario NBA y tenis', 'Con fuente y hora de cada dato; el tenis, según cobertura.']
+    [tr('Props de jugadores NBA'), tr('L5, L10, L20 y temporada; local o visitante; con y sin un compañero; defensa del rival.')],
+    [tr('Props de equipo y totales'), tr('Puntos de cada equipo y total del partido frente a la línea real de las casas.')],
+    [tr('Señales del día'), tr('Selladas antes del partido y liquidadas con el box score oficial, en un historial que no se edita.')],
+    [tr('Bankroll personal'), tr('Capital disponible, comprometido y beneficio separados.')],
+    [tr('Calendario NBA y tenis'), tr('Con fuente y hora de cada dato; el tenis, según cobertura.')]
   ];
 
   const conditions = [
-    'Datos actualizados automáticamente cada día',
-    'Historial de señales con una muestra suficiente para medir acierto',
-    'Pagos probados de principio a fin',
-    'Revisión legal del servicio en Ecuador'
+    tr('Datos actualizados automáticamente cada día'),
+    tr('Historial de señales con una muestra suficiente para medir acierto'),
+    tr('Pagos probados de principio a fin'),
+    tr('Revisión legal del servicio en Ecuador')
   ];
 
   async function manage() {
@@ -35,67 +36,67 @@
       const res = await authenticatedFetch('/api/stripe/portal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: $userId }) });
       const data = await res.json();
       if (data.url) window.location.href = data.url;
-      else toasts.error('No se pudo abrir la gestión de tu suscripción.');
-    } catch { toasts.error('Error de conexión.'); }
+      else toasts.error(tr('No se pudo abrir la gestión de tu suscripción.'));
+    } catch { toasts.error(tr('Error de conexión.')); }
     finally { loading = false; }
   }
 </script>
 
-<svelte:head><title>Planes · NioSports Pro</title></svelte:head>
+<svelte:head><title>{tr('Planes · NioSports Pro')}</title></svelte:head>
 
 <div class="page">
   <header class="head">
-    <p class="eyebrow">Planes · Beta abierta</p>
-    <h1>Gratis mientras lo construimos.</h1>
-    <p class="lead">Durante la beta, todo lo que ya funciona es gratuito con tu cuenta. No cobraremos hasta que los datos, los pagos y la revisión legal estén validados.</p>
+    <p class="eyebrow">{tr('Planes · Beta abierta')}</p>
+    <h1>{tr('Gratis mientras lo construimos.')}</h1>
+    <p class="lead">{tr('Durante la beta, todo lo que ya funciona es gratuito con tu cuenta. No cobraremos hasta que los datos, los pagos y la revisión legal estén validados.')}</p>
   </header>
 
   {#if paidPlan}
     <div class="banner" role="status">
-      <p>Tienes una suscripción {paidPlan === 'elite' ? 'Elite' : 'Pro'} activa. Durante la beta no hay funciones exclusivas de pago; puedes revisarla o cancelarla cuando quieras.</p>
-      <button type="button" on:click={manage} disabled={loading}>{loading ? 'Abriendo…' : 'Gestionar suscripción'}</button>
+      <p>{tr('Tienes una suscripción {plan} activa. Durante la beta no hay funciones exclusivas de pago; puedes revisarla o cancelarla cuando quieras.', { plan: paidPlan === 'elite' ? 'Elite' : 'Pro' })}</p>
+      <button type="button" on:click={manage} disabled={loading}>{loading ? tr('Abriendo…') : tr('Gestionar suscripción')}</button>
     </div>
   {:else if returned}
-    <div class="banner" role="status"><p>Has vuelto del proceso de pago. El acceso se actualiza cuando el servidor confirma la suscripción.</p></div>
+    <div class="banner" role="status"><p>{tr('Has vuelto del proceso de pago. El acceso se actualiza cuando el servidor confirma la suscripción.')}</p></div>
   {/if}
 
   <div class="grid">
     <section class="card main" aria-labelledby="beta-title">
       <div class="card-head">
-        <h2 id="beta-title">Beta gratuita</h2>
+        <h2 id="beta-title">{tr('Beta gratuita')}</h2>
         <span class="price">$0</span>
       </div>
-      <p class="note">Incluye todo lo disponible hoy:</p>
+      <p class="note">{tr('Incluye todo lo disponible hoy:')}</p>
       <ul class="list">
         {#each included as [title, text]}
           <li><Check size={16} aria-hidden="true" /><span><b>{title}.</b> {text}</span></li>
         {/each}
       </ul>
       {#if $userId}
-        <a class="cta" href="/sports/nba/props">Ir a las props del día <ArrowUpRight size={16} aria-hidden="true" /></a>
+        <a class="cta" href="/sports/nba/props">{tr('Ir a las props del día')} <ArrowUpRight size={16} aria-hidden="true" /></a>
       {:else if $authLoading}
         <span class="cta pending" aria-hidden="true"></span>
       {:else}
-        <a class="cta" href="/login?modo=registro">Crear cuenta gratis <ArrowUpRight size={16} aria-hidden="true" /></a>
+        <a class="cta" href="/login?modo=registro">{tr('Crear cuenta gratis')} <ArrowUpRight size={16} aria-hidden="true" /></a>
       {/if}
     </section>
 
     <section class="card" aria-labelledby="paid-title">
       <div class="card-head">
-        <h2 id="paid-title">Planes de pago</h2>
-        <span class="soon">Próximamente</span>
+        <h2 id="paid-title">{tr('Planes de pago')}</h2>
+        <span class="soon">{tr('Próximamente')}</span>
       </div>
-      <p class="note">Se abrirán solo cuando se cumpla todo esto:</p>
+      <p class="note">{tr('Se abrirán solo cuando se cumpla todo esto:')}</p>
       <ul class="list pending">
         {#each conditions as text}
           <li><Clock size={16} aria-hidden="true" /><span>{text}</span></li>
         {/each}
       </ul>
-      <p class="fine">No anunciamos precios ni funciones de pago antes de que existan. Cuando se abran, cada función indicará qué incluye y con qué datos.</p>
+      <p class="fine">{tr('No anunciamos precios ni funciones de pago antes de que existan. Cuando se abran, cada función indicará qué incluye y con qué datos.')}</p>
     </section>
   </div>
 
-  <p class="footer-note">El bankroll es un registro personal: NioSports no custodia dinero ni envía apuestas. Juega con responsabilidad. <a href="/legal/responsible-gambling">Juego responsable</a></p>
+  <p class="footer-note">{tr('El bankroll es un registro personal: NioSports no custodia dinero ni envía apuestas. Juega con responsabilidad.')} <a href="/legal/responsible-gambling">{tr('Juego responsable')}</a></p>
 </div>
 
 <style>

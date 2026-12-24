@@ -1,15 +1,16 @@
 <script>
+  import { tr } from '$lib/i18n';
   import { Check, Minus } from 'lucide-svelte';
   /** What today's edition is waiting for, from the server's own reason. */
   export let reason = null;
   /** true when the stored statistics are current; null when unknown. */
   export let fresh = null;
   $: steps = [
-    ['Estadísticas al día', reason === 'data_stale' || fresh === false ? 'stop' : reason === 'lines_unavailable' || fresh ? 'ok' : 'wait'],
-    ['Líneas de las casas', reason === 'lines_unavailable' ? 'stop' : 'wait'],
-    ['Sellado antes del partido', reason === 'no_upcoming_games' ? 'stop' : 'wait']
+    [tr('Estadísticas al día'), reason === 'data_stale' || fresh === false ? 'stop' : reason === 'lines_unavailable' || fresh ? 'ok' : 'wait'],
+    [tr('Líneas de las casas'), reason === 'lines_unavailable' ? 'stop' : 'wait'],
+    [tr('Sellado antes del partido'), reason === 'no_upcoming_games' ? 'stop' : 'wait']
   ];
-  const WORD = { ok: 'Listo', stop: 'Falta', wait: 'En espera' };
+  const WORD = { ok: tr('Listo'), stop: tr('Falta'), wait: tr('En espera') };
 </script>
 
 <ol>
