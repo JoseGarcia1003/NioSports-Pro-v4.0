@@ -1,0 +1,143 @@
+{
+ "measuredAt": "2026-12-24",
+ "from": "2025-10-21",
+ "to": "2026-12-23",
+ "seasons": [
+  "2025-26",
+  "2026-27"
+ ],
+ "games": 1676,
+ "excludedPartial": 5,
+ "protocol": "share: parte de la diferencia vista primero que seguía ahí después, con intervalo del 95 % (remuestreo por jugador, pareja o equipo). repeats: el intervalo queda por encima de cero. k: partidos con los que se conserva la mitad.",
+ "homeEdge": 1.549,
+ "kinds": {
+  "vs_opponent": {
+   "pairs": 7992,
+   "subjects": 280,
+   "share": 0.04883,
+   "interval": [
+    0.01126,
+    0.08477
+   ],
+   "repeats": false,
+   "k": 67.07,
+   "notable": {
+    "cases": 171,
+    "games": 277,
+    "firstGap": 7.077,
+    "laterGap": 0.1646,
+    "aboveOwnAverage": 0.4657
+   },
+   "others": {
+    "cases": 1827,
+    "games": 2877,
+    "firstGap": -0.702,
+    "laterGap": -0.1771,
+    "aboveOwnAverage": 0.4435
+   }
+  },
+  "h2h": {
+   "pairs": 370,
+   "subjects": 185,
+   "share": 0.2001,
+   "interval": [
+    0.01344,
+    0.3875
+   ],
+   "repeats": false,
+   "k": 14.62
+  },
+  "venue": {
+   "pairs": 60,
+   "subjects": 30,
+   "share": 0.1306,
+   "interval": [
+    -0.09173,
+    0.299
+   ],
+   "repeats": false,
+   "k": null
+  },
+  "absence_team": {
+   "pairs": 112,
+   "subjects": 30,
+   "share": 0.3858,
+   "interval": [
+    0.1694,
+    0.602
+   ],
+   "repeats": true,
+   "k": 24.4
+  },
+  "absence_player": {
+   "pairs": 1947,
+   "subjects": 30,
+   "share": 0.4463,
+   "interval": [
+    0.3335,
+    0.5602
+   ],
+   "repeats": true,
+   "k": 16.1,
+   "notable": {
+    "cases": 91,
+    "games": 661,
+    "firstGap": 7.207,
+    "laterGap": 4.241,
+    "aboveOwnAverage": 0.7005
+   },
+   "nextSeason": {
+    "pairs": 450,
+    "subjects": 23,
+    "share": 0.3323,
+    "interval": [
+     0.1905,
+     0.4811
+    ],
+    "repeats": true,
+    "k": 37.08
+   }
+  }
+ },
+ "clash": {
+  "minGamesEach": 8,
+  "n": 1145,
+  "bands": [
+   {
+    "from": -101,
+    "to": -20,
+    "n": 154,
+    "homeWins": 54,
+    "rate": 0.3506
+   },
+   {
+    "from": -20,
+    "to": 0,
+    "n": 268,
+    "homeWins": 102,
+    "rate": 0.3806
+   },
+   {
+    "from": 0,
+    "to": 20,
+    "n": 327,
+    "homeWins": 181,
+    "rate": 0.5535
+   },
+   {
+    "from": 20,
+    "to": 40,
+    "n": 242,
+    "homeWins": 161,
+    "rate": 0.6653
+   },
+   {
+    "from": 40,
+    "to": 101,
+    "n": 154,
+    "homeWins": 124,
+    "rate": 0.8052
+   }
+  ]
+ }
+}

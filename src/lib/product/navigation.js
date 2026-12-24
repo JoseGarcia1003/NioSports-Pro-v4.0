@@ -16,6 +16,7 @@ export const PRIMARY_NAV = [
 /** Sections inside NBA, always visible at the top of every NBA page. */
 export const NBA_NAV = [
   { href:'/sports/nba', label:'Partidos', exact:true },
+  { href:'/sports/nba/tendencias', label:'Tendencias' },
   { href:'/sports/nba/props', label:'Props jugadores' },
   { href:'/sports/nba/puntos', label:'Mercado de puntos' },
   { href:'/sports/nba/estadisticas', label:'Estadísticas' },
