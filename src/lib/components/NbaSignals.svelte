@@ -1,4 +1,5 @@
 <script>
+  import { tr, intlTag, trn, trText, pct } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { ArrowUpRight } from 'lucide-svelte';
   import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
@@ -24,16 +25,16 @@
   }
   onMount(load);
 
-  const fmt = n => n.toLocaleString('es', { maximumFractionDigits: 1 });
-  const time = iso => new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
-  const date = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' });
+  const fmt = n => n.toLocaleString(intlTag(), { maximumFractionDigits: 1 });
+  const time = iso => new Intl.DateTimeFormat(intlTag(), { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+  const date = d => new Date(`${d}T12:00:00Z`).toLocaleDateString(intlTag(), { weekday: 'short', day: 'numeric', month: 'short' });
   const REASONS = {
-    lines_unavailable: 'Todavía no hay líneas de las casas para los partidos de hoy. La edición se sella cuando existan.',
-    no_upcoming_games: 'Los partidos de hoy ya empezaron sin edición sellada. Las señales solo se publican antes del inicio.',
-    data_stale: 'Las estadísticas guardadas no están al día. No publicamos señales calculadas con datos desactualizados.',
-    unavailable: 'No pudimos preparar la edición ahora mismo. No publicamos señales sin fuente.'
+    lines_unavailable: tr('Todavía no hay líneas de las casas para los partidos de hoy. La edición se sella cuando existan.'),
+    no_upcoming_games: tr('Los partidos de hoy ya empezaron sin edición sellada. Las señales solo se publican antes del inicio.'),
+    data_stale: tr('Las estadísticas guardadas no están al día. No publicamos señales calculadas con datos desactualizados.'),
+    unavailable: tr('No pudimos preparar la edición ahora mismo. No publicamos señales sin fuente.')
   };
-  const STATUS = { hit: ['✓', 'Acertó'], miss: ['✗', 'Falló'], push: ['=', 'Empate'], void: ['—', 'No jugó'], pending: ['…', 'Pendiente'] };
+  const STATUS = { hit: ['✓', tr('Acertó')], miss: ['✗', tr('Falló')], push: ['=', tr('Empate')], void: ['—', tr('No jugó')], pending: ['…', tr('Pendiente')] };
   $: summary = data?.history?.summary;
 </script>
 
@@ -41,41 +42,41 @@
   {#if heading}
   <header class="head">
     <div>
-      <p class="eyebrow">NBA · Señales del día</p>
-      <h2 id="signals-title">Lo que más dicen los datos hoy</h2>
-      <p class="lead">Props de puntos con lectura claramente favorable frente a la línea real de las casas: al menos 3 señales a favor y 2 más que en contra. Se sellan antes del partido y no se editan después.</p>
+      <p class="eyebrow">{tr('NBA · Señales del día')}</p>
+      <h2 id="signals-title">{tr('Lo que más dicen los datos hoy')}</h2>
+      <p class="lead">{tr('Props de puntos con lectura claramente favorable frente a la línea real de las casas: al menos 3 señales a favor y 2 más que en contra. Se sellan antes del partido y no se editan después.')}</p>
     </div>
   </header>
   {/if}
 
   {#if state === 'loading'}
-    <div role="status" class="wait"><span class="sr">Preparando la edición del día…</span>{#each [0, 1, 2] as _}<i></i>{/each}</div>
+    <div role="status" class="wait"><span class="sr">{tr('Preparando la edición del día…')}</span>{#each [0, 1, 2] as _}<i></i>{/each}</div>
   {:else if state === 'unavailable'}
-    <div class="state"><p>No pudimos cargar las señales. No mostramos datos sin fuente.</p><button type="button" on:click={load}>Reintentar</button></div>
+    <div class="state"><p>{tr('No pudimos cargar las señales. No mostramos datos sin fuente.')}</p><button type="button" on:click={load}>{tr('Reintentar')}</button></div>
   {:else}
     {#if data.edition}
-      <p class="sealed">Edición sellada a las {time(data.edition.sealedAt)} · <span title={data.edition.method}>{modelLabel(`reading@${data.edition.method}`)}</span> · {data.edition.entries.length} {data.edition.entries.length === 1 ? 'señal' : 'señales'}
-        {#if data.seal}· huella <code title={data.seal.hash}>{data.seal.hash.slice(0, 12)}…</code> <a href="/verificar">Verificar</a>{/if}</p>
-      <p class="trial" role="note"><b>Modelo en prueba.</b> Todavía no ha demostrado ser más preciso que las casas; en la primera comparación fue peor. No tomes estas señales como recomendación de apuesta. <a href="/transparencia">Ver resultados</a></p>
+      <p class="sealed">{tr('Edición sellada a las {sealedAt} ·', { sealedAt: time(data.edition.sealedAt) })} <span title={data.edition.method}>{modelLabel(`reading@${data.edition.method}`)}</span> · {trn(data.edition.entries.length, '{n} señal', '{n} señales')}
+        {#if data.seal}{tr('· huella')} <code title={data.seal.hash}>{data.seal.hash.slice(0, 12)}…</code> <a href="/verificar">{tr('Verificar')}</a>{/if}</p>
+      <p class="trial" role="note"><b>{tr('Modelo en prueba.')}</b> {tr('Todavía no ha demostrado ser más preciso que las casas; en la primera comparación fue peor. No tomes estas señales como recomendación de apuesta.')} <a href="/transparencia">{tr('Ver resultados')}</a></p>
       {#if data.edition.entries.length}
         <ul class="cards">
           {#each data.edition.entries as s}
             {#if s.locked}
-            <li class="card locked"><div class="top"><i class="badge" style={teamStyle(s.team)}>{s.team}</i><div class="who"><b>Selección premium</b><small>vs {s.opponent} · {time(s.tipoff)}</small></div></div><p class="state">Disponible con la suscripción. Su huella está en el <a href="/verificar">registro público</a>.</p></li>
+            <li class="card locked"><div class="top"><i class="badge" style={teamStyle(s.team)}>{s.team}</i><div class="who"><b>{tr('Selección premium')}</b><small>vs {s.opponent} · {time(s.tipoff)}</small></div></div><p class="state">{tr('Disponible con la suscripción. Su huella está en el')} <a href="/verificar">{tr('registro público')}</a>.</p></li>
             {:else}
             <li class="card" style={teamStyle(s.team)}>
               <div class="top">
                 <i class="badge" style={teamStyle(s.team)}>{s.team}</i>
                 <div class="who"><b>{s.name}</b><small>{s.home ? 'vs' : '@'} {s.opponent} · {time(s.tipoff)}</small></div>
-                <span class="tally" title={`${s.favour} datos a favor y ${s.against} en contra`}><b>{s.favour}</b> a favor<br /><b>{s.against}</b> en contra</span>
+                <span class="tally" title={tr('{favour} datos a favor y {against} en contra', { favour: s.favour, against: s.against })}><b>{s.favour}</b> {tr('a favor')}<br /><b>{s.against}</b> {tr('en contra')}</span>
               </div>
-              <p class="pick"><span>{s.side === 'over' ? 'Más de' : 'Menos de'}</span> <b>{fmt(s.line)}</b> puntos <small>línea de mercado · {s.books} {s.books === 1 ? 'casa' : 'casas'}</small></p>
+              <p class="pick"><span>{s.side === 'over' ? tr('Más de') : tr('Menos de')}</span> <b>{fmt(s.line)}</b> {tr('puntos')} <small>{trn(s.books, 'línea de mercado · {n} casa', 'línea de mercado · {n} casas')}</small></p>
               {#if s.model}
-                <p class="prob"><b>{Math.round(s.model.p * 100)} %</b> probabilidad del modelo · rango probable {s.model.interval80[0]}–{s.model.interval80[1]} pts (80 %) <small title={s.model.model}>{modelLabel(s.model.model)}</small></p>
+                <p class="prob"><b>{pct(s.model.p, 0)}</b> {tr('probabilidad del modelo · rango probable {v}–{v2} pts (80 %)', { v: s.model.interval80[0], v2: s.model.interval80[1] })} <small title={s.model.model}>{modelLabel(s.model.model)}</small></p>
               {/if}
               <ul class="why">
                 {#each s.findings.slice(0, 3) as f}
-                  <li class:pro={f.weight > 0} class:con={f.weight < 0}><span aria-hidden="true">{f.weight > 0 ? '▲' : '▼'}</span>{f.text}</li>
+                  <li class:pro={f.weight > 0} class:con={f.weight < 0}><span aria-hidden="true">{f.weight > 0 ? '▲' : '▼'}</span>{trText(f.text)}</li>
                 {/each}
               </ul>
             </li>
@@ -83,11 +84,11 @@
           {/each}
         </ul>
       {:else}
-        <p class="state">Hoy ninguna prop alcanza el umbral. Abstenerse también es una decisión del método.</p>
+        <p class="state">{tr('Hoy ninguna prop alcanza el umbral. Abstenerse también es una decisión del método.')}</p>
       {/if}
     {:else}
       <div class="waiting">
-        <h2 class="slash">La edición de hoy</h2>
+        <h2 class="slash">{tr('La edición de hoy')}</h2>
         <EditionSteps reason={data.reason} />
         <p>{REASONS[data.reason] ?? REASONS.unavailable}</p>
       </div>
@@ -95,37 +96,37 @@
 
     <section class="history" aria-labelledby="history-title">
       <div class="history-head">
-        <svelte:element this={heading ? 'h3' : 'h2'} id="history-title" class="history-title slash">Historial verificable</svelte:element>
+        <svelte:element this={heading ? 'h3' : 'h2'} id="history-title" class="history-title slash">{tr('Historial verificable')}</svelte:element>
         {#if summary?.decided}
-          <p class="score"><b>{summary.hits} de {summary.decided}</b> ({Math.round(summary.rate * 100)} %) acertadas{#if summary.decided < 50}{' · '}<em>muestra pequeña: aún no es evidencia de acierto</em>{/if}{#if summary.pending}{' · '}{summary.pending} {summary.pending === 1 ? 'pendiente' : 'pendientes'}{/if}</p>
+          <p class="score"><b>{tr('{hits} de {decided}', { hits: summary.hits, decided: summary.decided })}</b> {tr('({v} %) acertadas', { v: Math.round(summary.rate * 100) })}{#if summary.decided < 50}{' · '}<em>{tr('muestra pequeña: aún no es evidencia de acierto')}</em>{/if}{#if summary.pending}{' · '}{trn(summary.pending, '{n} pendiente', '{n} pendientes')}{/if}</p>
         {:else}
-          <p class="score">Sin señales liquidadas todavía.</p>
+          <p class="score">{tr('Sin señales liquidadas todavía.')}</p>
         {/if}
       </div>
       {#if data.history?.days?.length}
         <div class="days">
           {#each data.history.days as d}
             <div class="day">
-              <span class="day-label">{date(d.day)} · sellada {time(d.sealedAt)}</span>
+              <span class="day-label">{tr('{day} · sellada {sealedAt}', { day: date(d.day), sealedAt: time(d.sealedAt) })}</span>
               {#each d.entries as s}
                 {@const st = STATUS[s.result.status]}
                 <div class={`row ${s.result.status}`}>
                   <span class="mark" aria-label={st[1]}>{st[0]}</span>
-                  <span class="desc"><b>{s.name}</b> {s.side === 'over' ? 'más de' : 'menos de'} {fmt(s.line)} pts</span>
+                  <span class="desc"><b>{s.name}</b> {s.side === 'over' ? tr('más de') : tr('menos de')} {fmt(s.line)} pts</span>
                   <span class="actual">{s.result.actual != null ? `${s.result.actual} pts` : st[1]}</span>
                 </div>
               {:else}
-                <p class="muted">Sin señales ese día.</p>
+                <p class="muted">{tr('Sin señales ese día.')}</p>
               {/each}
             </div>
           {/each}
         </div>
       {/if}
-      <p class="muted">Se incluyen todas las señales selladas, también las falladas. Una señal queda pendiente hasta que se cargan las estadísticas oficiales del partido. Ninguna cifra garantiza resultados futuros.</p>
+      <p class="muted">{tr('Se incluyen todas las señales selladas, también las falladas. Una señal queda pendiente hasta que se cargan las estadísticas oficiales del partido. Ninguna cifra garantiza resultados futuros.')}</p>
     </section>
   {/if}
 
-  {#if heading}<a class="more" href="/sports/nba/props">Explorar todas las props <ArrowUpRight size={16} /></a>{/if}
+  {#if heading}<a class="more" href="/sports/nba/props">{tr('Explorar todas las props')} <ArrowUpRight size={16} /></a>{/if}
 </section>
 
 <style>

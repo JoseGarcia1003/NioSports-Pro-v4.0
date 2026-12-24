@@ -1,10 +1,11 @@
 <script>
+  import { tr } from '$lib/i18n';
   // Balance after each movement, as steps: money changes at once, it does not drift.
   /** [{ value (cents), label }] oldest first; at least two. */
   export let points = [];
   export let height = 180;
   export let format = v => String(v);
-  export let label = 'Evolución del saldo disponible';
+  export let label = tr('Evolución del saldo disponible');
   let width = 600, active = null, svg;
   const pad = { t: 14, b: 8, r: 8 };
   $: values = points.map(p => p.value);
@@ -25,7 +26,7 @@
 {#if points.length > 1}
 <div class="chart" bind:clientWidth={width}>
   <!-- svelte-ignore a11y-no-noninteractive-tabindex a11y-no-noninteractive-element-interactions -->
-  <svg bind:this={svg} viewBox={`0 0 ${width} ${height}`} {height} width="100%" role="img" tabindex="0" aria-label={`${label}: de ${format(values[0])} a ${format(values.at(-1))} en ${points.length} movimientos. Usa las flechas para recorrerlos.`}
+  <svg bind:this={svg} viewBox={`0 0 ${width} ${height}`} {height} width="100%" role="img" tabindex="0" aria-label={tr('{label}: de {v} a {v2} en {length} movimientos. Usa las flechas para recorrerlos.', { label, v: format(values[0]), v2: format(values.at(-1)), length: points.length })}
     on:pointermove={pick} on:pointerdown={pick} on:pointerleave={() => (active = null)} on:blur={() => (active = null)} on:keydown={key}>
     <path class="area" d={`${line}V${height}H0Z`} />
     <path class="line" d={line} pathLength="1" />

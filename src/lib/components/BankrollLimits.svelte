@@ -1,4 +1,5 @@
 <script>
+  import { tr, intlTag, usd as fmtUsd } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
 
@@ -6,8 +7,8 @@
   // enforces every limit; this panel only shows and requests changes.
   let view = null, state = 'loading', message = '', saving = false;
   let form = { maxStake: '', daily: '', weeklyLoss: '' };
-  const money = v => (v == null ? 'Sin límite' : new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(v / 100));
-  const when = v => new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(v));
+  const money = v => (v == null ? tr('Sin límite') : fmtUsd(v / 100));
+  const when = v => new Intl.DateTimeFormat(intlTag(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(v));
   const toMinor = v => (String(v).trim() === '' ? undefined : Math.round(Number(String(v).replace(',', '.')) * 100));
 
   async function load() {
@@ -23,9 +24,9 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       view = data;
-      message = Object.keys(data.deferred || {}).length ? 'Los límites más estrictos se aplicaron ya. Los más amplios se aplicarán en 24 horas (periodo de enfriamiento).' : 'Cambios aplicados.';
+      message = Object.keys(data.deferred || {}).length ? tr('Los límites más estrictos se aplicaron ya. Los más amplios se aplicarán en 24 horas (periodo de enfriamiento).') : tr('Cambios aplicados.');
       form = { maxStake: '', daily: '', weeklyLoss: '' };
-    } catch { message = 'No se pudo guardar. Revisa los importes.'; }
+    } catch { message = tr('No se pudo guardar. Revisa los importes.'); }
     finally { saving = false; }
   }
   function submit() {
@@ -36,29 +37,29 @@
 </script>
 
 <section class="panel limits" aria-labelledby="limits-title">
-  <h2 id="limits-title" class="slash">Límites y pausas</h2>
-  {#if state === 'loading'}<p class="muted" role="status">Consultando tus límites…</p>
-  {:else if state === 'unavailable'}<p class="muted">No pudimos cargar tus límites.</p>
+  <h2 id="limits-title" class="slash">{tr('Límites y pausas')}</h2>
+  {#if state === 'loading'}<p class="muted" role="status">{tr('Consultando tus límites…')}</p>
+  {:else if state === 'unavailable'}<p class="muted">{tr('No pudimos cargar tus límites.')}</p>
   {:else}
     {#each view.alerts as a}<p class="alert" class:warn={a.level === 'warning'} role="note">{a.text}</p>{/each}
-    {#if view.limits.pauseUntil}<p class="alert warn" role="status">Pausa activa hasta el {when(view.limits.pauseUntil)}. No se pueden registrar tickets nuevos.</p>{/if}
+    {#if view.limits.pauseUntil}<p class="alert warn" role="status">{tr('Pausa activa hasta el {pauseUntil}. No se pueden registrar tickets nuevos.', { pauseUntil: when(view.limits.pauseUntil) })}</p>{/if}
     <dl>
-      <div><dt>Máximo por ticket</dt><dd>{money(view.limits.maxStakeMinor)}</dd></div>
-      <div><dt>Máximo diario</dt><dd>{money(view.limits.dailyStakeMinor)}</dd></div>
-      <div><dt>Pérdida semanal máxima</dt><dd>{money(view.limits.weeklyLossMinor)}</dd></div>
+      <div><dt>{tr('Máximo por ticket')}</dt><dd>{money(view.limits.maxStakeMinor)}</dd></div>
+      <div><dt>{tr('Máximo diario')}</dt><dd>{money(view.limits.dailyStakeMinor)}</dd></div>
+      <div><dt>{tr('Pérdida semanal máxima')}</dt><dd>{money(view.limits.weeklyLossMinor)}</dd></div>
     </dl>
-    {#if view.pending}<p class="muted small">Cambios pendientes desde el {when(view.pendingFrom)}.</p>{/if}
+    {#if view.pending}<p class="muted small">{tr('Cambios pendientes desde el {pendingFrom}.', { pendingFrom: when(view.pendingFrom) })}</p>{/if}
     <form on:submit|preventDefault={submit}>
-      <label>Máximo por ticket (USD)<input inputmode="decimal" bind:value={form.maxStake} placeholder="Ej. 20" /></label>
-      <label>Máximo diario (USD)<input inputmode="decimal" bind:value={form.daily} placeholder="Ej. 50" /></label>
-      <label>Pérdida semanal (USD)<input inputmode="decimal" bind:value={form.weeklyLoss} placeholder="Ej. 100" /></label>
-      <button type="submit" disabled={saving}>Guardar límites</button>
+      <label>{tr('Máximo por ticket (USD)')}<input inputmode="decimal" bind:value={form.maxStake} placeholder={tr('Ej. 20')} /></label>
+      <label>{tr('Máximo diario (USD)')}<input inputmode="decimal" bind:value={form.daily} placeholder={tr('Ej. 50')} /></label>
+      <label>{tr('Pérdida semanal (USD)')}<input inputmode="decimal" bind:value={form.weeklyLoss} placeholder={tr('Ej. 100')} /></label>
+      <button type="submit" disabled={saving}>{tr('Guardar límites')}</button>
     </form>
-    <div class="pause" role="group" aria-label="Tomar una pausa">
-      <span>Tomar una pausa:</span>
-      {#each [[1, '24 h'], [7, '7 días'], [30, '30 días']] as [d, label]}<button type="button" disabled={saving} on:click={() => save({ pauseDays: d })}>{label}</button>{/each}
+    <div class="pause" role="group" aria-label={tr('Tomar una pausa')}>
+      <span>{tr('Tomar una pausa:')}</span>
+      {#each [[1, '24 h'], [7, tr('7 días')], [30, tr('30 días')]] as [d, label]}<button type="button" disabled={saving} on:click={() => save({ pauseDays: d })}>{label}</button>{/each}
     </div>
-    <p class="muted small">Endurecer un límite se aplica al instante; ampliarlo o quitarlo tarda 24 horas. Una pausa no se puede acortar. <a href="/legal/responsible-gambling">Juego responsable</a></p>
+    <p class="muted small">{tr('Endurecer un límite se aplica al instante; ampliarlo o quitarlo tarda 24 horas. Una pausa no se puede acortar.')} <a href="/legal/responsible-gambling">{tr('Juego responsable')}</a></p>
     {#if message}<p class="muted" role="status">{message}</p>{/if}
   {/if}
 </section>

@@ -1,68 +1,69 @@
 <script>
-  const lastUpdated = 'Abril 2026';
+  import { tr, link } from '$lib/i18n';
+  const lastUpdated = tr('Abril 2026');
   const email = 'joseluisgarciafonseca@gmail.com';
 </script>
 
 <svelte:head>
-  <title>Privacidad · NioSports Pro</title>
+  <title>{tr('Privacidad · NioSports Pro')}</title>
 </svelte:head>
 
 <div class="legal-page">
   <div class="legal-header">
-    <a href="/" class="back">← Volver</a>
-    <h1>Política de Privacidad</h1>
-    <p class="updated">Última actualización: {lastUpdated}</p>
+    <a href={link('/')} class="back">{tr('← Volver')}</a>
+    <h1>{tr('Política de Privacidad')}</h1>
+    <p class="updated">{tr('Última actualización: {lastUpdated}', { lastUpdated })}</p>
   </div>
 
   <div class="legal-body">
     <section>
-      <h2>1. Datos que Recopilamos</h2>
-      <p><strong>Datos de cuenta:</strong> email y UID proporcionados por Firebase Authentication al registrarte.</p>
-      <p><strong>Datos de uso:</strong> picks guardados, transacciones de bankroll, y preferencias de la aplicación almacenados en Supabase PostgreSQL.</p>
-      <p><strong>Datos de pago:</strong> procesados exclusivamente por Stripe. NioSports Pro nunca almacena números de tarjeta ni datos financieros.</p>
-      <p><strong>Datos técnicos:</strong> mediciones anónimas de rendimiento (tiempos de carga y respuesta) y errores técnicos. Solo registramos la sección de la página (por ejemplo, «props»), el tipo de dispositivo (móvil o escritorio) y la medición; nunca tu identidad, tu correo ni tu dirección IP. Se conservan 30 días.</p>
+      <h2>{tr('1. Datos que Recopilamos')}</h2>
+      <p><strong>{tr('Datos de cuenta:')}</strong> {tr('email y UID proporcionados por Firebase Authentication al registrarte.')}</p>
+      <p><strong>{tr('Datos de uso:')}</strong> {tr('picks guardados, transacciones de bankroll, y preferencias de la aplicación almacenados en Supabase PostgreSQL.')}</p>
+      <p><strong>{tr('Datos de pago:')}</strong> {tr('procesados exclusivamente por Stripe. NioSports Pro nunca almacena números de tarjeta ni datos financieros.')}</p>
+      <p><strong>{tr('Datos técnicos:')}</strong> {tr('mediciones anónimas de rendimiento (tiempos de carga y respuesta) y errores técnicos. Solo registramos la sección de la página (por ejemplo, «props»), el tipo de dispositivo (móvil o escritorio) y la medición; nunca tu identidad, tu correo ni tu dirección IP. Se conservan 30 días.')}</p>
     </section>
 
     <section>
-      <h2>2. Cómo Usamos tus Datos</h2>
+      <h2>{tr('2. Cómo Usamos tus Datos')}</h2>
       <ul>
-        <li>Proveer y mejorar el Servicio</li>
-        <li>Procesar pagos y gestionar suscripciones</li>
-        <li>Enviar comunicaciones relacionadas con el Servicio</li>
-        <li>Detectar y prevenir fraudes o abusos</li>
+        <li>{tr('Proveer y mejorar el Servicio')}</li>
+        <li>{tr('Procesar pagos y gestionar suscripciones')}</li>
+        <li>{tr('Enviar comunicaciones relacionadas con el Servicio')}</li>
+        <li>{tr('Detectar y prevenir fraudes o abusos')}</li>
       </ul>
-      <p><strong>No vendemos ni compartimos tus datos con terceros para marketing.</strong></p>
+      <p><strong>{tr('No vendemos ni compartimos tus datos con terceros para marketing.')}</strong></p>
     </section>
 
     <section>
-      <h2>3. Terceros</h2>
+      <h2>{tr('3. Terceros')}</h2>
       <ul>
-        <li><strong>Firebase (Google):</strong> autenticación</li>
-        <li><strong>Supabase:</strong> base de datos (servidores AWS us-east-1)</li>
-        <li><strong>Stripe:</strong> procesamiento de pagos</li>
-        <li><strong>Sentry:</strong> monitoreo de errores, solo si se activa (hoy no lo está)</li>
-        <li><strong>Vercel / Railway:</strong> infraestructura de hosting</li>
+        <li><strong>Firebase (Google):</strong> {tr('autenticación')}</li>
+        <li><strong>Supabase:</strong> {tr('base de datos (servidores AWS us-east-1)')}</li>
+        <li><strong>Stripe:</strong> {tr('procesamiento de pagos')}</li>
+        <li><strong>{tr('Sentry:')}</strong> {tr('monitoreo de errores, solo si se activa (hoy no lo está)')}</li>
+        <li><strong>{tr('Vercel / Railway:')}</strong> {tr('infraestructura de hosting')}</li>
       </ul>
     </section>
 
     <section>
-      <h2>4. Retención de Datos</h2>
-      <p>Tus datos se mantienen mientras tu cuenta esté activa. Al solicitar eliminación de cuenta, borramos todos tus datos en un plazo de 30 días, excepto los requeridos por obligaciones legales o fiscales.</p>
+      <h2>{tr('4. Retención de Datos')}</h2>
+      <p>{tr('Tus datos se mantienen mientras tu cuenta esté activa. Al solicitar eliminación de cuenta, borramos todos tus datos en un plazo de 30 días, excepto los requeridos por obligaciones legales o fiscales.')}</p>
     </section>
 
     <section>
-      <h2>5. Tus Derechos</h2>
-      <p>Tienes derecho a acceder, corregir o eliminar tus datos personales. Para ejercer estos derechos, contáctanos en <a href="mailto:{email}">{email}</a>.</p>
+      <h2>{tr('5. Tus Derechos')}</h2>
+      <p>{tr('Tienes derecho a acceder, corregir o eliminar tus datos personales. Para ejercer estos derechos, contáctanos en')} <a href="mailto:{email}">{email}</a>.</p>
     </section>
 
     <section>
-      <h2>6. Cookies</h2>
-      <p>Usamos cookies de sesión estrictamente necesarias para mantener tu login. No usamos cookies de tracking ni publicitarias.</p>
+      <h2>{tr('6. Cookies')}</h2>
+      <p>{tr('Usamos cookies de sesión estrictamente necesarias para mantener tu login y dos cookies de preferencias, para recordar tu idioma y tu zona horaria. No usamos cookies de tracking ni publicitarias.')}</p>
     </section>
 
     <section>
-      <h2>7. Contacto</h2>
-      <p>Para consultas de privacidad: <a href="mailto:{email}">{email}</a></p>
+      <h2>{tr('7. Contacto')}</h2>
+      <p>{tr('Para consultas de privacidad:')} <a href="mailto:{email}">{email}</a></p>
     </section>
   </div>
 </div>

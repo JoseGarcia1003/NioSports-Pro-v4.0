@@ -1,43 +1,45 @@
 <script>
+  import { tr, link } from '$lib/i18n';
   import { ArrowDown, Check, ChevronDown } from 'lucide-svelte';
+  import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
   import Logo from '$lib/components/Logo.svelte';
   import NbaTodayBoard from '$lib/components/NbaTodayBoard.svelte';
 
   const offer = [
-    { title: 'Calendario NBA', status: 'Disponible', live: true, text: 'Partidos de ayer, hoy y mañana con marcador, racha, descanso y enfrentamientos de cada equipo.', href: '/sports/nba' },
-    { title: 'Props de jugadores', status: 'Disponible', live: true, text: 'Acierto L5/L10/L20 y de temporada frente a la línea, local/visitante, con y sin un compañero, y la defensa del rival. Cada pantalla dice hasta qué día llegan los datos.', href: '/sports/nba/props' },
-    { title: 'Props de equipo y totales', status: 'Disponible', live: true, text: 'Puntos de cada equipo y total del partido frente a la línea real de las casas, además de primera mitad y primer cuarto.', href: '/sports/nba/puntos' },
-    { title: 'Tenis por superficie', status: 'Demostración', live: false, text: 'Rendimiento de la temporada en cada pista, saque y resto. Hoy con ejemplos identificados.', href: '/tennis?demo=1' },
-    { title: 'Tu bankroll', status: 'Disponible', live: true, text: 'Capital disponible, comprometido y beneficio separados. Un registro, no una casa de apuestas.', href: '/bankroll?demo=1' }
+    { title: tr('Calendario NBA'), status: tr('Disponible'), live: true, text: tr('Partidos de ayer, hoy y mañana con marcador, racha, descanso y enfrentamientos de cada equipo.'), href: '/sports/nba' },
+    { title: tr('Props de jugadores'), status: tr('Disponible'), live: true, text: tr('Acierto L5/L10/L20 y de temporada frente a la línea, local/visitante, con y sin un compañero, y la defensa del rival. Cada pantalla dice hasta qué día llegan los datos.'), href: '/sports/nba/props' },
+    { title: tr('Props de equipo y totales'), status: tr('Disponible'), live: true, text: tr('Puntos de cada equipo y total del partido frente a la línea real de las casas, además de primera mitad y primer cuarto.'), href: '/sports/nba/puntos' },
+    { title: tr('Tenis por superficie'), status: tr('Demostración'), live: false, text: tr('Rendimiento de la temporada en cada pista, saque y resto. Hoy con ejemplos identificados.'), href: '/tennis?demo=1' },
+    { title: tr('Tu bankroll'), status: tr('Disponible'), live: true, text: tr('Capital disponible, comprometido y beneficio separados. Un registro, no una casa de apuestas.'), href: '/bankroll?demo=1' }
   ];
 </script>
 
 <div class="landing">
   <header class="masthead">
-    <a href="/" class="brand" aria-label="NioSports Pro, inicio"><Logo size={34} /></a>
-    <nav aria-label="Secciones">
-      <a href="#ofrece">Qué incluye</a>
-      <a href="#principios">Cómo trabajamos</a>
-      <a href="#preguntas">Preguntas</a>
+    <a href={link('/')} class="brand" aria-label={tr('NioSports Pro, inicio')}><Logo size={34} /></a>
+    <nav aria-label={tr('Secciones')}>
+      <a href="#ofrece">{tr('Qué incluye')}</a>
+      <a href="#principios">{tr('Cómo trabajamos')}</a>
+      <a href="#preguntas">{tr('Preguntas')}</a>
     </nav>
-    <div class="access"><a class="sign-in" href="/login">Entrar</a><a class="join" href="/login?modo=registro">Crear cuenta</a></div>
+    <div class="access"><LanguageSwitch compact /><a class="sign-in" href="/login">{tr('Entrar')}</a><a class="join" href="/login?modo=registro">{tr('Crear cuenta')}</a></div>
   </header>
 
   <section class="hero" aria-labelledby="landing-title">
-    <h1 id="landing-title">El partido,<br />explicado<br /><span>con datos.</span></h1>
+    <h1 id="landing-title">{tr('El partido,')}<br />{tr('explicado')}<br /><span>{tr('con datos.')}</span></h1>
     <div class="copy">
-      <p class="intro">Marcadores en vivo, cada jugador frente a su línea y el control de tu bankroll. Cada cifra dice su fuente y su hora; si un dato falta, lo decimos.</p>
+      <p class="intro">{tr('Marcadores en vivo, cada jugador frente a su línea y el control de tu bankroll. Cada cifra dice su fuente y su hora; si un dato falta, lo decimos.')}</p>
       <div class="actions">
-        <a class="primary" href="/login?modo=registro">Crear cuenta gratis</a>
-        <a class="secondary" href="#ofrece">Qué incluye <ArrowDown size={16} /></a>
+        <a class="primary" href="/login?modo=registro">{tr('Crear cuenta gratis')}</a>
+        <a class="secondary" href="#ofrece">{tr('Qué incluye')} <ArrowDown size={16} /></a>
       </div>
     </div>
   </section>
 
-  <div class="live"><NbaTodayBoard cta={{ href: '/login?next=%2Fsports%2Fnba', label: 'Entra para analizar este partido' }} /></div>
+  <div class="live"><NbaTodayBoard cta={{ href: '/login?next=%2Fsports%2Fnba', label: tr('Entra para analizar este partido') }} /></div>
 
   <section class="offer" id="ofrece" aria-labelledby="offer-title">
-    <h2 id="offer-title">Todo lo que puedes hacer hoy</h2>
+    <h2 id="offer-title">{tr('Todo lo que puedes hacer hoy')}</h2>
     <ul>
       {#each offer as item}
         <li><h3>{item.title}</h3><p>{item.text}</p><span class="chip" class:on={item.live}>{item.status}</span></li>
@@ -45,25 +47,25 @@
     </ul>
   </section>
 
-  <section class="principles" id="principios" aria-label="Principios">
-    <p><Check size={17} /> Datos con fuente y hora de corte</p>
-    <p><Check size={17} /> Sin pronóstico si la evidencia no alcanza</p>
-    <p><Check size={17} /> Ejemplos siempre rotulados</p>
-    <p><Check size={17} /> Sin promesas de ganancias</p>
+  <section class="principles" id="principios" aria-label={tr('Principios')}>
+    <p><Check size={17} /> {tr('Datos con fuente y hora de corte')}</p>
+    <p><Check size={17} /> {tr('Sin pronóstico si la evidencia no alcanza')}</p>
+    <p><Check size={17} /> {tr('Ejemplos siempre rotulados')}</p>
+    <p><Check size={17} /> {tr('Sin promesas de ganancias')}</p>
   </section>
 
   <section class="questions" id="preguntas" aria-labelledby="questions-title">
-    <h2 id="questions-title">Preguntas claras.</h2>
+    <h2 id="questions-title">{tr('Preguntas claras.')}</h2>
     <div>
-      <details><summary>¿Los pronósticos garantizan ganancias?<ChevronDown size={18} /></summary><p>No. Son estimaciones con incertidumbre. Todavía no publicamos una tasa de acierto: cuando exista, mostrará su muestra y su periodo.</p></details>
-      <details><summary>¿De dónde salen los datos?<ChevronDown size={18} /></summary><p>De proveedores deportivos externos, citados en cada pantalla junto con la hora de consulta. Si un proveedor falla, la pantalla lo indica.</p></details>
-      <details><summary>¿NioSports guarda o mueve mi dinero?<ChevronDown size={18} /></summary><p>No. El bankroll es un registro personal. No custodia fondos, no hace transferencias ni envía apuestas.</p></details>
+      <details><summary>{tr('¿Los pronósticos garantizan ganancias?')}<ChevronDown size={18} /></summary><p>{tr('No. Son estimaciones con incertidumbre. Todavía no publicamos una tasa de acierto: cuando exista, mostrará su muestra y su periodo.')}</p></details>
+      <details><summary>{tr('¿De dónde salen los datos?')}<ChevronDown size={18} /></summary><p>{tr('De proveedores deportivos externos, citados en cada pantalla junto con la hora de consulta. Si un proveedor falla, la pantalla lo indica.')}</p></details>
+      <details><summary>{tr('¿NioSports guarda o mueve mi dinero?')}<ChevronDown size={18} /></summary><p>{tr('No. El bankroll es un registro personal. No custodia fondos, no hace transferencias ni envía apuestas.')}</p></details>
     </div>
   </section>
 
   <footer>
-    <span>NioSports Pro · Versión en desarrollo</span>
-    <nav aria-label="Legal"><a href="/legal/terms">Términos</a><a href="/legal/privacy">Privacidad</a><a href="/legal/responsible-gambling">Juego responsable</a></nav>
+    <span>{tr('NioSports Pro · Versión en desarrollo')}</span>
+    <nav aria-label={tr('Legal')}><a href={link('/legal/terms')}>{tr('Términos')}</a><a href={link('/legal/privacy')}>{tr('Privacidad')}</a><a href={link('/legal/responsible-gambling')}>{tr('Juego responsable')}</a></nav>
   </footer>
 </div>
 
@@ -122,6 +124,7 @@
 
   @media (max-width: 900px) { .hero { grid-template-columns: 1fr; gap: 26px; padding-block: 24px 36px; } .live { padding-bottom: 52px; } .offer li { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; } .offer p { grid-column: 1 / -1; grid-row: 2; } .questions { grid-template-columns: 1fr; gap: 8px; } }
   @media (max-width: 640px) {
+    .access .join { display: none; } .access .sign-in { white-space: nowrap; }
     .landing > * { padding-inline: 16px; }
     .masthead nav { display: none; }
   }

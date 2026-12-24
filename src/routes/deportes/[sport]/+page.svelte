@@ -1,4 +1,5 @@
 <script>
+  import { tr, intlTag, dateTime, link } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { STATE_LABEL, KIND_LABEL } from '$lib/product/sports-hub.js';
   import { marketLabel } from '$lib/product/labels.js';
@@ -6,11 +7,11 @@
 
   // Football and MLB: real schedule only when a provider delivered it; otherwise
   // the page explains which feed is pending. No sample matches are shown.
-  const NAMES = { football: 'Fútbol', mlb: 'Béisbol (MLB)' };
-  const IN_TEXT = { football: 'fútbol', mlb: 'béisbol (MLB)' };
+  const NAMES = { football: tr('Fútbol'), mlb: tr('Béisbol (MLB)') };
+  const IN_TEXT = { football: tr('fútbol'), mlb: tr('béisbol (MLB)') };
   let status = null, schedule = null;
-  const time = new Intl.DateTimeFormat('es', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-  const STATUS = { scheduled: 'Programado', live: 'En juego', final: 'Final', postponed: 'Aplazado', cancelled: 'Cancelado', unknown: '—' };
+  const time = new Intl.DateTimeFormat(intlTag(), { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const STATUS = { scheduled: tr('Programado'), live: tr('En juego'), final: tr('Final'), postponed: tr('Aplazado'), cancelled: tr('Cancelado'), unknown: '—' };
   onMount(async () => {
     const [a, b] = await Promise.all([fetch('/api/sports/status').then(r => r.json()).catch(() => null), fetch(`/api/sports/${data.sport}/schedule`).then(r => r.json()).catch(() => null)]);
     status = a?.sports?.find(s => s.sport === data.sport) || null; schedule = b;
@@ -20,23 +21,23 @@
 <svelte:head><title>{NAMES[data.sport]} · NioSports Pro</title></svelte:head>
 
 <div class="page">
-  <p class="eyebrow"><a href="/deportes">Deportes</a> · {NAMES[data.sport]}</p>
+  <p class="eyebrow"><a href={link('/deportes')}>{tr('Deportes')}</a> · {NAMES[data.sport]}</p>
   <h1>{NAMES[data.sport]}</h1>
   {#if schedule?.events?.length}
-    <p class="lead">Partidos de hoy según {schedule.provider}{schedule.providerVerified ? '' : ' (integración en verificación)'} · actualizado {new Date(schedule.fetchedAt).toLocaleString('es')}{schedule.stale ? ' · datos antiguos' : ''}.</p>
+    <p class="lead">{tr(schedule.providerVerified ? 'Partidos de hoy según {provider} · actualizado {time}' : 'Partidos de hoy según {provider} (integración en verificación) · actualizado {time}', { provider: schedule.provider, time: dateTime(schedule.fetchedAt) })}{schedule.stale ? tr(' · datos antiguos') : ''}.</p>
     <ul class="events">
       {#each schedule.events as e (e.id)}
         <li><span class="when">{time.format(new Date(e.startsAt))}</span><span class="teams">{e.away.name} <i>@</i> {e.home.name}</span>{#if e.competition}<small>{e.competition}</small>{/if}<em>{STATUS[e.status]}{e.score?.home != null ? ` · ${e.score.away}–${e.score.home}` : ''}</em></li>
       {/each}
     </ul>
   {:else}
-    <p class="lead">Todavía no mostramos partidos de {IN_TEXT[data.sport]}: {schedule?.reason === 'not_synced' ? 'ninguna fuente ha entregado el calendario de hoy' : 'no hay partidos registrados para hoy'}. No publicamos partidos, cuotas ni estadísticas de ejemplo.</p>
+    <p class="lead">{tr('Todavía no mostramos partidos de {v}: {v2}. No publicamos partidos, cuotas ni estadísticas de ejemplo.', { v: IN_TEXT[data.sport], v2: schedule?.reason === 'not_synced' ? tr('ninguna fuente ha entregado el calendario de hoy') : tr('no hay partidos registrados para hoy') })}</p>
   {/if}
   {#if status}
     <section class="feeds" aria-labelledby="feeds-title">
-      <h2 id="feeds-title">Estado de las fuentes</h2>
-      <ul>{#each status.kinds as k}<li><span>{KIND_LABEL[k.kind]}</span><em>{STATE_LABEL[k.state]}{k.providers.length ? ` · ${k.providers.map(p => p.id).join(', ')}` : ''}</em></li>{/each}</ul>
-      <p class="muted">Mercados previstos: {status.markets.map(marketLabel).join(', ').toLowerCase()}. Los modelos de este deporte se publicarán solo tras validarse fuera de muestra, como el de puntos NBA.</p>
+      <h2 id="feeds-title">{tr('Estado de las fuentes')}</h2>
+      <ul>{#each status.kinds as k}<li><span>{tr(KIND_LABEL[k.kind])}</span><em>{tr(STATE_LABEL[k.state])}{k.providers.length ? ` · ${k.providers.map(p => p.id).join(', ')}` : ''}</em></li>{/each}</ul>
+      <p class="muted">{tr('Mercados previstos: {v}. Los modelos de este deporte se publicarán solo tras validarse fuera de muestra, como el de puntos NBA.', { v: status.markets.map(marketLabel).join(', ').toLowerCase() })}</p>
     </section>
   {/if}
 </div>

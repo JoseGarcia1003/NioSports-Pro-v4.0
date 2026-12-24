@@ -1,23 +1,24 @@
 <script>
+  import { tr } from '$lib/i18n';
   import NbaSignals from '$lib/components/NbaSignals.svelte';
 </script>
 
-<svelte:head><title>Señales del día · NioSports Pro</title></svelte:head>
+<svelte:head><title>{tr('Señales del día · NioSports Pro')}</title></svelte:head>
 
 <div class="product-page">
   <header class="product-heading">
     <div>
-      <h1>Señales del día</h1>
-      <p>Los puntos de jugador con más datos a favor frente a la línea real de las casas. Se sellan antes del partido, no se editan y se comprueban con el box score oficial.</p>
+      <h1>{tr('Señales del día')}</h1>
+      <p>{tr('Los puntos de jugador con más datos a favor frente a la línea real de las casas. Se sellan antes del partido, no se editan y se comprueban con el box score oficial.')}</p>
     </div>
   </header>
 
   <NbaSignals heading={false} />
 
-  <nav class="product-section resources" aria-label="Más herramientas">
-    <a href="/sports/nba/props"><strong>Props de jugadores</strong><span>Todas las líneas del día <span aria-hidden="true">↗</span></span></a>
-    <a href="/sports/nba/puntos"><strong>Mercado de puntos</strong><span>Equipos y totales <span aria-hidden="true">↗</span></span></a>
-    <a href="/methodology"><strong>Metodología</strong><span>Cómo se construye una señal <span aria-hidden="true">↗</span></span></a>
+  <nav class="product-section resources" aria-label={tr('Más herramientas')}>
+    <a href="/sports/nba/props"><strong>{tr('Props de jugadores')}</strong><span>{tr('Todas las líneas del día')} <span aria-hidden="true">↗</span></span></a>
+    <a href="/sports/nba/puntos"><strong>{tr('Mercado de puntos')}</strong><span>{tr('Equipos y totales')} <span aria-hidden="true">↗</span></span></a>
+    <a href="/methodology"><strong>{tr('Metodología')}</strong><span>{tr('Cómo se construye una señal')} <span aria-hidden="true">↗</span></span></a>
   </nav>
 </div>
 

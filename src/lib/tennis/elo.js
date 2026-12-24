@@ -1,3 +1,4 @@
+import { msg } from '$lib/i18n';
 import { DATA_DICTIONARY, tennisPredictors } from '../data/contract.js';
 import { eloOutcomes } from '../prediction/distribution.js';
 
@@ -22,13 +23,13 @@ export function eloRatings(history) {
 
 export function tennisEligibility(data,match,a,b,latest,now) {
   const reasons=[];
-  if(match.status!=='scheduled'||Date.parse(match.startAt)<=now)reasons.push('El partido ya empezó o no está programado.');
-  if(now-Date.parse(data.fetchedAt)>6*3600000)reasons.push('La actualización tiene más de seis horas.');
-  if(Math.min(a.count,b.count)<20)reasons.push('Se necesitan al menos 20 partidos completos por jugador.');
-  if(Math.min(a.surfaceCount[match.surface],b.surfaceCount[match.surface])<8)reasons.push('Se necesitan al menos 8 partidos por jugador en esta superficie.');
-  if([a,b].some(p=>!p.last || now-Date.parse(p.last)>180*86400000))reasons.push('Historial reciente insuficiente: más de 180 días sin partido registrado.');
-  if(latest.some(r=>r?.status==='reported'))reasons.push('Existe una incidencia física reportada; requiere revisión.');
-  if(data.isDemo!==true)reasons.push('El feed antiguo todavía no acredita el contrato temporal de los ratings. Análisis predictivo no habilitado.');
+  if(match.status!=='scheduled'||Date.parse(match.startAt)<=now)reasons.push(msg('El partido ya empezó o no está programado.'));
+  if(now-Date.parse(data.fetchedAt)>6*3600000)reasons.push(msg('La actualización tiene más de seis horas.'));
+  if(Math.min(a.count,b.count)<20)reasons.push(msg('Se necesitan al menos 20 partidos completos por jugador.'));
+  if(Math.min(a.surfaceCount[match.surface],b.surfaceCount[match.surface])<8)reasons.push(msg('Se necesitan al menos 8 partidos por jugador en esta superficie.'));
+  if([a,b].some(p=>!p.last || now-Date.parse(p.last)>180*86400000))reasons.push(msg('Historial reciente insuficiente: más de 180 días sin partido registrado.'));
+  if(latest.some(r=>r?.status==='reported'))reasons.push(msg('Existe una incidencia física reportada; requiere revisión.'));
+  if(data.isDemo!==true)reasons.push(msg('El feed antiguo todavía no acredita el contrato temporal de los ratings. Análisis predictivo no habilitado.'));
   return reasons;
 }
 

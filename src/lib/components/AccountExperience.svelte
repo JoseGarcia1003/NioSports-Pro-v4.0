@@ -1,4 +1,5 @@
 <script>
+  import { tr } from '$lib/i18n';
   import { goto } from '$app/navigation';
   import { ArrowUpRight, Sun, Moon, Check, LogOut } from 'lucide-svelte';
   import { currentUser, isAuthenticated, authLoading } from '$lib/stores/auth.js';
@@ -6,6 +7,7 @@
   import { theme } from '$lib/stores/ui.js';
   import { planLabel } from '$lib/product/navigation.js';
   import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
+  import LanguageSwitch from './LanguageSwitch.svelte';
   import OpsHealth from './OpsHealth.svelte';
 
   // A real account page: who you are, what you have, your preferences, shortcuts.
@@ -14,10 +16,10 @@
   $: paid = ['pro', 'elite'].includes($subscription.plan) && ['active', 'trialing', 'past_due'].includes($subscription.status);
 
   const shortcuts = [
-    { href: '/sports/nba/props', title: 'Props de jugadores', text: 'Cada jugador de hoy frente a la línea.' },
-    { href: '/sports/nba/puntos', title: 'Mercado de puntos', text: 'Equipos y total del partido.' },
-    { href: '/predictions', title: 'Señales e historial', text: 'Selladas antes del partido y su resultado.' },
-    { href: '/bankroll', title: 'Mi bankroll', text: 'Capital, tickets y movimientos.' }
+    { href: '/sports/nba/props', title: tr('Props de jugadores'), text: tr('Cada jugador de hoy frente a la línea.') },
+    { href: '/sports/nba/puntos', title: tr('Mercado de puntos'), text: tr('Equipos y total del partido.') },
+    { href: '/predictions', title: tr('Señales e historial'), text: tr('Selladas antes del partido y su resultado.') },
+    { href: '/bankroll', title: tr('Mi bankroll'), text: tr('Capital, tickets y movimientos.') }
   ];
 
   async function portal() {
@@ -26,7 +28,7 @@
     try {
       const res = await authenticatedFetch('/api/stripe/portal', { method: 'POST' });
       const data = await res.json();
-      if (!res.ok || !data.url) throw new Error(data.error || 'No se pudo abrir la gestión de la suscripción.');
+      if (!res.ok || !data.url) throw new Error(data.error || tr('No se pudo abrir la gestión de la suscripción.'));
       window.location.href = data.url;
     } catch (e) { failure = e.message; }
     finally { busy = false; }
@@ -40,56 +42,59 @@
   }
 </script>
 
-<svelte:head><title>Cuenta · NioSports Pro</title></svelte:head>
+<svelte:head><title>{tr('Cuenta · NioSports Pro')}</title></svelte:head>
 
 <div class="account">
   <header class="head">
-    <h1>{firstName ? `Hola, ${firstName}` : 'Tu cuenta'}</h1>
-    <p class="lead">Tu perfil, tu plan y tus preferencias, en un solo lugar.</p>
+    <h1>{firstName ? tr('Hola, {name}', { name: firstName }) : tr('Tu cuenta')}</h1>
+    <p class="lead">{tr('Tu perfil, tu plan y tus preferencias, en un solo lugar.')}</p>
   </header>
 
   <div class="grid">
     <section class="card" aria-labelledby="profile-title">
-      <h2 id="profile-title">Perfil</h2>
+      <h2 id="profile-title">{tr('Perfil')}</h2>
       {#if $isAuthenticated}
         <dl>
-          <div><dt>Correo</dt><dd>{$currentUser?.email ?? '—'}</dd></div>
-          {#if $currentUser?.displayName}<div><dt>Nombre</dt><dd>{$currentUser.displayName}</dd></div>{/if}
+          <div><dt>{tr('Correo')}</dt><dd>{$currentUser?.email ?? '—'}</dd></div>
+          {#if $currentUser?.displayName}<div><dt>{tr('Nombre')}</dt><dd>{$currentUser.displayName}</dd></div>{/if}
         </dl>
-        <button type="button" class="ghost" on:click={signOut} disabled={leaving}><LogOut size={16} aria-hidden="true" /> {leaving ? 'Cerrando…' : 'Cerrar sesión'}</button>
+        <button type="button" class="ghost" on:click={signOut} disabled={leaving}><LogOut size={16} aria-hidden="true" /> {leaving ? tr('Cerrando…') : tr('Cerrar sesión')}</button>
       {:else if $authLoading}
-        <p class="muted" role="status">Comprobando tu sesión…</p>
+        <p class="muted" role="status">{tr('Comprobando tu sesión…')}</p>
       {:else}
-        <p class="muted">No has iniciado sesión.</p>
-        <a class="primary" href="/login">Entrar o crear cuenta <ArrowUpRight size={16} aria-hidden="true" /></a>
+        <p class="muted">{tr('No has iniciado sesión.')}</p>
+        <a class="primary" href="/login">{tr('Entrar o crear cuenta')} <ArrowUpRight size={16} aria-hidden="true" /></a>
       {/if}
     </section>
 
     <section class="card" aria-labelledby="plan-title">
-      <h2 id="plan-title">Plan</h2>
-      <p class="plan"><span>{$isAuthenticated ? planLabel($subscription) : 'Beta gratuita'}</span></p>
+      <h2 id="plan-title">{tr('Plan')}</h2>
+      <p class="plan"><span>{$isAuthenticated ? planLabel($subscription) : tr('Beta gratuita')}</span></p>
       {#if paid}
-        <p class="muted">Durante la beta no hay funciones exclusivas de pago. Puedes revisar o cancelar tu suscripción.</p>
-        <button type="button" class="ghost" disabled={busy} on:click={portal}>{busy ? 'Abriendo…' : 'Gestionar suscripción'}</button>
+        <p class="muted">{tr('Durante la beta no hay funciones exclusivas de pago. Puedes revisar o cancelar tu suscripción.')}</p>
+        <button type="button" class="ghost" disabled={busy} on:click={portal}>{busy ? tr('Abriendo…') : tr('Gestionar suscripción')}</button>
         {#if failure}<p class="error" role="alert">{failure}</p>{/if}
       {:else}
-        <p class="muted">Todo lo que ya funciona está incluido. Los planes de pago se abrirán cuando los datos, los pagos y la revisión legal estén validados.</p>
-        <a class="link" href="/pricing">Ver planes <ArrowUpRight size={14} aria-hidden="true" /></a>
+        <p class="muted">{tr('Todo lo que ya funciona está incluido. Los planes de pago se abrirán cuando los datos, los pagos y la revisión legal estén validados.')}</p>
+        <a class="link" href="/pricing">{tr('Ver planes')} <ArrowUpRight size={14} aria-hidden="true" /></a>
       {/if}
     </section>
 
     <section class="card" aria-labelledby="pref-title">
-      <h2 id="pref-title">Preferencias</h2>
-      <p class="muted">Apariencia de la aplicación en este dispositivo.</p>
-      <div class="themes" role="group" aria-label="Apariencia">
-        <button type="button" class:chosen={$theme === 'dark'} aria-pressed={$theme === 'dark'} on:click={() => theme.set('dark')}><Moon size={16} aria-hidden="true" /> Oscuro {#if $theme === 'dark'}<Check size={14} aria-hidden="true" />{/if}</button>
-        <button type="button" class:chosen={$theme === 'light'} aria-pressed={$theme === 'light'} on:click={() => theme.set('light')}><Sun size={16} aria-hidden="true" /> Claro {#if $theme === 'light'}<Check size={14} aria-hidden="true" />{/if}</button>
+      <h2 id="pref-title">{tr('Preferencias')}</h2>
+      <p class="muted">{tr('Idioma y apariencia de la aplicación en este dispositivo.')}</p>
+      <h3 class="pref">{tr('Idioma')}</h3>
+      <LanguageSwitch />
+      <h3 class="pref">{tr('Apariencia')}</h3>
+      <div class="themes" role="group" aria-label={tr('Apariencia')}>
+        <button type="button" class:chosen={$theme === 'dark'} aria-pressed={$theme === 'dark'} on:click={() => theme.set('dark')}><Moon size={16} aria-hidden="true" /> {tr('Oscuro')} {#if $theme === 'dark'}<Check size={14} aria-hidden="true" />{/if}</button>
+        <button type="button" class:chosen={$theme === 'light'} aria-pressed={$theme === 'light'} on:click={() => theme.set('light')}><Sun size={16} aria-hidden="true" /> {tr('Claro')} {#if $theme === 'light'}<Check size={14} aria-hidden="true" />{/if}</button>
       </div>
     </section>
   </div>
 
   <section class="shortcuts" aria-labelledby="short-title">
-    <h2 id="short-title">Accesos directos</h2>
+    <h2 id="short-title">{tr('Accesos directos')}</h2>
     <div class="links">
       {#each shortcuts as s}
         <a href={s.href}><strong>{s.title}</strong><span>{s.text}</span><ArrowUpRight size={16} aria-hidden="true" /></a>
@@ -98,18 +103,18 @@
   </section>
 
   <details class="help">
-    <summary>¿Por dónde empiezo?</summary>
+    <summary>{tr('¿Por dónde empiezo?')}</summary>
     <ol>
-      <li>Abre <a href="/sports/nba">NBA → Partidos</a> y elige un partido.</li>
-      <li>Consulta sus <a href="/sports/nba/props">props de jugadores</a> o el <a href="/sports/nba/puntos">mercado de puntos</a>: cada cifra indica su fuente.</li>
-      <li>Revisa las <a href="/predictions">señales del día</a> y registra tus decisiones en <a href="/bankroll">Bankroll</a>.</li>
+      <li>{tr('Abre')} <a href="/sports/nba">{tr('NBA → Partidos')}</a> {tr('y elige un partido.')}</li>
+      <li>{tr('Consulta sus')} <a href="/sports/nba/props">{tr('props de jugadores')}</a> {tr('o el')} <a href="/sports/nba/puntos">{tr('mercado de puntos')}</a>{tr(': cada cifra indica su fuente.')}</li>
+      <li>{tr('Revisa las')} <a href="/predictions">{tr('señales del día')}</a> {tr('y registra tus decisiones en')} <a href="/bankroll">Bankroll</a>.</li>
     </ol>
   </details>
 
   {#if $isAuthenticated}<OpsHealth />{/if}
 
   <footer class="foot">
-    <a href="/methodology">Metodología</a><a href="/legal/terms">Términos</a><a href="/legal/privacy">Privacidad</a><a href="/legal/responsible-gambling">Juego responsable</a>
+    <a href="/methodology">{tr('Metodología')}</a><a href="/legal/terms">{tr('Términos')}</a><a href="/legal/privacy">{tr('Privacidad')}</a><a href="/legal/responsible-gambling">{tr('Juego responsable')}</a>
   </footer>
 </div>
 
@@ -132,6 +137,7 @@
   .ghost:disabled { opacity: .6; cursor: default; }
   .link { display: inline-flex; align-items: center; gap: 6px; color: var(--nio-accent); font-weight: 700; font-size: 14px; text-decoration: none; margin-top: auto; }
   .error { margin: 0; color: var(--nio-miss); font-size: 13px; }
+  .pref { margin: 18px 0 8px; font-size: 14px; font-weight: 600; }
   .themes { display: flex; gap: 8px; flex-wrap: wrap; }
   .themes button { background: var(--nio-raised); color: var(--nio-muted); border: 1px solid var(--nio-border); }
   .themes button.chosen { background: var(--nio-selection); color: var(--nio-ink); border-color: var(--nio-gold); }

@@ -5,7 +5,6 @@ import { requireJobSecret } from '$lib/server/job-secret.js';
 import { adminDatabase } from '$lib/server/entitlements.js';
 import { runDaily } from '$lib/server/daily.js';
 
-export const config = { maxDuration: 60 };
 
 export async function GET({ request }) {
   requireJobSecret(request);

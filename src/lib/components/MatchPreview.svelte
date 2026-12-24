@@ -1,4 +1,5 @@
 <script>
+  import { tr, intlTag, trn } from '$lib/i18n';
   import { teamStyle } from '$lib/product/teams.js';
   import { teamBright } from '$lib/product/duel.js';
 
@@ -6,33 +7,33 @@
   export let preview;
   export let through = null;
 
-  const num = v => (v == null ? '—' : v.toLocaleString('es', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+  const num = v => (v == null ? '—' : v.toLocaleString(intlTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
   const wl = r => `${r.w}-${r.l}`;
-  const shortDate = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'short' });
-  const streak = s => `${s.n} ${s.won ? (s.n === 1 ? 'ganado' : 'ganados') : (s.n === 1 ? 'perdido' : 'perdidos')}`;
-  const rest = d => (d == null ? 'Sin confirmar' : d === 0 ? 'Jugó el día anterior' : `${d} ${d === 1 ? 'día' : 'días'}`);
+  const shortDate = d => new Date(`${d}T12:00:00Z`).toLocaleDateString(intlTag(), { day: 'numeric', month: 'short' });
+  const streak = s => (s.won ? trn(s.n, '{n} ganado', '{n} ganados') : trn(s.n, '{n} perdido', '{n} perdidos'));
+  const rest = d => (d == null ? tr('Sin confirmar') : d === 0 ? tr('Jugó el día anterior') : trn(d, '{n} día', '{n} días'));
   $: v = preview.visitor;
   $: h = preview.home;
   const share = r => (r.w + r.l ? r.w / (r.w + r.l) : 0);
   // [label, visitor text, home text, visitor size, home size]; sizes only where the two are comparable.
   $: rows = v && h ? [
-    ['Balance', wl(v.record), wl(h.record), share(v.record), share(h.record)],
-    ['Como visitante / local', wl(v.venue), wl(h.venue), share(v.venue), share(h.venue)],
-    ['Últimos 10', wl(v.last10), wl(h.last10), share(v.last10), share(h.last10)],
-    ['Racha', streak(v.streak), streak(h.streak)],
-    ['Descanso', rest(v.restDays), rest(h.restDays)],
-    ['Anota (últ. 10)', num(v.ptsFor), num(h.ptsFor), v.ptsFor, h.ptsFor],
-    ['Permite (últ. 10)', num(v.ptsAgainst), num(h.ptsAgainst), v.ptsAgainst, h.ptsAgainst],
-    ['Total de sus partidos', num(v.total), num(h.total), v.total, h.total],
-    ['Su 1.ª mitad', num(v.firstHalf), num(h.firstHalf), v.firstHalf, h.firstHalf],
-    ['Su 1.er cuarto', num(v.firstQuarter), num(h.firstQuarter), v.firstQuarter, h.firstQuarter]
+    [tr('Balance'), wl(v.record), wl(h.record), share(v.record), share(h.record)],
+    [tr('Como visitante / local'), wl(v.venue), wl(h.venue), share(v.venue), share(h.venue)],
+    [tr('Últimos 10'), wl(v.last10), wl(h.last10), share(v.last10), share(h.last10)],
+    [tr('Racha'), streak(v.streak), streak(h.streak)],
+    [tr('Descanso'), rest(v.restDays), rest(h.restDays)],
+    [tr('Anota (últ. 10)'), num(v.ptsFor), num(h.ptsFor), v.ptsFor, h.ptsFor],
+    [tr('Permite (últ. 10)'), num(v.ptsAgainst), num(h.ptsAgainst), v.ptsAgainst, h.ptsAgainst],
+    [tr('Total de sus partidos'), num(v.total), num(h.total), v.total, h.total],
+    [tr('Su 1.ª mitad'), num(v.firstHalf), num(h.firstHalf), v.firstHalf, h.firstHalf],
+    [tr('Su 1.er cuarto'), num(v.firstQuarter), num(h.firstQuarter), v.firstQuarter, h.firstQuarter]
   ].map(([label, a, b, x, y]) => ({ label, a, b, x: x == null || y == null || !(x + y) ? null : x / Math.max(x, y), y: x == null || y == null || !(x + y) ? null : y / Math.max(x, y) })) : [];
 </script>
 
 {#if rows.length}
   <div class="preview" style={`--vb:${teamBright(v.team)};--hb:${teamBright(h.team)}`}>
     <div>
-    <h2 class="slash" id="preview-title">Cómo llegan</h2>
+    <h2 class="slash" id="preview-title">{tr('Cómo llegan')}</h2>
     <table aria-labelledby="preview-title">
       <thead><tr><th scope="col"><i style={teamStyle(v.team)}>{v.team}</i></th><td></td><th scope="col"><i style={teamStyle(h.team)}>{h.team}</i></th></tr></thead>
       <tbody>
@@ -43,21 +44,21 @@
     <aside>
       {#each [v, h] as t}
         <section>
-          <h3>Últimos de {t.team}</h3>
-          <ul>{#each t.recent as g}<li><span class:won={g.pts > g.oppPts} class:lost={g.pts < g.oppPts}>{g.pts > g.oppPts ? 'G' : 'P'}</span><b>{g.pts}-{g.oppPts}</b> <small>{g.home ? 'vs' : '@'} {g.opponent} · {shortDate(g.date)}</small></li>{/each}</ul>
+          <h3>{tr('Últimos de {team}', { team: t.team })}</h3>
+          <ul>{#each t.recent as g}<li><span class:won={g.pts > g.oppPts} class:lost={g.pts < g.oppPts}>{g.pts > g.oppPts ? tr('G') : tr('P')}</span><b>{g.pts}-{g.oppPts}</b> <small>{g.home ? 'vs' : '@'} {g.opponent} · {shortDate(g.date)}</small></li>{/each}</ul>
         </section>
       {/each}
       <section class="meet">
-        <h3>Entre ellos esta temporada</h3>
+        <h3>{tr('Entre ellos esta temporada')}</h3>
         {#if preview.meetings.length}
-          <ul>{#each preview.meetings as m}<li><b>{m.visitor} {m.visitorPts} – {m.homePts} {m.home}</b> <small>{shortDate(m.date)}{m.overtime ? ' · prórroga' : ''}</small></li>{/each}</ul>
-        {:else}<p>Todavía no se han enfrentado.</p>{/if}
+          <ul>{#each preview.meetings as m}<li><b>{m.visitor} {m.visitorPts} – {m.homePts} {m.home}</b> <small>{shortDate(m.date)}{m.overtime ? tr(' · prórroga') : ''}</small></li>{/each}</ul>
+        {:else}<p>{tr('Todavía no se han enfrentado.')}</p>{/if}
       </section>
     </aside>
   </div>
-  <p class="foot">Resultados: balldontlie{#if through}, hasta el {shortDate(through)}{/if}. El balance no incluye la final de la Copa NBA. Lesiones y alineaciones: sin fuente conectada.</p>
+  <p class="foot">{tr('Resultados: balldontlie')}{#if through}{tr(', hasta el {through}', { through: shortDate(through) })}{/if}{tr('. El balance no incluye la final de la Copa NBA. Lesiones y alineaciones: sin fuente conectada.')}</p>
 {:else}
-  <p>Todavía no hay resultados suficientes para comparar a estos equipos.</p>
+  <p>{tr('Todavía no hay resultados suficientes para comparar a estos equipos.')}</p>
 {/if}
 
 <style>

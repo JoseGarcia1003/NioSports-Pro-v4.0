@@ -1,5 +1,13 @@
 # Punto de control — leer antes de continuar
 
+## VIGENTE — Español e inglés en toda la página (24 de diciembre de 2026)
+
+- Toda la interfaz se ve en español o inglés. Se elige en Cuenta › Preferencias o con el botón ES/EN del menú, la portada y el acceso; sin elección se usa el idioma del navegador. Cómo escribir textos nuevos: `docs/I18N.md` (obligatorio en cada pantalla nueva; `tests/unit/i18n.test.js` falla si falta el inglés).
+- Las páginas públicas tienen dirección propia en inglés (`/en/…`, `PUBLIC_PATHS` en `src/lib/i18n/locale.js`), con `hreflang`, canónica y sitemap. Las pantallas de cuenta comparten dirección.
+- El registro sellado no cambia: se sigue escribiendo en español y se traduce solo al mostrarlo.
+- Sin traducir: explicaciones del analista IA (desactivado; su verificador solo entiende español) y nombre y descripción de la app instalada.
+- Pendiente del propietario: revisión de los textos legales en inglés por un profesional; son una traducción, no asesoría.
+
 ## VIGENTE — Claves reemplazadas y envío diario programado (23 de diciembre de 2026, hora de Guayaquil)
 
 - `INGEST_SECRET` y `BALLDONTLIE_API_KEY`, expuestas en capturas de noviembre, se reemplazaron el 23/12 y las anteriores ya no se usan. Sustituye los pendientes de «rotar claves» de las secciones siguientes y de otros documentos.
