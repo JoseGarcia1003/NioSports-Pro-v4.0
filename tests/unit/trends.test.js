@@ -106,7 +106,7 @@ describe('matchup and wording', () => {
   });
   it('writes a sentence with the figures', () => {
     const x = t.absences.find(a => a.player.id === 1).onMates.find(m => m.metric === 'points');
-    expect(trendText(x)).toMatch(/^Sin Star, Mate Jr\. sube de 1[56](,\d)? a 2[34](,\d)? puntos$/);
+    expect(trendText(x)).toMatch(/^Sin Star, Jo Mate Jr\. sube de 1[56](,\d)? a 2[34](,\d)? puntos$/);
     expect(shortName('Nenê')).toBe('Nenê');
   });
 });

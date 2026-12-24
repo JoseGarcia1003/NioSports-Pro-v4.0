@@ -24,7 +24,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); fetchMock.mockReset(); });
 
 it('without games still opens a matchup, with the sentence, the sample and the last game missed', async () => {
   const screen = render(NbaTrends);
-  await screen.findByText('Sin Wembanyama, Fox sube de 16,3 a 24,2 puntos');
+  await screen.findByText('Sin Wembanyama, De\'Aaron Fox sube de 16,3 a 24,2 puntos');
   expect(screen.getByText(/Wembanyama no jugó el último partido de SAS/)).toBeTruthy();
   expect(screen.getAllByText('16 partidos').length).toBeGreaterThan(0);
   expect(screen.getByText(/Dejamos fuera 5 partidos/)).toBeTruthy();
