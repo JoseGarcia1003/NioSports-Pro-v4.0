@@ -5,21 +5,20 @@
 //   2. Box scores: only when a server-capable provider exists (none today; see
 //      nba-boxscore-sync.js). Until then they arrive from the owner's scheduled
 //      script, and this step only reports how fresh the stored data is.
-//   3. Today's signal edition: built, sealed and anchored before tip-off.
+//   3. Final results with points per period (standings, team points, previews).
+//   4. Today's signal edition: built, sealed and anchored before tip-off.
 import { syncSchedule, recordRun } from './sync.js';
 import { syncNbaBoxScores } from './nba-boxscore-sync.js';
+import { syncNbaResults } from './nba-results.js';
 import { ensureEdition } from './signal-edition.js';
 import { anchorSeal, unanchored } from './seals.js';
 import { supabaseStore } from './odds-cache.js';
 import { dayFor } from './nba-props.js';
+import { withDeadline } from './deadline.js';
 import { SPORT_IDS, SPORTS_CONFIG } from '$lib/sports/config.js';
 import { freshness } from '$lib/sports/core/freshness.js';
 
-/** Resolves with `fallback` if the step is still running after `ms`. */
-export function withDeadline(promise, ms, fallback) {
-  let timer;
-  return Promise.race([promise, new Promise(resolve => { timer = setTimeout(() => resolve(fallback), ms); })]).finally(() => clearTimeout(timer));
-}
+export { withDeadline };
 
 async function anchorsStep(db, trigger) {
   const startedAt = new Date().toISOString();
@@ -31,16 +30,31 @@ async function anchorsStep(db, trigger) {
   return { pending: pending.length, stored };
 }
 
-async function boxScoreStatus(db) {
+const CACHE_KEEP_DAYS = 14;
+/** Drops cached day schedules nobody can request any more (they are re-fetchable copies). */
+export async function pruneSchedules(db, now = Date.now()) {
+  const before = new Date(now - CACHE_KEEP_DAYS * 86400e3).toISOString();
+  for (const prefix of ['nba:schedule:', 'sched:']) {
+    const { error } = await db.from('provider_cache').delete().like('key', `${prefix}%`).lt('updated_at', before);
+    if (error) return { status: 'failed' };
+  }
+  return { status: 'ok' };
+}
+
+async function boxScoreStatus(db, trigger) {
+  const startedAt = new Date().toISOString();
   const { data, error } = await db.from('nba_player_games').select('game_date').order('game_date', { ascending: false }).limit(1).maybeSingle();
   if (error) return { status: 'failed', error: 'database_read' };
   const through = data?.game_date ?? null;
   const fresh = freshness(SPORTS_CONFIG.nba.freshness.boxScores, through, dayFor(0));
+  // Leaves a trace: weeks without a delivery must show up as a problem, not as silence.
+  await recordRun(db, { sport: 'nba', kind: 'boxscores', provider: 'nba-stats-ingest', trigger, status: fresh.usable ? 'skipped' : 'failed', started_at: startedAt,
+    data_as_of: through, error_code: fresh.usable ? 'awaiting_push' : 'data_stale' });
   return { status: 'skipped', error: 'no_server_provider', through, fresh: fresh.usable };
 }
 
 /** @param {{ boxScoreProvider?: object|null }} options a server-capable box score provider, when one is contracted */
-export async function runDaily(db, env, { trigger = 'cron', boxScoreProvider = null, boxScoreBudgetMs = 25000, sync = syncNbaBoxScores, edition = ensureEdition } = {}) {
+export async function runDaily(db, env, { trigger = 'cron', boxScoreProvider = null, boxScoreBudgetMs = 25000, sync = syncNbaBoxScores, results = syncNbaResults, edition = ensureEdition } = {}) {
   const startedAt = Date.now();
   const store = supabaseStore(db);
   const utcDay = new Date().toISOString().slice(0, 10);
@@ -55,9 +69,12 @@ export async function runDaily(db, env, { trigger = 'cron', boxScoreProvider = n
   const boxScores = boxScoreProvider
     ? safe(sync(db, { today: dayFor(0), trigger, budgetMs: boxScoreBudgetMs, provider: boxScoreProvider }).then(r => (
       { status: r.status, rows: r.records_valid ?? 0, games: r.details?.gamesStored ?? 0, through: r.data_as_of ?? null, error: r.error_code ?? null })), boxScoreBudgetMs + 3000)
-    : safe(boxScoreStatus(db), 8000);
+    : safe(boxScoreStatus(db, trigger), 8000);
 
-  const steps = { schedules: await schedules, anchors: await anchors, boxScores: await boxScores };
+  const finals = safe(Promise.resolve().then(() => results(db, { today: dayFor(0), apiKey: env.BALLDONTLIE_API_KEY, trigger })), 22000);
+  const pruned = safe(Promise.resolve().then(() => pruneSchedules(db)), 5000);
+
+  const steps = { schedules: await schedules, anchors: await anchors, boxScores: await boxScores, results: await finals, cache: await pruned };
   // The edition needs the freshest box scores, so it runs after them, with what is left of ~50 s.
   const left = Math.max(4000, 50000 - (Date.now() - startedAt));
   steps.edition = await withDeadline(edition(db, env).then(e => ({ day: e.day, sealed: !!e.edition, created: e.created, entries: e.edition?.entries?.length ?? 0, reason: e.reason }))

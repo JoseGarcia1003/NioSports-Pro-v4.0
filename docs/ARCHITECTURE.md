@@ -62,6 +62,8 @@ Añadir un proveedor: escribir su adaptador en `providers/index.js`, listarlo en
 
 Migraciones versionadas en `supabase/migrations/` con el mismo número de versión que en el proyecto Supabase. Las de sellado, ingesta y límites tienen pruebas en PGlite (`tests/unit/*-database.test.js`).
 
+`nba_results` (24/12/2026): resultados finales con puntos por cuarto de balldontlie. Los escribe `nba-results.js` desde la tarea diaria y, como máximo cada 15 minutos, al abrir Partidos o Estadísticas. Alimenta clasificación, puntos de equipo y previas; las estadísticas de jugadores siguen viniendo de `nba_player_games`. Toda consulta que pueda superar 1.000 filas debe pasar por `paged.js`.
+
 ## 4. Modelo `nba-points@1.0.0`
 
 1. Media ponderada exponencial de los puntos recientes (vida media 8 partidos, ventana 40).

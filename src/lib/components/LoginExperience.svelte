@@ -57,7 +57,7 @@
   }
 </script>
 
-<svelte:head><title>{mode === 'register' ? 'Crea tu cuenta' : mode === 'forgot' ? 'Recupera tu acceso' : 'Bienvenido de nuevo'} · NioSports Pro</title><meta name="description" content="Accede a tu espacio de análisis deportivo, seguimiento y control de bankroll en NioSports Pro." /></svelte:head>
+<svelte:head><title>{mode === 'register' ? 'Crea tu cuenta' : mode === 'forgot' ? 'Recupera tu acceso' : 'Bienvenido de nuevo'} · NioSports Pro</title></svelte:head>
 <div class="access-page">
   <section class="access-story" aria-label="NioSports Pro">
     <div class="story-glow" aria-hidden="true"></div>

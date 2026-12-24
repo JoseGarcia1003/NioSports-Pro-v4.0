@@ -73,8 +73,11 @@ describe('teams and standings', () => {
 });
 
 describe('/api/nba/stats', () => {
-  const rpc = vi.fn(async name => ({ data: name === 'nba_player_season' ? [{ player_id: 1, player_name: 'X', team: 'MEM', gp: 1, pts: 30 }] : [game('MEM', 'HOU', 121, 110, '2026-10-30'), game('HOU', 'MEM', 110, 121, '2026-10-30', false)], error: null }));
-  beforeEach(() => { vi.clearAllMocks(); clearSeasonCache(); adminDatabase.mockReturnValue({ rpc }); requireIdentity.mockResolvedValue({ uid: 'u' }); });
+  let results = [];
+  // A query that is ordered and read by pages, as the real client requires.
+  const pages = answer => { const q = { select: () => q, eq: () => q, order: () => q, range: async (a, b) => (answer.error ? answer : { data: answer.data.slice(a, b + 1), error: null }) }; return q; };
+  const rpc = vi.fn(name => pages({ data: name === 'nba_player_season' ? [{ player_id: 1, player_name: 'X', team: 'MEM', gp: 1, pts: 30 }] : [game('MEM', 'HOU', 121, 110, '2026-10-30'), game('HOU', 'MEM', 110, 121, '2026-10-30', false)], error: null }));
+  beforeEach(() => { vi.clearAllMocks(); clearSeasonCache(); adminDatabase.mockReturnValue({ rpc, from: () => pages({ data: results, error: null }) }); results = []; requireIdentity.mockResolvedValue({ uid: 'u' }); });
   it('requires a session and only serves the current or previous season', async () => {
     requireIdentity.mockRejectedValueOnce(Object.assign(new Error('unauthorized'), { status: 401 }));
     await expect(GET({ url: new URL('http://x/api/nba/stats'), request: new Request('http://x') })).rejects.toThrow('unauthorized');
@@ -89,11 +92,26 @@ describe('/api/nba/stats', () => {
     expect(body.standings.W[0].team).toBe('MEM');
     expect(body.seasons).toEqual(allowedSeasons());
     await GET({ url: new URL('http://x/api/nba/stats'), request: new Request('http://x') });
-    expect(rpc).toHaveBeenCalledTimes(2); // second call served from cache
+    expect(rpc.mock.calls.filter(([name]) => name.startsWith('nba_'))).toHaveLength(2); // second call served from cache
   });
   it('reports unavailability instead of inventing numbers', async () => {
-    adminDatabase.mockReturnValue({ rpc: async () => ({ data: null, error: { message: 'x' } }) });
+    adminDatabase.mockReturnValue({ rpc: () => pages({ data: null, error: { message: 'x' } }), from: () => pages({ data: [], error: null }) });
     const res = await GET({ url: new URL('http://x/api/nba/stats'), request: new Request('http://x') });
     expect(res.status).toBe(503);
+  });
+  it('reads every row when a season is longer than one API answer (1,000 rows)', async () => {
+    const long = Array.from({ length: 2460 }, (_, i) => game(Object.keys(TEAMS)[i % 30], 'BOS', 100 + (i % 7), 99, `2026-10-${String(1 + (i % 28)).padStart(2, '0')}`));
+    adminDatabase.mockReturnValue({ rpc: name => pages({ data: name === 'nba_player_season' ? [] : long, error: null }), from: () => pages({ data: [], error: null }) });
+    const body = await (await GET({ url: new URL('http://x/api/nba/stats'), request: new Request('http://x') })).json();
+    expect(body.teams).toHaveLength(30);
+    expect(body.teams.reduce((s, t) => s + t.gp, 0)).toBe(2460);
+    expect(body.standings.E.length + body.standings.W.length).toBe(30);
+  });
+  it('builds the standings from final results when they are newer than the box scores, and says so', async () => {
+    results = [{ game_id: 9, season: '2026-27', game_date: '2026-11-20', home: 'BOS', visitor: 'MEM', home_pts: 120, visitor_pts: 100, home_periods: null, visitor_periods: null, overtime: false, counts: true }];
+    const body = await (await GET({ url: new URL('http://x/api/nba/stats'), request: new Request('http://x') })).json();
+    expect(body).toMatchObject({ through: '2026-10-30', standingsThrough: '2026-11-20', standingsSource: 'balldontlie' });
+    expect(body.standings.E[0]).toMatchObject({ team: 'BOS', w: 1, l: 0 });
+    expect(body.teams.map(t => t.team).sort()).toEqual(['HOU', 'MEM']);
   });
 });

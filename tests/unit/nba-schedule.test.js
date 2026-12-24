@@ -32,6 +32,15 @@ describe('shared NBA schedule cache', () => {
     await expect(nbaSchedule(null, '2026-11-12', 'k', { store: memory(), fetchImpl: down, now: T0 })).rejects.toThrow('schedule_unavailable');
     await expect(nbaSchedule(null, '2026-11-12', '', { store: memory(), now: T0 })).rejects.toThrow('schedule_unavailable');
   });
+  it('lets only one visitor refresh an expired copy; the rest get the previous one', async () => {
+    const store = memory(); const fetchImpl = vi.fn(ok([game(1)]));
+    await nbaSchedule(null, '2026-11-11', 'k', { store, fetchImpl, now: T0 });
+    let taken = false;
+    store.lock = async () => (taken ? false : (taken = true));
+    const answers = await Promise.all([1, 2, 3, 4].map(() => nbaSchedule(null, '2026-11-11', 'k', { store, fetchImpl, now: T0 + 11 * 60e3 })));
+    expect(answers.every(a => a.games.length === 1)).toBe(true);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
   it('rejects malformed provider data and arbitrary input instead of caching it', async () => {
     const store = memory();
     await expect(nbaSchedule(null, '2026-11-11', 'k', { store, fetchImpl: ok([{ id: 1 }]), now: T0 })).rejects.toThrow();

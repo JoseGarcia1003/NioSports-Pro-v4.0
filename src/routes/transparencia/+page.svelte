@@ -21,7 +21,7 @@
   const x = v => P + v * (W - 2 * P), y = v => W - P - v * (W - 2 * P);
 </script>
 
-<svelte:head><title>Transparencia · NioSports Pro</title><meta name="description" content="Rendimiento real y calibración de los pronósticos sellados de NioSports, con tamaños de muestra e intervalos de confianza." /></svelte:head>
+<svelte:head><title>Transparencia · NioSports Pro</title></svelte:head>
 
 <div class="page">
   <header class="head">

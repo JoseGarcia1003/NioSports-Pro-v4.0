@@ -79,6 +79,6 @@ export async function POST({ request }) {
   } catch (err) {
     if (isHttpError(err)) throw err;
     console.error('[Stripe Checkout] Error:', err);
-    return json({ error: err.message }, { status: 500 });
+    return json({ error: 'billing_error' }, { status: 502 });
   }
 }

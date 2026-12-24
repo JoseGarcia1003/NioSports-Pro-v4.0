@@ -1,11 +1,12 @@
 <script>
   import { onMount, tick } from 'svelte';
   import { STATS, toGame, hitRate, average, referenceLine, seasonGames, statValue, defenseFor, splitRate, sided, sortRows, teammateSplit, defenseForPosition } from '$lib/nba/props.js';
-  import { teamColor, teamStyle, playerKey } from '$lib/product/teams.js';
+  import { teamColor, teamStyle, playerKey, startLabel } from '$lib/product/teams.js';
   import { analyseProp } from '$lib/nba/analysis.js';
   import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
   import { page } from '$app/stores';
   import NbaTeamsBoard from './NbaTeamsBoard.svelte';
+  import StaleNotice from './StaleNotice.svelte';
 
   let state = 'loading';
   let payload = null;
@@ -30,6 +31,9 @@
   /** 'players' (Props jugadores) or 'teams' (Mercado de puntos): each has its own page. */
   export let mode = 'players';
   $: view = mode;
+  // The server says whether each data set is recent enough; unknown is not a warning.
+  $: statsStale = payload?.statsFresh === false && !!payload.statsThrough;
+  $: teamsStale = payload?.teamsFresh === false && !!payload.teamsThrough;
 
   async function load(nextDay = day) {
     day = nextDay;
@@ -134,7 +138,7 @@
     <div>
       <p class="eyebrow">NBA · {view === 'teams' ? 'Equipos y totales' : 'Props del día'}</p>
       <h1 id="props-title">{view === 'teams' ? 'Mercado de puntos' : 'Props de jugadores'}</h1>
-      <p class="lead">{view === 'teams' ? 'Cuántas veces cada equipo y cada partido superaron la línea.' : 'Cuántas veces cada jugador superó la línea en sus últimos partidos.'} Datos oficiales de box score{#if payload?.statsThrough}{' '}hasta el {shortDate(payload.statsThrough)}{/if}.</p>
+      <p class="lead">{view === 'teams' ? 'Cuántas veces cada equipo y cada partido superaron la línea.' : 'Cuántas veces cada jugador superó la línea en sus últimos partidos.'}{#if view === 'players'}{' '}Datos oficiales de box score{#if payload?.statsThrough}{' '}hasta el {shortDate(payload.statsThrough)}{/if}.{/if}</p>
     </div>
     <div class="days" role="group" aria-label="Día">
       <button type="button" class:on={day === 0} aria-pressed={day === 0} on:click={() => load(0)}>Hoy</button>
@@ -143,6 +147,11 @@
   </header>
 
 
+  {#if view === 'players' && statsStale}
+    <StaleNotice through={payload.statsThrough} detail="Los porcentajes describen esos partidos, no la forma actual, y algún jugador puede haber cambiado de equipo. No los uses para decidir hoy." />
+  {:else if view === 'teams' && teamsStale}
+    <StaleNotice through={payload.teamsThrough} what="Las cifras de equipos" detail="Los porcentajes describen esos partidos, no la forma actual." />
+  {/if}
 
   {#if view === 'players'}
   <p class="notice">
@@ -189,7 +198,7 @@
     <div class="games" role="group" aria-label="Partido">
       <button type="button" class:on={gameFilter === 'all'} on:click={() => (gameFilter = 'all')}>Todos · {payload.games.length}</button>
       {#each payload.games as g (g.id)}
-        <button type="button" class:on={gameFilter === String(g.id)} on:click={() => (gameFilter = String(g.id))}>{g.visitor} @ {g.home}<small>{timeFormat.format(new Date(g.datetime))}</small></button>
+        <button type="button" class:on={gameFilter === String(g.id)} on:click={() => (gameFilter = String(g.id))}>{g.visitor} @ {g.home}<small>{startLabel(g, timeFormat)}</small></button>
       {/each}
     </div>
   {/if}
@@ -199,7 +208,7 @@
   {:else if state === 'unavailable'}
     <div class="state"><p>No pudimos cargar las estadísticas ahora mismo. No mostramos cifras sin fuente.</p><button type="button" on:click={() => load()}>Reintentar</button></div>
   {:else if view === 'teams' && payload?.games?.length}
-    <NbaTeamsBoard games={payload.games} teams={payload.teams ?? null} {gameFilter} bind:side />
+    <NbaTeamsBoard games={payload.games} teams={payload.teams ?? null} through={payload.teamsThrough ?? null} source={payload.teamsSource ?? null} {gameFilter} bind:side />
   {:else if state === 'empty'}
     <p class="state">No hay partidos o jugadores con datos suficientes para este día.</p>
   {:else}
@@ -257,9 +266,9 @@
           <section class="reading" aria-labelledby="reading-title">
             <div class="reading-head">
               <h3 id="reading-title">Lectura de los datos</h3>
-              <span class={`verdict ${reading.reading}`}>{reading.reading === 'favorable' ? 'Favorable' : reading.reading === 'desfavorable' ? 'Desfavorable' : 'Mixta'}</span>
+              {#if statsStale}<span class="verdict mixta">Sin veredicto</span>{:else}<span class={`verdict ${reading.reading}`}>{reading.reading === 'favorable' ? 'Favorable' : reading.reading === 'desfavorable' ? 'Desfavorable' : 'Mixta'}</span>{/if}
             </div>
-            <p class="tally">{reading.favour} señal{reading.favour === 1 ? '' : 'es'} a favor · {reading.against} en contra · para «{side === 'over' ? 'más de' : 'menos de'} {fmt(detail.line)}»{#if !hist} · cargando historial…{/if}</p>
+            <p class="tally">{#if statsStale}Datos hasta el {shortDate(payload.statsThrough)}: demasiado antiguos para un veredicto sobre el partido de hoy. {/if}{reading.favour} señal{reading.favour === 1 ? '' : 'es'} a favor · {reading.against} en contra · para «{side === 'over' ? 'más de' : 'menos de'} {fmt(detail.line)}»{#if !hist} · cargando historial…{/if}</p>
             <ul>
               {#each reading.findings as f}
                 <li class:pro={f.weight > 0} class:con={f.weight < 0} class:caution={f.caution}>
@@ -335,7 +344,7 @@
   .mate select { min-height: var(--tap, 44px); padding: 0 12px; border-radius: 10px; border: 1px solid var(--nio-border); background: var(--nio-surface); color: var(--nio-ink); font: inherit; font-size: 14px; text-transform: none; letter-spacing: 0; font-weight: 500; }
   .splits.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .props { max-width: 1320px; margin: auto; padding: 8px 24px 100px; color: var(--nio-ink); font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
-  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
   .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--nio-muted); margin: 0 0 8px; }
   h1 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(34px, 4.2vw, 52px); line-height: .95; margin: 0 0 10px; }
   .lead { color: var(--nio-muted); max-width: 640px; margin: 0; line-height: 1.6; }
@@ -367,7 +376,7 @@
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
   .layout.with-detail { grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); }
   .table { border: 1px solid var(--nio-border); border-radius: 16px; background: var(--nio-surface); overflow: hidden; }
-  .tr { display: grid; grid-template-columns: minmax(200px, 2.2fr) 128px repeat(4, 64px) 64px minmax(120px, 1.2fr); align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--nio-border); }
+  .tr { display: grid; grid-template-columns: minmax(200px, 2.2fr) 176px repeat(4, 64px) 64px minmax(120px, 1.2fr); align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--nio-border); }
   .tr.th { border-top: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--nio-muted); font-weight: 600; background: var(--nio-raised); }
   .tr.active { background: var(--nio-selection); }
   .player-cell { min-width: 0; }

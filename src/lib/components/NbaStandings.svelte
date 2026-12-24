@@ -1,7 +1,8 @@
 <script>
   import { onMount } from 'svelte';
   import { nbaSeason, loadNbaSeason } from '$lib/stores/nba-season.js';
-  import { teamColor, teamStyle } from '$lib/product/teams.js';
+  import StaleNotice from './StaleNotice.svelte';
+  import { teamStyle } from '$lib/product/teams.js';
 
   // Conference standings computed from official box scores.
   let conf = 'both';
@@ -14,6 +15,8 @@
   const num = v => (v == null ? '—' : v.toLocaleString('es', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
   const signed = v => (v == null ? '—' : `${v > 0 ? '+' : ''}${num(v)}`);
   $: data = $nbaSeason.data;
+  $: through = data?.standingsThrough ?? data?.through ?? null;
+  $: stale = data?.standingsStale === true;
   $: groups = data ? [['E', 'Conferencia Este'], ['W', 'Conferencia Oeste']].filter(([c]) => conf === 'both' || conf === c) : [];
 </script>
 
@@ -22,7 +25,7 @@
     <div>
       <p class="eyebrow">NBA · Temporada {data?.season ?? '…'} · Fase regular</p>
       <h1 id="standings-title">Clasificación</h1>
-      <p class="lead">Balance de cada equipo por conferencia.{#if data?.through}{' '}Resultados oficiales hasta el {shortDate(data.through)}.{/if}</p>
+      <p class="lead">Balance de cada equipo por conferencia.{#if through}{' '}Resultados hasta el {shortDate(through)}{#if data.standingsSource}{' '}({data.standingsSource}){/if}.{/if}</p>
     </div>
     <div class="tools">
       <div class="segment" role="group" aria-label="Conferencia">
@@ -45,6 +48,7 @@
   {:else if $nbaSeason.state === 'unavailable'}
     <div class="state"><p>No pudimos cargar la clasificación. No mostramos datos sin fuente.</p><button type="button" on:click={() => loadNbaSeason(season)}>Reintentar</button></div>
   {:else}
+    {#if stale}<StaleNotice {through} what="Las posiciones" detail="Faltan los partidos jugados desde entonces." />{/if}
     <div class="grid" class:single={conf !== 'both'}>
       {#each groups as [c, title]}
         <section class="conf" aria-labelledby={`conf-${c}`}>

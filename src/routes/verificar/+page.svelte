@@ -46,7 +46,7 @@
   };
 </script>
 
-<svelte:head><title>Verificar pronósticos · NioSports Pro</title><meta name="description" content="Comprueba por ti mismo que los pronósticos de NioSports se registraron antes de cada partido y no se han modificado." /></svelte:head>
+<svelte:head><title>Verificar pronósticos · NioSports Pro</title></svelte:head>
 
 <div class="page">
   <header class="head">
@@ -146,6 +146,7 @@
   h2 { font-family: var(--font-display); text-transform: uppercase; font-size: 22px; margin: 0 0 10px; }
   .lead { color: var(--nio-muted); line-height: 1.6; max-width: 760px; margin: 0 0 24px; }
   .state, .muted { color: var(--nio-muted); }
+  .state { margin: 0 0 18px; }
   .summary { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--nio-gold-border); background: var(--nio-gold-soft); margin-bottom: 18px; color: var(--nio-hit); }
   .summary.bad { color: var(--nio-miss); border-color: var(--nio-miss); }
   .summary p { margin: 0; color: var(--nio-ink); font-size: 14px; }

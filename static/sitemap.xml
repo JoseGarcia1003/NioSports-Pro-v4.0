@@ -2,6 +2,11 @@
 <!-- Only pages visitors can open: the product requires a session. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://nio-sports-pro-v4-0.vercel.app/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://nio-sports-pro-v4-0.vercel.app/transparencia</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://nio-sports-pro-v4-0.vercel.app/verificar</loc><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://nio-sports-pro-v4-0.vercel.app/deportes</loc><changefreq>daily</changefreq><priority>0.6</priority></url>
+  <url><loc>https://nio-sports-pro-v4-0.vercel.app/deportes/futbol</loc><changefreq>daily</changefreq><priority>0.6</priority></url>
+  <url><loc>https://nio-sports-pro-v4-0.vercel.app/deportes/mlb</loc><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://nio-sports-pro-v4-0.vercel.app/legal/terms</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://nio-sports-pro-v4-0.vercel.app/legal/privacy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://nio-sports-pro-v4-0.vercel.app/legal/responsible-gambling</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>

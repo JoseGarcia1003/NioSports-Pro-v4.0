@@ -1,7 +1,8 @@
 import { calendarDays } from '$lib/tennis/domain.js';
 export function nbaCalendarUrl(now=Date.now(), dayIndex=0) {
- if (![0,1].includes(dayIndex)) throw new RangeError('El calendario admite hoy y mañana.');
- const day=calendarDays(now,'America/New_York')[dayIndex];
+ if (![-1,0,1].includes(dayIndex)) throw new RangeError('El calendario admite ayer, hoy y mañana.');
+ const days=calendarDays(now,'America/New_York');
+ const day=dayIndex===-1?new Date(Date.parse(`${days[0]}T12:00:00Z`)-86400000).toISOString().slice(0,10):days[dayIndex];
  return `/api/nba/schedule?day=${day}`;
 }
 export function nbaCalendarRows(response,body) {

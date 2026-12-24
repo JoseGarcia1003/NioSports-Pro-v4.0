@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { ArrowUpRight } from 'lucide-svelte';
-  import { nbaToday, loadNbaToday } from '$lib/stores/nba-today.js';
+  import { nbaToday, loadNbaToday, hasLiveGames, pollLive } from '$lib/stores/nba-today.js';
   import { gameStatus, totalLineFor, teamColor, teamStyle } from '$lib/product/teams.js';
 
   /** Link at the bottom of the board; visitors are sent to sign in instead of the app. */
@@ -11,7 +11,7 @@
   export let limit = null;
 
   // Today's real NBA slate with consensus total lines; never filled with samples.
-  onMount(() => { loadNbaToday(); });
+  onMount(() => { loadNbaToday(); return pollLive(() => hasLiveGames($nbaToday.games), () => loadNbaToday({ force: true, quiet: true })); });
   const timeFormat = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
   $: ({ state, games, fetchedAt, lines } = $nbaToday);
   $: busy = state === 'loading' || state === 'idle';
@@ -19,7 +19,7 @@
 
 <section class="board" aria-labelledby="board-title" aria-busy={busy}>
   <div class="board-head">
-    <div><p class="eyebrow"><span class="pulse" aria-hidden="true"></span>En directo del proveedor</p><h2 id="board-title">Hoy en la NBA</h2></div>
+    <div><p class="eyebrow">{#if hasLiveGames(games)}<span class="pulse" aria-hidden="true"></span>En juego · se actualiza cada minuto{:else}Calendario del proveedor{/if}</p><h2 id="board-title">Hoy en la NBA</h2></div>
     {#if state === 'ready'}<span class="count">{games.length} {games.length === 1 ? 'partido' : 'partidos'}</span>{/if}
   </div>
 

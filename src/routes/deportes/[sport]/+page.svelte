@@ -7,6 +7,7 @@
   // Football and MLB: real schedule only when a provider delivered it; otherwise
   // the page explains which feed is pending. No sample matches are shown.
   const NAMES = { football: 'Fútbol', mlb: 'Béisbol (MLB)' };
+  const IN_TEXT = { football: 'fútbol', mlb: 'béisbol (MLB)' };
   let status = null, schedule = null;
   const time = new Intl.DateTimeFormat('es', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
   const STATUS = { scheduled: 'Programado', live: 'En juego', final: 'Final', postponed: 'Aplazado', cancelled: 'Cancelado', unknown: '—' };
@@ -29,7 +30,7 @@
       {/each}
     </ul>
   {:else}
-    <p class="lead">Todavía no mostramos partidos de {NAMES[data.sport].toLowerCase()}: {schedule?.reason === 'not_synced' ? 'ninguna fuente ha entregado el calendario de hoy' : 'no hay partidos registrados para hoy'}. No publicamos partidos, cuotas ni estadísticas de ejemplo.</p>
+    <p class="lead">Todavía no mostramos partidos de {IN_TEXT[data.sport]}: {schedule?.reason === 'not_synced' ? 'ninguna fuente ha entregado el calendario de hoy' : 'no hay partidos registrados para hoy'}. No publicamos partidos, cuotas ni estadísticas de ejemplo.</p>
   {/if}
   {#if status}
     <section class="feeds" aria-labelledby="feeds-title">
@@ -52,6 +53,7 @@
   .events small { grid-column: 2; color: var(--nio-muted); }
   .when { color: var(--nio-muted); font-size: 13px; } .teams { font-weight: 700; } .teams i { color: var(--nio-muted); font-style: normal; }
   em { font-style: normal; color: var(--nio-muted); font-size: 12px; }
+  .feeds { margin-top: 28px; }
   .feeds ul { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; font-size: 14px; }
   .feeds li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--nio-border); padding: 6px 0; }
   a:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 3px; }

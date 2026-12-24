@@ -8,7 +8,7 @@
   $: sports = data.sports;
 </script>
 
-<svelte:head><title>Deportes · NioSports Pro</title><meta name="description" content="Fútbol, NBA, tenis y MLB en NioSports Pro, con el estado real de cada fuente de datos." /></svelte:head>
+<svelte:head><title>Deportes · NioSports Pro</title></svelte:head>
 
 <div class="page">
   <header>
@@ -47,6 +47,7 @@
   li { display: flex; justify-content: space-between; gap: 8px; }
   em { font-style: normal; color: var(--nio-muted); font-size: 12px; }
   em[data-state='live'] { color: var(--nio-hit); }
+  em[data-state='stale'] { color: var(--nio-miss); }
   a { display: inline-flex; gap: 6px; align-items: center; color: var(--nio-accent); font-weight: 700; text-decoration: none; font-size: 14px; }
   a:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 3px; }
   @media (max-width: 560px) { .page { padding: 24px 16px 100px; } }
