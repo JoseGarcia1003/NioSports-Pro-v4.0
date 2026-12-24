@@ -1,0 +1,288 @@
+{
+ "model": "football-goals@1.0.0",
+ "settingsFrom": "2021–2023",
+ "tests": [
+  {
+   "season": 2024,
+   "matches": 3296,
+   "result": {
+    "logLoss": 0.991,
+    "brier": 0.5916,
+    "referenceLogLoss": 1.0737,
+    "referenceBrier": 0.6496,
+    "favouriteWon": 0.5164
+   },
+   "over25": {
+    "brier": 0.2436,
+    "referenceBrier": 0.2487
+   },
+   "bothScore": {
+    "brier": 0.2487,
+    "referenceBrier": 0.2491
+   }
+  },
+  {
+   "season": 2025,
+   "matches": 3295,
+   "result": {
+    "logLoss": 0.9968,
+    "brier": 0.5952,
+    "referenceLogLoss": 1.0713,
+    "referenceBrier": 0.6477,
+    "favouriteWon": 0.5117
+   },
+   "over25": {
+    "brier": 0.2462,
+    "referenceBrier": 0.2478
+   },
+   "bothScore": {
+    "brier": 0.2466,
+    "referenceBrier": 0.2482
+   }
+  },
+  {
+   "season": 2026,
+   "matches": 757,
+   "result": {
+    "logLoss": 1.0116,
+    "brier": 0.6065,
+    "referenceLogLoss": 1.0772,
+    "referenceBrier": 0.6519,
+    "favouriteWon": 0.4861
+   },
+   "over25": {
+    "brier": 0.242,
+    "referenceBrier": 0.2487
+   },
+   "bothScore": {
+    "brier": 0.243,
+    "referenceBrier": 0.2493
+   }
+  }
+ ],
+ "byLeague": [
+  {
+   "league": "eng1",
+   "matches": 760,
+   "result": {
+    "logLoss": 1.0066,
+    "brier": 0.6034,
+    "referenceLogLoss": 1.0837,
+    "referenceBrier": 0.6565,
+    "favouriteWon": 0.4974
+   },
+   "over25": {
+    "brier": 0.2482,
+    "referenceBrier": 0.247
+   },
+   "bothScore": {
+    "brier": 0.2459,
+    "referenceBrier": 0.2479
+   }
+  },
+  {
+   "league": "esp1",
+   "matches": 760,
+   "result": {
+    "logLoss": 0.9744,
+    "brier": 0.5778,
+    "referenceLogLoss": 1.06,
+    "referenceBrier": 0.6397,
+    "favouriteWon": 0.5329
+   },
+   "over25": {
+    "brier": 0.242,
+    "referenceBrier": 0.2502
+   },
+   "bothScore": {
+    "brier": 0.2468,
+    "referenceBrier": 0.2494
+   }
+  },
+  {
+   "league": "ita1",
+   "matches": 760,
+   "result": {
+    "logLoss": 0.9842,
+    "brier": 0.5876,
+    "referenceLogLoss": 1.09,
+    "referenceBrier": 0.661,
+    "favouriteWon": 0.5197
+   },
+   "over25": {
+    "brier": 0.2514,
+    "referenceBrier": 0.2541
+   },
+   "bothScore": {
+    "brier": 0.2514,
+    "referenceBrier": 0.2544
+   }
+  },
+  {
+   "league": "ger1",
+   "matches": 612,
+   "result": {
+    "logLoss": 0.9916,
+    "brier": 0.5896,
+    "referenceLogLoss": 1.082,
+    "referenceBrier": 0.6561,
+    "favouriteWon": 0.5327
+   },
+   "over25": {
+    "brier": 0.2318,
+    "referenceBrier": 0.2368
+   },
+   "bothScore": {
+    "brier": 0.2418,
+    "referenceBrier": 0.2414
+   }
+  },
+  {
+   "league": "fra1",
+   "matches": 612,
+   "result": {
+    "logLoss": 0.9812,
+    "brier": 0.5842,
+    "referenceLogLoss": 1.0582,
+    "referenceBrier": 0.6393,
+    "favouriteWon": 0.5458
+   },
+   "over25": {
+    "brier": 0.2431,
+    "referenceBrier": 0.2491
+   },
+   "bothScore": {
+    "brier": 0.2499,
+    "referenceBrier": 0.2488
+   }
+  },
+  {
+   "league": "ned1",
+   "matches": 611,
+   "result": {
+    "logLoss": 0.971,
+    "brier": 0.5772,
+    "referenceLogLoss": 1.0717,
+    "referenceBrier": 0.6476,
+    "favouriteWon": 0.527
+   },
+   "over25": {
+    "brier": 0.2392,
+    "referenceBrier": 0.2429
+   },
+   "bothScore": {
+    "brier": 0.241,
+    "referenceBrier": 0.2431
+   }
+  },
+  {
+   "league": "por1",
+   "matches": 612,
+   "result": {
+    "logLoss": 0.9315,
+    "brier": 0.5508,
+    "referenceLogLoss": 1.0817,
+    "referenceBrier": 0.6549,
+    "favouriteWon": 0.5474
+   },
+   "over25": {
+    "brier": 0.2392,
+    "referenceBrier": 0.2509
+   },
+   "bothScore": {
+    "brier": 0.2489,
+    "referenceBrier": 0.2497
+   }
+  },
+  {
+   "league": "bra1",
+   "matches": 760,
+   "result": {
+    "logLoss": 1.0111,
+    "brier": 0.6056,
+    "referenceLogLoss": 1.0481,
+    "referenceBrier": 0.6311,
+    "favouriteWon": 0.4987
+   },
+   "over25": {
+    "brier": 0.2519,
+    "referenceBrier": 0.2511
+   },
+   "bothScore": {
+    "brier": 0.2513,
+    "referenceBrier": 0.2508
+   }
+  },
+  {
+   "league": "eng2",
+   "matches": 1104,
+   "result": {
+    "logLoss": 1.049,
+    "brier": 0.6324,
+    "referenceLogLoss": 1.0762,
+    "referenceBrier": 0.651,
+    "favouriteWon": 0.4656
+   },
+   "over25": {
+    "brier": 0.2498,
+    "referenceBrier": 0.2494
+   },
+   "bothScore": {
+    "brier": 0.2493,
+    "referenceBrier": 0.2498
+   }
+  }
+ ],
+ "homeReliability": [
+  {
+   "meanP": 0.0813,
+   "observed": 0.0588,
+   "n": 68
+  },
+  {
+   "meanP": 0.1606,
+   "observed": 0.1471,
+   "n": 401
+  },
+  {
+   "meanP": 0.2536,
+   "observed": 0.2475,
+   "n": 812
+  },
+  {
+   "meanP": 0.3556,
+   "observed": 0.3488,
+   "n": 1508
+  },
+  {
+   "meanP": 0.4476,
+   "observed": 0.4514,
+   "n": 1768
+  },
+  {
+   "meanP": 0.5465,
+   "observed": 0.5597,
+   "n": 1022
+  },
+  {
+   "meanP": 0.6437,
+   "observed": 0.6656,
+   "n": 598
+  },
+  {
+   "meanP": 0.7455,
+   "observed": 0.7944,
+   "n": 287
+  },
+  {
+   "meanP": 0.845,
+   "observed": 0.8525,
+   "n": 122
+  },
+  {
+   "meanP": 0.9191,
+   "observed": 0.6,
+   "n": 5
+  }
+ ]
+}

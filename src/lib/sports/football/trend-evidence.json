@@ -1,0 +1,63 @@
+{
+ "measuredAt": "2026-12-24",
+ "from": "2016-08-12",
+ "to": "2026-10-12",
+ "matches": 30970,
+ "kinds": {
+  "venue": {
+   "pairs": 1223,
+   "subjects": 245,
+   "share": -0.01714,
+   "interval": [
+    -0.06626,
+    0.03253
+   ],
+   "repeats": false,
+   "k": null
+  },
+  "h2h": {
+   "pairs": 4476,
+   "subjects": 4476,
+   "share": 0.0391,
+   "interval": [
+    0.00879,
+    0.06565
+   ],
+   "repeats": false,
+   "k": 160.5
+  },
+  "form": {
+   "pairs": 6300,
+   "subjects": 293,
+   "share": 0.06429,
+   "interval": [
+    0.03858,
+    0.09119
+   ],
+   "repeats": false,
+   "k": 72.78
+  },
+  "goals": {
+   "pairs": 1576,
+   "subjects": 292,
+   "share": -0.07474,
+   "interval": [
+    -0.1237,
+    -0.02513
+   ],
+   "repeats": false,
+   "k": null
+  },
+  "absence_team": {
+   "pairs": 829,
+   "subjects": 96,
+   "share": 0.05563,
+   "interval": [
+    -0.01248,
+    0.1172
+   ],
+   "repeats": false,
+   "k": null
+  }
+ }
+}
