@@ -1,5 +1,6 @@
 <script>
   import { tr, appPath } from '$lib/i18n';
+  import { PUBLIC_PATHS } from '$lib/i18n/locale.js';
   import '$lib/styles/premium.css';
   import '$lib/styles/product.css';
   import { onMount } from 'svelte';
@@ -26,7 +27,7 @@
 
   const PUBLIC_ROUTES = ['/login', '/register', '/forgot-password'];
   // Open to visitors (with navigation): anyone must be able to audit the record.
-  const OPEN_ROUTES = ['/verificar', '/transparencia', '/deportes', '/deportes/futbol', '/deportes/mlb'];
+  const OPEN_ROUTES = Object.keys(PUBLIC_PATHS);
   let subscriptionUser = null;
 
   onMount(async () => {

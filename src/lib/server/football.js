@@ -7,6 +7,7 @@ import { footballMatchup, goalProfile, squadLines } from '$lib/sports/football/b
 import { leaguePages } from '$lib/sports/football/wikipedia.js';
 import { pageUrl } from '$lib/sports/core/wikipedia-api.js';
 import { zonedInstant } from '$lib/sports/core/zoned.js';
+import { brief } from '$lib/sports/trend-record.js';
 import { provenance } from '$lib/sports/core/contracts.js';
 import evidence from '$lib/sports/football/trend-evidence.json';
 import evaluation from '$lib/models/evaluations/football-goals-1.0.0.json';
@@ -53,11 +54,11 @@ export async function footballTrends(id, homeId, awayId, now = Date.now()) {
   const valid = l.clubs.includes(homeId) && l.clubs.includes(awayId) && homeId !== awayId;
   const top = table(l.matches, l.data.season, l.clubs), chosen = valid ? [homeId, awayId] : next[0] ? [next[0].h, next[0].a] : [top[0].id, top[1].id];
   const own = await squads(meta.id);
-  const view = footballMatchup({ league: l.data, state: l.state, matches: l.matches, home: chosen[0], away: chosen[1], squads: own, evidence, names: l.data.names, meta: { asOf: l.data.asOf, provenance: provenance('openfootball + Wikipedia', now) } });
+  const view = brief(footballMatchup({ league: l.data, state: l.state, matches: l.matches, home: chosen[0], away: chosen[1], squads: own, evidence, names: l.data.names, meta: { asOf: l.data.asOf, provenance: provenance('openfootball + Wikipedia', now) } }));
   const people = new Set(view.meetings.flatMap(m => [m.home, m.away]).concat(Object.values(view.recent).flat().map(g => g.opponent)).filter(k => !page.clubs[k]));
   for (const k of people) page.clubs[k] = club(k);
   const row = k => top.find(t => t.id === k);
-  return { ...page, next, ...view, rows: { home: row(chosen[0]), away: row(chosen[1]) }, squadSeason: own?.season ?? null, evidence };
+  return { ...page, current: l.clubs, next, ...view, rows: { home: row(chosen[0]), away: row(chosen[1]) }, squadSeason: own?.season ?? null, evidence };
 }
 
 export async function footballTable(id, season) {

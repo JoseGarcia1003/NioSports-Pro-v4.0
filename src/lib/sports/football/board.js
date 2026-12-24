@@ -30,7 +30,7 @@ function absences(squads, club, own, name, kinds, meta) {
     const team = buildTrend({ sport: 'football', kind: 'absence_team', subject: { type: 'team', id: club, name: club }, metric: 'points_per_match', condition: { absent: star }, inside: games(without), outside: games(withHim), value: g => g.points, evidence: kinds.absence_team,
       baselineKey: 'same_team_with_player', textKey: 'football.absence_team', params: { absent: star, record: tally(games(without)).join('-'), recordWith: tally(games(withHim)).join('-') } });
     const mates = name.filter(n => n !== star).map(mate => {
-      const goals = new Map(players[mate].filter(g => g[1] === 0).map(g => [g[0], g[3]])), list = ids => ids.filter(i => goals.has(i)).map(i => ({ ...game(i), goals: goals.get(i) })).filter(g => g.date);
+      const goals = new Map(players[mate].filter(g => g[1] === 0).map(g => [g[0], g[3]])), list = ids => ids.filter(i => goals.has(i)).map(i => ({ ...game(i), goals: goals.get(i), score: null })).filter(g => g.date);
       return buildTrend({ sport: 'football', kind: 'absence_player', subject: { type: 'player', id: mate, name: mate, team: club }, metric: 'goals', condition: { absent: star }, inside: list(without), outside: list(withHim), value: g => g.goals, evidence: kinds.absence_player, baselineKey: 'same_player_with_teammate', textKey: 'football.absence_player', params: { absent: star } });
     });
     return { name: star, starts: starts.size, missed: without.length, goals: l.reduce((s, g) => s + g[3], 0), team: gradeAll([team], kinds.absence_team, meta)[0] ?? null, mates: gradeAll(mates, kinds.absence_player, meta) };

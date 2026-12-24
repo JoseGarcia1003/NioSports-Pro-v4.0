@@ -2,11 +2,11 @@
 // domain) and football-data.org (current season, needs a free key).
 const L = (id, slug, name, country, code, zone) => ({ id, slug, name, country, code, zone });
 export const LEAGUES = Object.freeze([
-  L('eng1', 'premier-league', 'Premier League', 'England', 'PL', 'Europe/London'), L('esp1', 'laliga', 'LaLiga', 'Spain', 'PD', 'Europe/Madrid'),
-  L('ita1', 'serie-a', 'Serie A', 'Italy', 'SA', 'Europe/Rome'), L('ger1', 'bundesliga', 'Bundesliga', 'Germany', 'BL1', 'Europe/Berlin'),
-  L('fra1', 'ligue-1', 'Ligue 1', 'France', 'FL1', 'Europe/Paris'), L('ned1', 'eredivisie', 'Eredivisie', 'Netherlands', 'DED', 'Europe/Amsterdam'),
-  L('por1', 'primeira-liga', 'Primeira Liga', 'Portugal', 'PPL', 'Europe/Lisbon'), L('bra1', 'brasileirao', 'Brasileirão', 'Brazil', 'BSA', 'America/Sao_Paulo'),
-  L('eng2', 'championship', 'Championship', 'England', 'ELC', 'Europe/London')
+  L('eng1', 'premier-league', 'Premier League', 'Inglaterra', 'PL', 'Europe/London'), L('esp1', 'laliga', 'LaLiga', 'España', 'PD', 'Europe/Madrid'),
+  L('ita1', 'serie-a', 'Serie A', 'Italia', 'SA', 'Europe/Rome'), L('ger1', 'bundesliga', 'Bundesliga', 'Alemania', 'BL1', 'Europe/Berlin'),
+  L('fra1', 'ligue-1', 'Ligue 1', 'Francia', 'FL1', 'Europe/Paris'), L('ned1', 'eredivisie', 'Eredivisie', 'Países Bajos', 'DED', 'Europe/Amsterdam'),
+  L('por1', 'primeira-liga', 'Primeira Liga', 'Portugal', 'PPL', 'Europe/Lisbon'), L('bra1', 'brasileirao', 'Brasileirão', 'Brasil', 'BSA', 'America/Sao_Paulo'),
+  L('eng2', 'championship', 'Championship', 'Inglaterra', 'ELC', 'Europe/London')
 ]);
 export const leagueById = id => LEAGUES.find(l => l.id === id) ?? null;
 

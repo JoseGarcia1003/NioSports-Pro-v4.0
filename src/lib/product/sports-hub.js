@@ -4,5 +4,4 @@ export const STATE_LABEL = {
   complete: msg('Completo'), partial: msg('Parcial'), not_connected: msg('Sin datos todavía')
 };
 export const KIND_LABEL = { schedule: msg('Calendario'), results: msg('Resultados'), boxscores: msg('Estadísticas'), odds: msg('Líneas de mercado'), injuries: msg('Lesiones'), lineups: msg('Alineaciones') };
-export const SPORT_HREF = { nba: '/sports/nba', tennis: '/tennis', football: '/deportes/futbol', mlb: '/deportes/mlb' };
-export const SLUG = { futbol: 'football', mlb: 'mlb' };
+export const SPORT_HREF = { nba: '/sports/nba', tennis: '/deportes/tenis', football: '/deportes/futbol', mlb: '/deportes/mlb' };

@@ -74,3 +74,6 @@ export function predictMlb(state, game, coefficients, spec = MLB_SPEC) {
 }
 
 export const overProbability = (total, line) => total.reduce((s, p, k) => s + (k > line ? p : 0), 0);
+
+/** Logarithm of what each input adds to one side's runs: [batting, rival starter, rival bullpen, park]. */
+export const mlbWeights = (state, game, side, coefficients, spec = MLB_SPEC) => { const x = mlbInputs(state, game, side, spec); return [2, 3, 4, 5].map(i => coefficients.runs[i] * x[i]); };

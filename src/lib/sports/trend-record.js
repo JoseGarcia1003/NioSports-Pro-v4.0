@@ -19,9 +19,12 @@ export function buildTrend({ sport, kind, subject, opponent = null, metric, cond
     sample: { n: r.n, hits: r.used.filter(g => value(g) > r.reference).length, from: dates[0], to: dates.at(-1) },
     value: r.value, baseline: { value: r.reference, n: r.m, key: baselineKey },
     adjusted: r.reference + group + shrink(r.gap - group, r.n, evidence.repeats ? evidence.k : null), interval: r.interval, p: r.p,
-    evidence: r.used.map(g => ({ eventId: String(g.i), date: g.date, opponent: g.opponentName ?? g.opponent, home: g.home, value: shown(g) })), textKey, params
+    evidence: latest(r.used, r.n).map(g => ({ eventId: String(g.i), date: g.date, opponent: g.opponentName ?? g.opponent, home: g.home, value: shown(g), ...(g.score && { score: g.score }) })), textKey, params
   };
 }
 /** One search: every comparison made goes in, so the correction counts them all. */
 export const gradeAll = (trends, evidence, meta) => { const list = trends.filter(Boolean); return list.length ? grade(list, evidence.repeats, meta) : []; };
+const LISTED = 20;
+/** What travels to the page: the latest games of each trend; the counts keep the whole sample. */
+export const brief = value => (Array.isArray(value) ? value.map(brief) : value && typeof value === 'object' ? (Array.isArray(value.evidence) && value.sample ? { ...value, evidence: value.evidence.slice(0, LISTED) } : Object.fromEntries(Object.entries(value).map(([k, v]) => [k, brief(v)]))) : value);
 export const latest = (list, n) => [...list].sort((a, b) => b.date.localeCompare(a.date) || b.i - a.i).slice(0, n);

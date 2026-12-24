@@ -11,4 +11,7 @@ export const MLB_TEAMS = Object.freeze({
 });
 // The Athletics played as OAK until 2024: same club, one code.
 export const clubCode = code => (code === 'OAK' ? 'ATH' : code);
-export const clubByAbbr = abbr => Object.keys(MLB_TEAMS).find(k => MLB_TEAMS[k].abbr === abbr) ?? null;
+/** Club by abbreviation or by full name, as each provider writes them. */
+export const clubByAbbr = (abbr, name = null) => Object.keys(MLB_TEAMS).find(k => MLB_TEAMS[k].abbr === abbr || MLB_TEAMS[k].name === name) ?? null;
+// Retrosheet keeps the first name of each park; these are the names in use.
+export const PARK_NAMES = { HOU03: 'Daikin Park', MIL06: 'American Family Field', SEA03: 'T-Mobile Park', MIA02: 'loanDepot park', CHI12: 'Rate Field', STL10: 'Busch Stadium', ARL03: 'Globe Life Field', NYC21: 'Yankee Stadium', ANA01: 'Angel Stadium', BAL12: 'Camden Yards' };

@@ -62,7 +62,7 @@ export function table(matches, season, clubs = null) {
 export function clubMatches(matches, id) {
   return matches.filter(m => m.h === id || m.a === id).map(m => {
     const home = m.h === id, gf = home ? m.hg : m.ag, ga = home ? m.ag : m.hg;
-    return { i: m.i, date: m.date, season: m.season, home, opponent: home ? m.a : m.h, gf, ga, margin: gf - ga, fair: gf - ga - (home ? m.eh - m.ea : m.ea - m.eh), won: gf > ga ? 1 : 0, points: gf > ga ? 3 : gf === ga ? 1 : 0, total: gf + ga, both: gf && ga ? 1 : 0 };
+    return { i: m.i, date: m.date, season: m.season, home, opponent: home ? m.a : m.h, gf, ga, margin: gf - ga, fair: gf - ga - (home ? m.eh - m.ea : m.ea - m.eh), won: gf > ga ? 1 : 0, points: gf > ga ? 3 : gf === ga ? 1 : 0, total: gf + ga, score: `${gf}-${ga}`, both: gf && ga ? 1 : 0 };
   }).reverse();
 }
 export { predictFootball };

@@ -1,18 +1,18 @@
 // MLB pages computed from the stored games: standings, meetings, splits and
 // player lines against a rival, a starter or a pitching hand. Pure functions.
-import { MLB_TEAMS } from './teams.js';
+import { MLB_TEAMS, PARK_NAMES } from './teams.js';
 import { buildTrend, gradeAll, latest } from '../trend-record.js';
 
 const iso = n => { const s = String(n); return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}`; };
 export function unpackMlb(file) {
   const games = file.games.map(([d, v, h, rv, rh, sv, sh, park, innings], i) => ({ i, date: iso(d), season: Math.floor(d / 10000), v: file.teams[v], h: file.teams[h], rv, rh, sv, sh, park: file.parks[park][0], innings }));
-  return { asOf: file.asOf, source: file.source, games, starters: file.starters.map(([id, name, throws]) => ({ id, name, throws })), parks: Object.fromEntries(file.parks) };
+  return { asOf: file.asOf, source: file.source, games, starters: file.starters.map(([id, name, throws]) => ({ id, name, throws })), parks: { ...Object.fromEntries(file.parks), ...PARK_NAMES } };
 }
 /** Games of one club, oldest first, from its side. */
 export function clubGames(data, id) {
   return data.games.filter(g => g.v === id || g.h === id).map(g => {
     const home = g.h === id, own = home ? g.rh : g.rv, other = home ? g.rv : g.rh, opponent = home ? g.v : g.h, rival = data.starters[home ? g.sv : g.sh];
-    return { i: g.i, date: g.date, season: g.season, home, opponent, opponentName: MLB_TEAMS[opponent].abbr, runs: own, against: other, margin: own - other, won: own > other ? 1 : 0, total: own + other, hand: rival?.throws, park: g.park, innings: g.innings };
+    return { i: g.i, date: g.date, season: g.season, home, opponent, opponentName: MLB_TEAMS[opponent].abbr, runs: own, against: other, margin: own - other, won: own > other ? 1 : 0, total: own + other, score: `${own}-${other}`, hand: rival?.throws, park: g.park, innings: g.innings };
   });
 }
 const tally = l => [l.filter(g => g.won).length, l.filter(g => !g.won).length];
@@ -31,19 +31,6 @@ export function divisions(rows) {
     const list = rows.filter(r => r.league === league && r.division === division), top = list[0];
     return { league, division, teams: list.map((r, i) => ({ ...r, rank: i + 1, gb: ((top.w - r.w) + (r.l - top.l)) / 2 })) };
   }));
-}
-
-const BAT = ['i', 'pa', 'ab', 'h', 'hr', 'tb', 'bb', 'k', 'started'], ARM = ['i', 'bf', 'outs', 'h', 'hr', 'bb', 'k', 'er'];
-/** Joins a player's stored lines with the game each one belongs to. */
-export function playerGames(data, rows, team, kind) {
-  const keys = kind === 'bat' ? BAT : ARM;
-  return rows.map(r => {
-    const line = Object.fromEntries(keys.map((k, j) => [k, r[j]])), g = data.games[line.i];
-    // A player keeps his history after a trade: his side is the one that is not
-    // known from the club, so it is read from the club list of that game.
-    const home = g.h === team ? true : g.v === team ? false : null;
-    return { ...line, date: g.date, season: g.season, game: g, home };
-  });
 }
 
 export const BAT_METRICS = { hits: 'h', bases: 'tb', strikeouts: 'k' };
@@ -90,7 +77,18 @@ export function mlbMatchup({ data, visitor, home, rosters, starters = [null, nul
     return { id: p.id, name: p.name, throws: p.throws, starts: now.length, era: sum('outs') ? (27 * sum('er')) / sum('outs') : null, whip: sum('outs') ? (3 * (sum('h') + sum('bb'))) / sum('outs') : null, k9: sum('outs') ? (27 * sum('k')) / sum('outs') : null, strikeouts: now.length ? sum('k') / now.length : null,
       last: lines.slice(-5).reverse(), vsRival: lines.filter(l => l.rival === other(id)).reverse().slice(0, 5) };
   });
-  return { visitor, home, season, meetings: meetings.map(g => ({ date: g.date, home, visitor, homeRuns: g.runs, visitorRuns: g.against, innings: g.innings })), allMeetings: latest(team[home].filter(g => g.opponent === visitor), 200).length, h2h, venue, form, batters, arms };
+  // Regulars with most bases per game: what the team and the others did without each one.
+  const absent = sides.flatMap(id => {
+    const stars = rosters[id].batters.map(b => ({ ...b, lines: sideOf(b.g.map(r => ({ i: r[0], tb: r[5], hr: r[4], started: r[8], ...data.games[r[0]], i: r[0] }))).filter(g => g.club === id && g.season === season && g.started) }))
+      .filter(b => b.lines.length >= 70).map(b => ({ ...b, perGame: b.lines.reduce((t, g) => t + g.tb, 0) / b.lines.length })).sort((a, b) => b.perGame - a.perGame).slice(0, 3);
+    return stars.map(star => {
+      const on = new Set(star.lines.map(g => g.i)), first = star.lines[0].i, own = team[id].filter(g => g.season === season && g.i >= first), without = own.filter(g => !on.has(g.i)), withHim = own.filter(g => on.has(g.i));
+      const onTeam = gradeAll([buildTrend({ sport: 'mlb', kind: 'absence_team', subject: subject(id), metric: 'win', condition: { absent: star.id }, inside: without, outside: withHim, value: g => g.won, evidence: kinds.absence_team, baselineKey: 'same_team_with_player', textKey: 'mlb.absence_team', params: { absent: star.name, record: tally(without).join('-'), recordWith: tally(withHim).join('-') } })], kinds.absence_team, meta)[0] ?? null;
+      const mates = gradeAll(stars.filter(m => m !== star).map(m => { const l = m.lines.filter(g => g.i >= first).map(g => ({ ...g, opponent: g.home ? g.v : g.h, opponentName: MLB_TEAMS[g.home ? g.v : g.h].abbr })); return buildTrend({ sport: 'mlb', kind: 'absence_player', subject: { type: 'player', id: m.id, name: m.name, team: id }, metric: 'bases', condition: { absent: star.id }, inside: l.filter(g => !on.has(g.i)), outside: l.filter(g => on.has(g.i)), value: g => g.tb, evidence: kinds.absence_player, baselineKey: 'same_player_with_teammate', textKey: 'mlb.absence_player', params: { absent: star.name } }); }), kinds.absence_player, meta);
+      return { id: star.id, name: star.name, club: id, missed: without.length, homers: star.lines.reduce((t, g) => t + g.hr, 0), team: onTeam, mates };
+    });
+  });
+  return { visitor, home, season, absences: absent, meetings: meetings.map(g => ({ date: g.date, home, visitor, homeRuns: g.runs, visitorRuns: g.against, innings: g.innings })), allMeetings: latest(team[home].filter(g => g.opponent === visitor), 200).length, h2h, venue, form, batters, arms };
 }
 
 /** Marks each game of a player as home or away: the club shared by his run of games. */
