@@ -43,8 +43,13 @@ export function healthChecks(d, now = Date.now()) {
 
   const runs = Array.isArray(d?.runs) ? d.runs : [];
   const box = runs.find(r => r.sport === 'nba' && r.kind === 'boxscores');
-  if (box) add(box.status === 'ok' ? 'ok' : box.status === 'partial' ? 'warn' : 'bad', 'Sincronización de box scores',
+  if (box?.provider === 'nba-stats-ingest') add(box.status === 'skipped' ? 'ok' : 'bad', 'Entrega de box scores',
+    `Revisado ${ago(hours(box.finished_at, now))}: ${box.status === 'skipped' ? 'al día' : 'atrasada; el envío desde tu PC no está llegando'}${box.data_as_of ? ` (último partido ${box.data_as_of})` : ''}.`);
+  else if (box) add(box.status === 'ok' ? 'ok' : box.status === 'partial' ? 'warn' : 'bad', 'Sincronización de box scores',
     `Última ejecución ${ago(hours(box.finished_at, now))} (${box.provider}): ${RUN_STATUS[box.status] ?? box.status}${box.records_valid ? `, ${box.records_valid} filas` : ''}${box.error_code ? ` · ${box.error_code}` : ''}.`);
+  const finals = runs.find(r => r.sport === 'nba' && r.kind === 'results');
+  if (finals) add(finals.status === 'ok' && hours(finals.finished_at, now) <= 30 ? 'ok' : finals.status === 'failed' ? 'bad' : 'warn', 'Resultados NBA',
+    `Última actualización ${ago(hours(finals.finished_at, now))}: ${RUN_STATUS[finals.status] ?? finals.status}${finals.data_as_of ? `, hasta el ${finals.data_as_of}` : ''}${finals.error_code ? ` · ${finals.error_code}` : ''}.`);
   const seals = d?.seals;
   if (seals && Number(seals.count) > 0) add(Number(seals.anchored) >= Number(seals.count) ? 'ok' : 'warn', 'Registro sellado', `${seals.count} sellos; ${seals.anchored} con anclaje externo.`);
   const failed = Number(d?.failedRuns24h) || 0;

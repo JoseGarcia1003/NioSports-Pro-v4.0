@@ -1,0 +1,386 @@
+{
+ "model": "nba-props@1.1.0",
+ "evaluatedAt": "2026-12-24",
+ "cuts": [
+  "2026-11-01",
+  "2026-12-01"
+ ],
+ "protocol": "Cada partido se predice solo con partidos anteriores, con un modelo reentrenado al comienzo de cada mes. El método se fijó antes, con partidos previos al 15/02/2026.",
+ "line": "Línea de referencia propia: mediana de los 10 partidos previos ajustada a ,5. No es la línea de las casas.",
+ "dataset": {
+  "source": "stats.nba.com (box score oficial) vía public.nba_player_games",
+  "rows": 36549,
+  "players": 413,
+  "population": "Jugadores con al menos 10 partidos previos y 12 minutos de media en los últimos 5."
+ },
+ "test": {
+  "from": "2026-11-01",
+  "to": "2026-12-23",
+  "n": 6480,
+  "stats": {
+   "pts": {
+    "n": 6480,
+    "brier": 0.2387037151,
+    "skillVsBaseRate": 0.04080279929,
+    "accuracy": 0.5908950617,
+    "mae": 4.792267021,
+    "crps": 3.328115274,
+    "coverage80": 0.8132716049,
+    "meanP": 0.5020957757,
+    "overRate": 0.4662037037,
+    "l10": {
+     "brier": 0.2499104938,
+     "skillVsBaseRate": -0.004230060005,
+     "mae": 4.843472222
+    },
+    "previous": {
+     "model": "nba-points@1.0.0",
+     "brier": 0.240936984,
+     "skillVsBaseRate": 0.03182872302,
+     "mae": 4.829634783,
+     "crps": 3.362351937,
+     "brierWith20Games": 0.2417996464
+    },
+    "gainOverL10": {
+     "mean": 0.01120677876,
+     "low": 0.008121168807,
+     "high": 0.01432165731
+    },
+    "gainOverPrevious": {
+     "mean": 0.002233268972,
+     "low": 0.0007438478409,
+     "high": 0.003778575134
+    },
+    "reliability": [
+     {
+      "bin": "0.1-0.2",
+      "n": 13,
+      "meanP": 0.167,
+      "observed": 0
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 172,
+      "meanP": 0.269,
+      "observed": 0.233
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 1052,
+      "meanP": 0.361,
+      "observed": 0.333
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 2103,
+      "meanP": 0.452,
+      "observed": 0.417
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 1878,
+      "meanP": 0.546,
+      "observed": 0.52
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 925,
+      "meanP": 0.642,
+      "observed": 0.596
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 276,
+      "meanP": 0.739,
+      "observed": 0.663
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 60,
+      "meanP": 0.835,
+      "observed": 0.733
+     },
+     {
+      "bin": "0.9-1.0",
+      "n": 1,
+      "meanP": 0.918,
+      "observed": 1
+     }
+    ]
+   },
+   "reb": {
+    "n": 6480,
+    "brier": 0.2294712384,
+    "skillVsBaseRate": 0.06177970061,
+    "accuracy": 0.6192901235,
+    "mae": 1.922835792,
+    "crps": 1.328033116,
+    "coverage80": 0.8807098765,
+    "meanP": 0.4445816634,
+    "overRate": 0.4263888889,
+    "l10": {
+     "brier": 0.2464010802,
+     "skillVsBaseRate": -0.00743996025,
+     "mae": 1.963148148
+    },
+    "gainOverL10": {
+     "mean": 0.01692984186,
+     "low": 0.01427798814,
+     "high": 0.01957084307
+    },
+    "reliability": [
+     {
+      "bin": "0.0-0.1",
+      "n": 1,
+      "meanP": 0.089,
+      "observed": 0
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 137,
+      "meanP": 0.171,
+      "observed": 0.139
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 804,
+      "meanP": 0.261,
+      "observed": 0.256
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 1594,
+      "meanP": 0.354,
+      "observed": 0.346
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 1828,
+      "meanP": 0.451,
+      "observed": 0.427
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 1332,
+      "meanP": 0.547,
+      "observed": 0.526
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 554,
+      "meanP": 0.643,
+      "observed": 0.617
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 189,
+      "meanP": 0.741,
+      "observed": 0.709
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 40,
+      "meanP": 0.833,
+      "observed": 0.7
+     },
+     {
+      "bin": "0.9-1.0",
+      "n": 1,
+      "meanP": 0.913,
+      "observed": 1
+     }
+    ]
+   },
+   "ast": {
+    "n": 6480,
+    "brier": 0.2263098233,
+    "skillVsBaseRate": 0.06719224608,
+    "accuracy": 0.6331790123,
+    "mae": 1.407067124,
+    "crps": 0.9617797627,
+    "coverage80": 0.9140432099,
+    "meanP": 0.4297908611,
+    "overRate": 0.4140432099,
+    "l10": {
+     "brier": 0.2426025,
+     "skillVsBaseRate": 0.00003680878377,
+     "mae": 1.439320988
+    },
+    "gainOverL10": {
+     "mean": 0.01629267669,
+     "low": 0.01250537077,
+     "high": 0.02011762405
+    },
+    "reliability": [
+     {
+      "bin": "0.0-0.1",
+      "n": 5,
+      "meanP": 0.079,
+      "observed": 0.2
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 165,
+      "meanP": 0.172,
+      "observed": 0.164
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 842,
+      "meanP": 0.26,
+      "observed": 0.252
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 1779,
+      "meanP": 0.353,
+      "observed": 0.325
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 1813,
+      "meanP": 0.448,
+      "observed": 0.427
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 1214,
+      "meanP": 0.546,
+      "observed": 0.556
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 533,
+      "meanP": 0.638,
+      "observed": 0.617
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 120,
+      "meanP": 0.735,
+      "observed": 0.667
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 9,
+      "meanP": 0.833,
+      "observed": 0.778
+     }
+    ]
+   },
+   "fg3m": {
+    "n": 6480,
+    "brier": 0.2036166472,
+    "skillVsBaseRate": 0.1073275455,
+    "accuracy": 0.6774691358,
+    "mae": 0.9497992922,
+    "crps": 0.6285893904,
+    "coverage80": 0.9356481481,
+    "meanP": 0.3553785591,
+    "overRate": 0.3520061728,
+    "l10": {
+     "brier": 0.2168508025,
+     "skillVsBaseRate": 0.04930789914,
+     "mae": 0.966095679
+    },
+    "gainOverL10": {
+     "mean": 0.01323415527,
+     "low": 0.009703932464,
+     "high": 0.01681179631
+    },
+    "reliability": [
+     {
+      "bin": "0.0-0.1",
+      "n": 461,
+      "meanP": 0.075,
+      "observed": 0.033
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 650,
+      "meanP": 0.154,
+      "observed": 0.169
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 1329,
+      "meanP": 0.253,
+      "observed": 0.266
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 1584,
+      "meanP": 0.35,
+      "observed": 0.348
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 1209,
+      "meanP": 0.445,
+      "observed": 0.439
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 767,
+      "meanP": 0.546,
+      "observed": 0.536
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 353,
+      "meanP": 0.641,
+      "observed": 0.612
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 109,
+      "meanP": 0.739,
+      "observed": 0.706
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 18,
+      "meanP": 0.817,
+      "observed": 0.833
+     }
+    ]
+   }
+  },
+  "signals": {
+   "rulesOnly": {
+    "n": 561,
+    "hitRate": 0.6024955437,
+    "ci": {
+     "low": 0.56660746,
+     "high": 0.6382608696
+    },
+    "meanP": 0.5958498733
+   },
+   "rulesAndModel": {
+    "n": 529,
+    "hitRate": 0.6937618147,
+    "ci": {
+     "low": 0.6634980989,
+     "high": 0.7237354086
+    },
+    "meanP": 0.6914487002
+   }
+  }
+ },
+ "market": [
+  {
+   "from": "2026-12-01",
+   "days": 1,
+   "n": 125,
+   "brierBooks": 0.2501991731,
+   "brierModel": 0.2771687719,
+   "maeBooks": 4.4548,
+   "maeModel": 4.878668596
+  }
+ ],
+ "limitations": [
+  "La línea de referencia es más fácil que la del mercado: los aciertos contra ella no miden ventaja frente a las casas ni rentabilidad.",
+  "El modelo no conoce lesiones ni alineaciones confirmadas.",
+  "Los coeficientes publicados se reajustan con todos los partidos disponibles; las métricas corresponden a los ajustes previos a cada mes."
+ ]
+}

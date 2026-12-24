@@ -40,11 +40,10 @@
   }
 </script>
 
-<svelte:head><title>Cuenta · NioSports Pro</title><meta name="description" content="Tu cuenta de NioSports Pro: perfil, plan, preferencias y accesos." /></svelte:head>
+<svelte:head><title>Cuenta · NioSports Pro</title></svelte:head>
 
 <div class="account">
   <header class="head">
-    <p class="eyebrow">Cuenta</p>
     <h1>{firstName ? `Hola, ${firstName}` : 'Tu cuenta'}</h1>
     <p class="lead">Tu perfil, tu plan y tus preferencias, en un solo lugar.</p>
   </header>
@@ -115,15 +114,14 @@
 </div>
 
 <style>
-  .account { max-width: 1100px; margin: 0 auto; padding: 32px 24px 100px; color: var(--nio-ink); }
-  .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--nio-muted); margin: 0 0 8px; }
-  h1 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(34px, 4.2vw, 52px); line-height: .95; margin: 0 0 10px; }
+  .account { max-width: 1320px; margin: 0 auto; padding: 26px 24px 100px; color: var(--nio-ink); }
+  h1 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(34px, 4vw, 52px); line-height: .95; margin: 0 0 10px; }
   .lead { color: var(--nio-muted); margin: 0 0 24px; line-height: 1.6; }
-  h2 { font-family: var(--font-display); text-transform: uppercase; font-size: 20px; letter-spacing: .02em; margin: 0 0 12px; }
+  h2 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 24px; line-height: 1; margin: 0 0 12px; }
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-  .card { border: 1px solid var(--nio-border); border-radius: 16px; background: var(--nio-surface); padding: 20px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+  .card { border: 1px solid var(--nio-border); border-radius: 20px; background: var(--nio-surface); padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
   dl { margin: 0; display: grid; gap: 10px; width: 100%; }
-  dt { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--nio-muted); font-weight: 600; }
+  dt { font-size: 13px; color: var(--nio-muted); }
   dd { margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere; }
   .muted { margin: 0; color: var(--nio-muted); font-size: 14px; line-height: 1.55; }
   .plan span { display: inline-block; padding: 5px 12px; border-radius: 999px; background: var(--nio-gold-soft); border: 1px solid var(--nio-gold-border); color: var(--nio-accent); font-weight: 700; font-size: 13px; }
@@ -136,7 +134,7 @@
   .error { margin: 0; color: var(--nio-miss); font-size: 13px; }
   .themes { display: flex; gap: 8px; flex-wrap: wrap; }
   .themes button { background: var(--nio-raised); color: var(--nio-muted); border: 1px solid var(--nio-border); }
-  .themes button.chosen { background: var(--nio-action); color: var(--nio-action-ink); border-color: transparent; }
+  .themes button.chosen { background: var(--nio-selection); color: var(--nio-ink); border-color: var(--nio-gold); }
   .shortcuts { margin-top: 28px; }
   .links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .links a { position: relative; display: grid; gap: 4px; padding: 16px 40px 16px 16px; border: 1px solid var(--nio-border); border-radius: 14px; background: var(--nio-surface); color: var(--nio-ink); text-decoration: none; }
@@ -151,5 +149,5 @@
   .foot { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--nio-border); font-size: 13px; }
   a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 3px; }
   @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 560px) { .account { padding: 24px 16px 100px; } .links { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .account { padding: 18px 16px 100px; } .links { grid-template-columns: 1fr; } }
 </style>

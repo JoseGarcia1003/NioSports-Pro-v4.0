@@ -1,4 +1,9 @@
 import { calendarDays } from '$lib/tennis/domain.js';
+import { recentByTeam } from '$lib/nba/results.js';
+import { seasonFor } from '$lib/nba/season.js';
+import { freshness } from '$lib/sports/core/freshness.js';
+import { SPORTS_CONFIG } from '$lib/sports/config.js';
+import { seasonResults } from './nba-results.js';
 
 import { fetchSchedule, nbaSchedule } from './nba-schedule.js';
 
@@ -29,8 +34,11 @@ export function selectPlayers(rows, games) {
     .sort((a, b) => b.minutesL5 - a.minutesL5);
 }
 
+/** NBA calendar day: 0 = today, 1 = tomorrow, -1 = yesterday (New York). */
 export function dayFor(offset, now = Date.now()) {
-  return calendarDays(now, 'America/New_York')[offset];
+  const [today, tomorrow] = calendarDays(now, 'America/New_York');
+  if (offset === -1) return new Date(Date.parse(`${today}T12:00:00Z`) - 86400e3).toISOString().slice(0, 10);
+  return [today, tomorrow][offset];
 }
 
 /**
@@ -69,10 +77,21 @@ export async function loadBoard(db, apiKey, offset = 0) {
     }
   }
   // Team points scored/allowed per game (team props); optional like the rest of the context.
-  let teamGames = null;
-  const recent = await db.rpc('nba_team_recent_games', { p_teams: teams, p_limit: 20 });
-  if (!recent.error) teamGames = Object.fromEntries((recent.data || []).map(r => [r.team, r.games]));
-  return { day, games, players, statsThrough, season, defense, defenseByPosition, teams: teamGames };
+  // Final results (with halves and quarters) lead; box-score sums only complete
+  // the 20 games early in the season or while results are still loading.
+  const [recent, results] = await Promise.all([
+    db.rpc('nba_team_recent_games', { p_teams: teams, p_limit: 20 }), seasonResults(db, seasonFor(Date.parse(`${day}T12:00:00Z`)))
+  ]);
+  const boxGames = recent.error ? null : Object.fromEntries((recent.data || []).map(r => [r.team, r.games]));
+  const resultsThrough = results.reduce((max, r) => (r.game_date > max ? r.game_date : max), '') || null;
+  const boxThrough = Object.values(boxGames || {}).reduce((max, g) => (g[0]?.[0] > max ? g[0][0] : max), '') || null;
+  const useResults = !!resultsThrough && (!boxThrough || resultsThrough >= boxThrough);
+  const teamGames = useResults ? recentByTeam(results, teams, boxGames) : boxGames;
+  const teamsThrough = useResults ? resultsThrough : boxThrough;
+  const policy = SPORTS_CONFIG.nba.freshness.boxScores;
+  return { day, games, players, statsThrough, season, defense, defenseByPosition, teams: teamGames,
+    teamsThrough, teamsSource: useResults ? 'balldontlie' : 'stats.nba.com',
+    statsFresh: freshness(policy, statsThrough, day).usable, teamsFresh: freshness(policy, teamsThrough, day).usable };
 }
 
 /** Rows {team, pos, games, pts, reb, ast, fg3m} → { [team]: { [pos]: {...} } }. */

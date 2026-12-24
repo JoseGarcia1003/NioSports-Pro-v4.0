@@ -8,18 +8,18 @@
   $: sports = data.sports;
 </script>
 
-<svelte:head><title>Deportes · NioSports Pro</title><meta name="description" content="Fútbol, NBA, tenis y MLB en NioSports Pro, con el estado real de cada fuente de datos." /></svelte:head>
+<svelte:head><title>Deportes · NioSports Pro</title></svelte:head>
 
 <div class="page">
   <header>
-    <p class="eyebrow">Deportes</p>
-    <h1>Cuatro disciplinas, una sola regla</h1>
-    <p class="lead">Cada deporte tiene sus propias fuentes, modelos e historial. Mostramos solo lo que una fuente real entrega; si una fuente todavía no está conectada, lo decimos.</p>
+    <h1>Deportes</h1>
+    <p class="lead">Qué está conectado hoy en cada deporte. Mostramos solo lo que entrega una fuente real.</p>
   </header>
   {#if sports}
     <div class="grid">
-      {#each ['football', 'nba', 'tennis', 'mlb'].map(id => sports.find(s => s.sport === id)) as s (s.sport)}
-        <section class="card" aria-labelledby={`sport-${s.sport}`}>
+      {#each ['nba', 'mlb', 'football', 'tennis'].map(id => sports.find(s => s.sport === id)) as s (s.sport)}
+        <section class="card" class:first={s.sport === 'nba'} aria-labelledby={`sport-${s.sport}`}>
+          <span class="meter" role="img" aria-label={`${s.kinds.filter(k => k.state === 'live').length} de ${s.kinds.length} fuentes conectadas`}>{#each s.kinds as k}<i data-state={k.state}></i>{/each}</span>
           <div class="top"><h2 id={`sport-${s.sport}`}>{s.name}</h2><span class="pill" data-state={s.overall}>{STATE_LABEL[s.overall]}</span></div>
           <ul>{#each s.kinds as k}<li><span>{KIND_LABEL[k.kind]}</span><em data-state={k.state}>{STATE_LABEL[k.state]}</em></li>{/each}</ul>
           <p class="muted small">Modelos publicados: {Object.keys(s.modelled).length ? Object.values(s.modelled).map(modelLabel).join(', ') : 'ninguno todavía'}</p>
@@ -31,23 +31,30 @@
 </div>
 
 <style>
-  .page { max-width: 1100px; margin: 0 auto; padding: 32px 24px 100px; color: var(--nio-ink); }
-  .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--nio-muted); margin: 0 0 8px; }
-  h1 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(34px, 4.2vw, 52px); line-height: .95; margin: 0 0 12px; }
-  h2 { font-family: var(--font-display); text-transform: uppercase; font-size: 22px; margin: 0; }
+  .page { max-width: 1320px; margin: 0 auto; padding: 26px 24px 100px; color: var(--nio-ink); }
+  h1 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(34px, 4vw, 52px); line-height: .95; margin: 0 0 12px; }
+  h2 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 32px; line-height: 1; margin: 0; }
   .lead { color: var(--nio-muted); max-width: 720px; line-height: 1.6; margin: 0 0 24px; }
   .muted { color: var(--nio-muted); margin: 0; }
-  .small { font-size: 12px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
-  .card { border: 1px solid var(--nio-border); border-radius: 16px; background: var(--nio-surface); padding: 18px; display: grid; gap: 12px; align-content: start; }
+  .small { font-size: 13px; line-height: 1.5; }
+  .meter { display: flex; gap: 5px; }
+  .meter i { flex: 1; height: 6px; background: var(--nio-border); transform: skewX(-24deg); border-radius: 1px; }
+  .meter i[data-state='live'] { background: var(--nio-gold); }
+  .meter i[data-state='stale'] { background: var(--nio-miss); }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .card { border: 1px solid var(--nio-border); border-radius: 20px; background: var(--nio-surface); padding: 26px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; }
+  .first { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); column-gap: 60px; background: radial-gradient(90% 160% at 0 0, color-mix(in srgb, var(--nio-gold) 20%, var(--nio-surface)), var(--nio-surface) 70%); }
+  .first h2 { font-size: 52px; } .first .top { grid-row: 1; flex-direction: column; align-items: flex-start; gap: 14px; } .first .meter { grid-column: 2; align-self: start; margin-top: 10px; } .first ul { grid-column: 2; grid-row: 2 / span 2; grid-template-columns: 1fr 1fr; column-gap: 40px; }
   .top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-  .pill { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--nio-border); color: var(--nio-muted); white-space: nowrap; }
+  .pill { font-size: 13px; font-weight: 600; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--nio-border); color: var(--nio-muted); white-space: nowrap; }
   .pill[data-state='partial'], .pill[data-state='complete'] { color: var(--nio-accent); border-color: var(--nio-gold-border); }
-  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; font-size: 15px; align-content: start; }
   li { display: flex; justify-content: space-between; gap: 8px; }
-  em { font-style: normal; color: var(--nio-muted); font-size: 12px; }
+  em { font-style: normal; text-align: right; color: var(--nio-muted); font-size: 14px; }
   em[data-state='live'] { color: var(--nio-hit); }
+  em[data-state='stale'] { color: var(--nio-miss); }
   a { display: inline-flex; gap: 6px; align-items: center; color: var(--nio-accent); font-weight: 700; text-decoration: none; font-size: 14px; }
   a:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 3px; }
-  @media (max-width: 560px) { .page { padding: 24px 16px 100px; } }
+  @media (max-width: 1000px) { .grid { grid-template-columns: minmax(0, 1fr); } .first ul { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { .page { padding: 18px 16px 100px; } .card { padding: 20px; } .first { grid-template-columns: minmax(0, 1fr); } .first :is(.top, .meter, ul) { grid-column: 1; grid-row: auto; } .first h2 { font-size: 40px; } }
 </style>

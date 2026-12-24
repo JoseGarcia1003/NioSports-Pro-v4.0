@@ -8,11 +8,14 @@ const now = Date.parse('2026-11-02T18:00:00Z');
 const games = [{ id: 1, datetime: '2026-11-02T23:30:00Z' }, { id: 2, datetime: '2026-11-02T17:00:00Z' }];
 const defense = { ORL: { games: 10, pts: 125, reb: 45, ast: 28, fg3m: 14 }, CHI: { games: 10, pts: 105, reb: 40, ast: 22, fg3m: 11 }, MIA: { games: 10, pts: 110, reb: 42, ast: 24, fg3m: 12 } };
 const player = (id, gameId, name = `P${id}`) => ({ id, name, team: 'BOS', opp: 'ORL', home: true, gameId, games: hot });
+import { distributionFor } from '../../src/lib/models/nba-props-model.js';
+const forecast = mean => ({ pts: { ...distributionFor(mean, { a: 1, b: 0 }), calibration: null, games: 40 } });
+const forecasts = { get: () => forecast(30) };
 const market = { p1: { consensus: 25.5, books: [{}, {}] }, p2: { consensus: 25.5, books: [{}] }, 'luka doncic': { consensus: 25.5, books: [{}] } };
 
 describe('daily signals', () => {
   it('keeps only clearly favourable readings against a market line, before tip-off', () => {
-    const out = buildSignals({ players: [player(1, 1), player(2, 2)], market, games, defense, now });
+    const out = buildSignals({ players: [player(1, 1), player(2, 2)], market, games, defense, forecasts, now });
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ playerId: 1, side: 'over', line: 25.5, books: 2, stat: 'pts' });
     expect(out[0].favour).toBeGreaterThanOrEqual(3);
@@ -20,13 +23,26 @@ describe('daily signals', () => {
   });
 
   it('ignores players without a sportsbook line and matches accented names', () => {
-    expect(buildSignals({ players: [player(9, 1, 'Nobody')], market, games, defense, now })).toEqual([]);
-    expect(buildSignals({ players: [player(3, 1, 'Luka Dončić')], market, games, defense, now })).toHaveLength(1);
+    expect(buildSignals({ players: [player(9, 1, 'Nobody')], market, games, defense, forecasts, now })).toEqual([]);
+    expect(buildSignals({ players: [player(3, 1, 'Luka Dončić')], market, games, defense, forecasts, now })).toHaveLength(1);
+  });
+
+  it('never publishes a reading the model contradicts or cannot price', () => {
+    const run = f => buildSignals({ players: [player(1, 1)], market, games, defense, forecasts: f, now });
+    expect(run(new Map([[1, forecast(22)]]))).toEqual([]);
+    expect(run(new Map())).toEqual([]);
+    expect(run(new Map([[1, forecast(30)]]))[0].model).toMatchObject({ model: 'nba-props@1.1.0', mean: 30 });
+  });
+
+  it('orders by model probability', () => {
+    const f = new Map([[1, forecast(28)], [4, forecast(33)]]);
+    const out = buildSignals({ players: [player(1, 1), player(4, 1, 'p2')], market, games, defense, forecasts: f, now });
+    expect(out.map(s => s.playerId)).toEqual([4, 1]);
   });
 
   it('caps the edition size', () => {
     const many = Array.from({ length: 20 }, (_, i) => player(i + 1, 1, 'p1'));
-    expect(buildSignals({ players: many, market, games, defense, now }).length).toBe(MAX_SIGNALS);
+    expect(buildSignals({ players: many, market, games, defense, forecasts, now }).length).toBe(MAX_SIGNALS);
   });
 
   it('settles hits, misses, pushes and players who did not play', () => {

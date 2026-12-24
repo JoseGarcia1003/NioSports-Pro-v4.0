@@ -46,7 +46,7 @@
   };
 </script>
 
-<svelte:head><title>Verificar pronósticos · NioSports Pro</title><meta name="description" content="Comprueba por ti mismo que los pronósticos de NioSports se registraron antes de cada partido y no se han modificado." /></svelte:head>
+<svelte:head><title>Verificar pronósticos · NioSports Pro</title></svelte:head>
 
 <div class="page">
   <header class="head">
@@ -140,12 +140,13 @@
 </div>
 
 <style>
-  .page { max-width: 1000px; margin: 0 auto; padding: 32px 24px 100px; color: var(--nio-ink); font-variant-numeric: tabular-nums; }
-  .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--nio-muted); margin: 0 0 8px; }
-  h1 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(34px, 4.2vw, 52px); line-height: .95; margin: 0 0 12px; }
+  .page { max-width: 1320px; margin: 0 auto; padding: 26px 24px 100px; color: var(--nio-ink); font-variant-numeric: tabular-nums; }
+  .eyebrow { font-size: 14px; color: var(--nio-muted); margin: 0 0 6px; }
+  h1 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(34px, 4vw, 52px); line-height: .95; margin: 0 0 12px; }
   h2 { font-family: var(--font-display); text-transform: uppercase; font-size: 22px; margin: 0 0 10px; }
   .lead { color: var(--nio-muted); line-height: 1.6; max-width: 760px; margin: 0 0 24px; }
   .state, .muted { color: var(--nio-muted); }
+  .state { margin: 0 0 18px; }
   .summary { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--nio-gold-border); background: var(--nio-gold-soft); margin-bottom: 18px; color: var(--nio-hit); }
   .summary.bad { color: var(--nio-miss); border-color: var(--nio-miss); }
   .summary p { margin: 0; color: var(--nio-ink); font-size: 14px; }
@@ -158,7 +159,7 @@
   .badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--nio-border); white-space: nowrap; }
   .badge.ok { color: var(--nio-hit); } .badge.fail { color: var(--nio-miss); }
   .meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
-  dt { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--nio-muted); font-weight: 600; }
+  dt { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--nio-muted); font-weight: 600; }
   dd { margin: 2px 0 0; font-size: 13px; overflow-wrap: anywhere; }
   code { font-size: 12px; overflow-wrap: anywhere; }
   .note { margin: 0; display: flex; gap: 6px; align-items: flex-start; font-size: 13px; color: var(--nio-muted); line-height: 1.5; }
@@ -169,7 +170,7 @@
   .scroller { overflow-x: auto; border: 1px solid var(--nio-border); border-radius: 10px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--nio-border); white-space: nowrap; }
-  thead th { background: var(--nio-raised); color: var(--nio-muted); font-size: 11px; }
+  thead th { background: var(--nio-raised); color: var(--nio-muted); font-size: 13px; }
   .check { border: 1px solid var(--nio-border); border-radius: 14px; background: var(--nio-surface); padding: 18px; display: grid; gap: 8px; margin-bottom: 24px; }
   label { font-size: 12px; font-weight: 600; color: var(--nio-muted); }
   textarea, input { width: 100%; box-sizing: border-box; border: 1px solid var(--nio-border); border-radius: 10px; background: var(--nio-raised); color: var(--nio-ink); font: 12px/1.5 ui-monospace, monospace; padding: 10px; }

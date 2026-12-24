@@ -36,8 +36,9 @@ Tareas programadas (`vercel.json`): `/api/cron/daily` dos veces al día (10:10 y
 | `src/lib/server/signal-edition.js`, `signal-results.js` | Construcción y sellado de la edición; resultados oficiales y anulaciones |
 | `src/lib/server/dashboard.js` | Datos del panel Hoy en una sola petición |
 | `src/lib/bankroll/metrics.js` | Acierto, yield y ROI con definiciones explícitas |
-| `src/lib/nba/` | Lógica NBA existente: props, lectura `reading-v1`, señales, temporada |
-| `src/lib/models/nba-points.js` | Modelo probabilístico de puntos (versión, parámetros, calibración, registro de cambios) |
+| `src/lib/nba/` | Lógica NBA existente: props, lectura por reglas, señales, temporada |
+| `src/lib/models/nba-props-model.js` | Modelo probabilístico de props vigente (`nba-props-coefficients.json` guarda los coeficientes) |
+| `src/lib/models/nba-points.js` | Modelo de puntos anterior; solo se usa como referencia en la evaluación |
 | `src/lib/stats/` | Distribuciones, Wilson, Brier, log loss, curva de calibración, Platt, historial público |
 | `src/lib/integrity/` | JSON canónico y cadena SHA-256 (se ejecuta igual en navegador y servidor) |
 | `src/lib/ai/` | Ficha de datos, verificador de afirmaciones, cliente del analista |
@@ -62,15 +63,26 @@ Añadir un proveedor: escribir su adaptador en `providers/index.js`, listarlo en
 
 Migraciones versionadas en `supabase/migrations/` con el mismo número de versión que en el proyecto Supabase. Las de sellado, ingesta y límites tienen pruebas en PGlite (`tests/unit/*-database.test.js`).
 
-## 4. Modelo `nba-points@1.0.0`
+`nba_results` (24/12/2026): resultados finales con puntos por cuarto de balldontlie. Los escribe `nba-results.js` desde la tarea diaria y, como máximo cada 15 minutos, al abrir Partidos o Estadísticas. Alimenta clasificación, puntos de equipo y previas; las estadísticas de jugadores siguen viniendo de `nba_player_games`. Toda consulta que pueda superar 1.000 filas debe pasar por `paged.js`.
 
-1. Media ponderada exponencial de los puntos recientes (vida media 8 partidos, ventana 40).
-2. Contracción hacia la media larga del jugador (peso previo 4 partidos).
-3. Varianza ponderada con suelo de Poisson → distribución binomial negativa.
-4. P(más/menos/empate) para cualquier línea e intervalo predictivo del 80 %.
-5. Recalibración de Platt ajustada solo con partidos anteriores al corte.
+## 4. Modelo `nba-props@1.1.0`
 
-Validación (`scripts/backtest-nba-points.mjs`, muestra en `ml/backtest/`): cada partido se predice solo con partidos anteriores; parámetros fijados antes de evaluar; la búsqueda en rejilla no mejoró fuera de muestra y se descartó. Resultado en 1.373 partidos de prueba: Brier 0,244 frente a 0,254 de la regla L10; mejora sobre la tasa base ≈ 2 %; cobertura del intervalo 80 %: 79,4 %. **Limitaciones**: 70 jugadores de una temporada, línea de referencia propia (no la de las casas), ventaja pequeña. No demuestra rentabilidad frente al mercado.
+1. Medias ponderadas exponenciales (vidas medias de 3, 8, 20 y 60 partidos) de la estadística, los minutos y, en puntos y triples, el volumen de tiro.
+2. Contexto: lo que permite el rival y el ritmo de ambos equipos respecto a la liga, y si juega en casa.
+3. Regresión de Poisson con regularización → valor esperado; binomial negativa → P(más/menos/empate) para cualquier línea e intervalo del 80 %.
+4. Recalibración de Platt ajustada con pronósticos de partidos que la regresión no había visto.
+
+Entrenamiento, prueba y producción usan las mismas funciones (`src/lib/models/nba-props-model.js`); los datos llegan de `nba_model_player_history` y `nba_model_team_games`. Regenerar: exportar `nba_player_games` y ejecutar `node scripts/train-nba-props.mjs filas.json --cuts 2026-11-01,2026-12-01 --lines lineas.json --write`.
+
+**Estado: en prueba.** El 20/12/2026, único día con líneas guardadas (125 jugadores), las casas fueron más precisas: Brier 0,250 frente a 0,277. Las señales de la política vigente, simuladas ese día con la versión 1.0.0, acertaron 4 de 12. No presentar el modelo como ventaja hasta que supere a las casas con una muestra amplia.
+
+Del 01/11 al 23/12/2026 (6.480 casos, reentrenando cada mes): puntos, Brier 0,2387 frente a 0,2409 del modelo anterior; señales contra la línea propia, 69,4 % (n = 529) frente a 60,2 % (n = 561). La versión 1.1.0 solo reentrena: la 1.0.0 daba demasiados «más de» (51 % previsto, 47 % real).
+
+Historial de la versión 1.0.0. Prueba del 19/02 al 12/04/2026 (7.167 casos por estadística; variables elegidas con partidos anteriores al 15/02): en puntos, Brier 0,2371 frente a 0,2438 de `nba-points@1.0.0` y 0,2537 de la regla L10; mejora sobre la tasa base 5,1 % (antes 2,4 %). Del 20 al 31/10/2026 (1.594 casos) no mejora al anterior en puntos (0,2346 frente a 0,2307; la diferencia no es concluyente). Descartado por no aportar en validación: descanso, cambio de equipo, variabilidad de minutos y árboles potenciados.
+
+**Señales (`reading-model-v2`)**: además de la lectura favorable se exige una probabilidad del modelo ≥ 55 % y se ordena por ella. En la misma prueba acertaron 71,9 % (n = 623) frente a 62,8 % (n = 624) de la selección anterior; en octubre, 71,3 % (n = 115) frente a 75,6 % (n = 123), sin diferencia concluyente. **La línea de esas pruebas es propia y más fácil que la de las casas: nada de esto demuestra rentabilidad.**
+
+**Comparación con el mercado**: `nba_player_lines` guarda, sin edición posible, cada línea comprada. Antes solo existía la última copia en `provider_cache`, así que no hay historial anterior al 24/12/2026.
 
 La IA no produce probabilidades: solo explica una ficha de datos y su texto pasa por `verifyAnalysis` (cifras con fuente, fechas registradas, sin lesiones sin dato, sin lenguaje de certeza ni causalidad).
 

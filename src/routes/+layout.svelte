@@ -15,6 +15,7 @@
   import { safeNext } from '$lib/product/navigation.js';
   import ToastContainer from '$lib/components/ToastContainer.svelte';
   import UpdateNotice from '$lib/components/UpdateNotice.svelte';
+  import PageMeta from '$lib/components/PageMeta.svelte';
 
 
   import { authStore, isAuthenticated, authLoading } from '$lib/stores/auth';
@@ -79,7 +80,9 @@ $: if (browser && !$authLoading) {
   $: gate = $authLoading && !isServerPublic;
 </script>
 
-<div data-theme={$theme} class="app">
+<PageMeta />
+
+<div class="app">
   
   <!-- Member routes while the session is still unknown: visitors see the loader;
        returning members (html[data-session], set before first paint) see the page
@@ -301,7 +304,9 @@ $: if (browser && !$authLoading) {
   :global(::view-transition-new(root)) {
     animation: 200ms ease-in fade-in;
   }
+  :global(::view-transition-group(*)) { animation-duration: 320ms; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
   @media (prefers-reduced-motion: reduce) {
+    :global(::view-transition-group(*)),
     :global(::view-transition-old(root)),
     :global(::view-transition-new(root)) {
       animation: none !important;

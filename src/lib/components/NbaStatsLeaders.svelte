@@ -3,6 +3,7 @@
   import { nbaSeason, loadNbaSeason } from '$lib/stores/nba-season.js';
   import { PLAYER_COLUMNS, TEAM_COLUMNS, QUICK_STATS, formatStat } from '$lib/nba/stat-columns.js';
   import { sortBy, withRanks, qualifies, PCT_QUALIFIER, TEAMS } from '$lib/nba/season.js';
+  import StaleNotice from './StaleNotice.svelte';
   import { teamColor, teamStyle } from '$lib/product/teams.js';
 
   // Leaders like the official NBA tables: click a column to rank by it.
@@ -32,15 +33,16 @@
     : data.teams.filter(t => !query.trim() || t.name.toLowerCase().includes(query.trim().toLowerCase()) || t.team.toLowerCase() === query.trim().toLowerCase());
   $: ranked = withRanks(sortBy(pool, key, dir), key, col.ratio ? 3 : col.d);
   $: visible = ranked.slice(0, limit);
+  // The three leaders of the chosen statistic, only when the table reads from the top.
+  $: podium = view === 'players' && dir === 'desc' && !query.trim() && ranked.length > 3 ? ranked.slice(0, 3) : [];
   $: qualifier = view === 'players' && PCT_QUALIFIER[key];
 </script>
 
 <section class="stats" aria-labelledby="stats-title">
   <header class="head">
     <div>
-      <p class="eyebrow">NBA · Temporada {data?.season ?? '…'} · Fase regular</p>
       <h1 id="stats-title">Estadísticas</h1>
-      <p class="lead">Líderes de jugadores y equipos por partido. Pulsa cualquier columna para ordenar.{#if data?.through}{' '}Datos oficiales de box score hasta el {shortDate(data.through)}.{/if}</p>
+      <p class="lead">Promedios por partido de la fase regular {data?.season ?? ''}. Pulsa una columna para ordenar.{#if data?.through}{' '}Datos oficiales de box score hasta el {shortDate(data.through)}.{/if}</p>
     </div>
     {#if data?.seasons}
       <label class="season">Temporada
@@ -51,6 +53,7 @@
     {/if}
   </header>
 
+  {#if data?.stale}<StaleNotice through={data.through} what={view === 'players' ? 'Las estadísticas de jugadores' : 'Las estadísticas de equipos'} detail="Los promedios no incluyen los partidos jugados desde entonces. La clasificación se actualiza aparte." />{/if}
   <div class="bar">
     <div class="segment" role="tablist" aria-label="Tipo de estadística">
       <button type="button" role="tab" aria-selected={view === 'players'} class:on={view === 'players'} on:click={() => setView('players')}>Jugadores</button>
@@ -77,10 +80,17 @@
   {/if}
 
   {#if $nbaSeason.state === 'loading' || $nbaSeason.state === 'idle'}
-    <p class="state" role="status">Cargando estadísticas oficiales…</p>
+    <div class="wait" role="status"><span class="sr">Cargando estadísticas oficiales…</span>{#each Array(10) as _}<i></i>{/each}</div>
   {:else if $nbaSeason.state === 'unavailable'}
     <div class="state"><p>No pudimos cargar las estadísticas. No mostramos cifras sin fuente.</p><button type="button" on:click={() => loadNbaSeason(season)}>Reintentar</button></div>
   {:else}
+    {#if podium.length}
+      {#key key}<ol class="podium" aria-label={`Líderes en ${col.title.toLowerCase()}`}>
+        {#each podium as p (p.id)}
+          <li style={teamStyle(p.team)}><span class="abbr" aria-hidden="true">{p.team}</span><b>{formatStat(col, p[key])}</b><span class="lead-name"><strong>{p.name}</strong><small>{p.rank}º en {col.title.toLowerCase()}</small></span></li>
+        {/each}
+      </ol>{/key}
+    {/if}
     <p class="meta">
       <span><b>{ranked.length}</b> {view === 'players' ? 'jugadores' : 'equipos'} · ordenado por <b title={col.title}>{col.label}</b> ({col.title.toLowerCase()}), {dir === 'desc' ? 'de mayor a menor' : 'de menor a mayor'}</span>
       {#if qualifier}<span class="qual">Mínimo {qualifier[1].toLocaleString('es')} {qualifier[0] === 'fga' ? 'tiros de campo' : qualifier[0] === 'fg3a' ? 'triples' : 'tiros libres'} intentados por partido y {Math.ceil(maxGp / 2)} partidos jugados.</span>{/if}
@@ -127,27 +137,40 @@
 <style>
   .stats { max-width: 1320px; margin: auto; padding: 8px 24px 100px; color: var(--nio-ink); font-variant-numeric: tabular-nums; }
   .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
-  .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--nio-muted); margin: 0 0 8px; }
-  h1 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(34px, 4.2vw, 52px); line-height: .95; margin: 0 0 10px; }
+  h1 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(34px, 4vw, 52px); line-height: .95; margin: 0 0 10px; }
   .lead { color: var(--nio-muted); max-width: 680px; margin: 0; line-height: 1.6; }
-  .season, .select { display: grid; gap: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--nio-muted); }
+  .season, .select { display: grid; gap: 6px; font-size: 13px; color: var(--nio-muted); }
   select, input[type='search'] { min-height: var(--tap, 44px); padding: 0 12px; border-radius: 10px; border: 1px solid var(--nio-border); background: var(--nio-surface); color: var(--nio-ink); font: inherit; font-size: 14px; text-transform: none; letter-spacing: 0; }
   .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 12px; }
   .bar input[type='search'] { flex: 1 1 220px; max-width: 340px; }
   .segment { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; border: 1px solid var(--nio-border); background: var(--nio-surface); }
   .segment button { min-height: var(--tap, 44px); padding: 0 16px; border-radius: 9px; border: 0; background: transparent; color: var(--nio-muted); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
-  .segment button.on { background: var(--nio-action); color: var(--nio-action-ink); }
-  .quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
-  .quick button { min-height: var(--tap, 44px); padding: 0 12px; border-radius: 999px; border: 1px solid var(--nio-border); background: var(--nio-surface); color: var(--nio-muted); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
-  .quick button.on { background: var(--nio-gold-soft); color: var(--nio-accent); border-color: var(--nio-gold-border); }
+  .segment button.on { background: var(--nio-selection); color: var(--nio-ink); box-shadow: inset 0 0 0 1px var(--nio-gold-border); }
+  .quick { display: flex; gap: 24px; margin: 6px 0 18px; overflow-x: auto; scrollbar-width: none; }
+  .quick::-webkit-scrollbar { display: none; }
+  .podium { list-style: none; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 14px; }
+  .podium li { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px 14px; min-height: 172px; padding: 20px 22px; border-radius: 20px; background: linear-gradient(120deg, color-mix(in srgb, var(--team) 78%, #0a0c10), color-mix(in srgb, var(--team) 26%, #0a0c10)); color: #fff; animation: up .45s var(--ease-out) both; }
+  .podium li:nth-child(2) { animation-delay: .07s; } .podium li:nth-child(3) { animation-delay: .14s; }
+  @keyframes up { from { opacity: 0; transform: translateY(16px); } }
+  .podium li:first-child::after { content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; right: 232px; width: 46px; background: #f5c04a; clip-path: polygon(calc(100% - 2px) 0, 100% 0, 2px 100%, 0 100%); }
+  .podium .abbr { align-self: start; font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1; }
+  .podium b { grid-row: 1 / span 2; grid-column: 2; font-family: var(--font-display); font-weight: 800; font-size: 72px; line-height: .8; }
+  .podium li:first-child b { font-size: 108px; }
+  .lead-name { display: grid; gap: 2px; min-width: 0; }
+  .podium strong { font-size: 17px; line-height: 1.25; font-weight: 600; }
+  .podium small { font-size: 13px; color: rgba(255, 255, 255, .8); }
+  .quick button { position: relative; flex: none; min-height: var(--tap, 44px); padding: 0 1px; border: 0; background: none; color: var(--nio-muted); font: 700 24px/1 var(--font-display); cursor: pointer; transition: color .18s; }
+  .quick button:hover { color: var(--nio-ink); }
+  .quick button.on { color: var(--nio-ink); }
+  .quick button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 3px; border-radius: 2px; background: var(--nio-gold); }
   button:focus-visible, select:focus-visible, input:focus-visible, .scroller:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 2px; }
   .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin: 0 0 8px; font-size: 13px; color: var(--nio-muted); }
   .meta b { color: var(--nio-ink); }
   .qual { color: var(--nio-accent); }
-  .scroller { overflow-x: auto; border: 1px solid var(--nio-border); border-radius: 14px; background: var(--nio-surface); }
-  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  .scroller { overflow-x: auto; border: 1px solid var(--nio-border); border-radius: 20px; background: var(--nio-surface); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
   th, td { padding: 10px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--nio-border); }
-  thead th { position: sticky; top: 0; padding-top: 0; padding-bottom: 0; background: var(--nio-raised); color: var(--nio-muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; z-index: 1; }
+  thead th { position: sticky; top: 0; padding-top: 0; padding-bottom: 0; background: var(--nio-raised); color: var(--nio-muted); font-size: 12px; font-weight: 600; z-index: 1; }
   thead th button { all: unset; cursor: pointer; display: inline-flex; gap: 3px; align-items: center; justify-content: flex-end; min-height: var(--tap, 44px); min-width: var(--tap, 44px); box-sizing: border-box; }
   thead th button:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 2px; border-radius: 4px; }
   thead th.active { color: var(--nio-ink); box-shadow: inset 0 3px var(--nio-gold); }
@@ -159,6 +182,7 @@
   /* Rank and name stay visible while scrolling sideways. */
   .rk, .name { position: sticky; background: var(--nio-surface); z-index: 2; }
   .rk { left: 0; }
+  .name + td { padding-left: 12px; }
   .name { left: 36px; min-width: 150px; box-shadow: 1px 0 var(--nio-border); }
   thead .rk, thead .name { background: var(--nio-raised); z-index: 3; }
   tbody tr:hover td, tbody tr:hover th { background: var(--nio-raised); }
@@ -170,6 +194,14 @@
   .more { margin: 14px auto 0; display: block; min-height: var(--tap, 44px); padding: 0 18px; border-radius: 10px; border: 1px solid var(--nio-border); background: var(--nio-raised); color: var(--nio-ink); font: inherit; font-weight: 700; cursor: pointer; }
   .state { color: var(--nio-muted); margin: 24px 0; }
   .state button { margin-top: 10px; min-height: var(--tap, 44px); padding: 0 16px; border-radius: 10px; border: 1px solid var(--nio-border); background: var(--nio-raised); color: var(--nio-ink); font: inherit; font-weight: 600; cursor: pointer; }
-  .foot { margin: 14px 0 0; font-size: 12px; color: var(--nio-muted); line-height: 1.55; }
-  @media (max-width: 640px) { .stats { padding: 4px 16px 100px; } .name { min-width: 120px; } th, td { padding: 9px 6px; } }
+  .foot { margin: 14px 0 0; font-size: 13px; max-width: 860px; color: var(--nio-muted); line-height: 1.55; }
+  @media (max-width: 860px) { .podium { grid-template-columns: 1fr 1fr; } .podium li:first-child { grid-column: 1 / -1; } .podium li { padding: 16px; } .podium li:not(:first-child) { min-height: 140px; grid-template-columns: minmax(0, 1fr); } .podium li:not(:first-child) b { grid-row: auto; grid-column: 1; font-size: 48px; } }
+  @media (max-width: 640px) { .quick { margin-inline: -16px; padding-inline: 16px; } .lead { display: none; } h1 { margin: 0; } .bar .select { flex: 1; } .stats { padding: 10px 16px 100px; } .name { min-width: 120px; } th, td { padding: 9px 6px; } }
+  .wait { display: grid; gap: 10px; }
+  .wait i { height: 46px; border-radius: 10px; background: linear-gradient(100deg, var(--nio-surface) 30%, var(--nio-raised) 50%, var(--nio-surface) 70%) 0 0 / 220% 100%; animation: shimmer 1.4s linear infinite; }
+  @keyframes shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (max-width: 860px) { .podium li:first-child::after { right: 172px; width: 30px; } }
+  @media (max-width: 560px) { .bar input[type='search'] { flex-basis: 100%; max-width: none; } }
+  @media (prefers-reduced-motion: reduce) { .wait i, .podium li { animation: none; } }
 </style>

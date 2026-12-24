@@ -33,13 +33,37 @@ export function teamStyle(abbreviation) {
   return `--team:${teamColor(abbreviation)};--team-ink:${teamInk(abbreviation)}`;
 }
 
+/** «C4 · 3:39», «Descanso», «Fin C3» or «Prórroga · 2:10» from the provider's clock. */
+function liveLabel(game) {
+  if (!game.period) return 'En juego';
+  const time = String(game.time || '');
+  if (/half/i.test(time)) return 'Descanso';
+  const part = game.period > 4 ? (game.period > 5 ? `Prórroga ${game.period - 4}` : 'Prórroga') : `C${game.period}`;
+  if (/end/i.test(time)) return `Fin ${part}`;
+  const clock = time.match(/(\d{0,2}:\d{2}(?:\.\d)?|:\d{1,2}\.\d)\s*$/)?.[1];
+  return clock ? `${part} · ${clock.startsWith(':') ? `0${clock}` : clock}` : `En juego · ${part}`;
+}
+
 // Game state shared by every view of today's slate.
 export function gameStatus(game, format) {
   const s = String(game.status_state || '').toLowerCase();
-  if (s === 'final' || /final/i.test(game.status)) return { label: 'Final', score: true, live: false };
-  if (s === 'in_progress' || s === 'live' || (game.period > 0 && s !== 'scheduled')) return { label: game.period ? `En juego · C${game.period}` : 'En juego', score: true, live: true };
+  if (s === 'postponed' || game.postponed) return { label: 'Aplazado', score: false, live: false };
+  if (s === 'canceled') return { label: 'Cancelado', score: false, live: false };
+  if (s === 'final' || /final/i.test(game.status)) return { label: game.period > 4 ? 'Final · prórroga' : 'Final', score: true, live: false };
+  if (s === 'in_progress' || s === 'live' || (game.period > 0 && s !== 'scheduled')) return { label: liveLabel(game), score: true, live: true };
   const start = new Date(game.datetime);
   return { label: Number.isNaN(start.getTime()) ? 'Por confirmar' : format(start), score: false, live: false };
+}
+
+/** Short state for a board game (its status is the provider's state word): a started game shows no tip-off time. */
+export function startLabel(game, timeFormat) {
+  const state = String(game?.status || '').toLowerCase();
+  if (state === 'in_progress' || state === 'live') return 'En juego';
+  if (state.startsWith('final')) return 'Final';
+  if (state === 'postponed') return 'Aplazado';
+  if (state === 'canceled') return 'Cancelado';
+  const start = new Date(game?.datetime);
+  return Number.isNaN(start.getTime()) ? 'Por confirmar' : timeFormat.format(start);
 }
 
 // Pair a provider game with its betting event: same nicknames, start within 12 h.
@@ -50,12 +74,17 @@ export function totalLineFor(game, lines) {
   return hit && Number.isFinite(hit.consensus) ? { point: hit.consensus, books: hit.books.length } : null;
 }
 
+// Names the sportsbooks shorten (key → key of the official name).
+const ALIASES = { 'herb jones': 'herbert jones' };
 /** Accent-, punctuation- and suffix-insensitive key so "Luka Dončić" matches "Luka Doncic". */
 export function playerKey(name) {
-  return String(name || '')
+  const key = String(name || '')
     .normalize('NFD').replace(/[̀-ͯ]/g, '')
     .toLowerCase().replace(/[.'’-]/g, ' ')
     .replace(/\b(jr|sr|ii|iii|iv)\b/g, ' ')
-    .replace(/\s+/g, ' ').trim();
+    .replace(/\s+/g, ' ').trim()
+    // "R.J." and "RJ" are the same initials.
+    .replace(/\b([a-z]) (?=[a-z]\b)/g, '$1');
+  return ALIASES[key] ?? key;
 }
 

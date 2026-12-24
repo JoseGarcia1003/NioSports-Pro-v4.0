@@ -2,9 +2,20 @@
 // game total, measured against a line. Pure functions; no estimates.
 const r5 = x => Math.round(x * 2) / 2;
 
-/** [date, opp, home, pointsFor, pointsAgainst, season] → object. */
+/** Periods a team line can refer to. */
+export const PERIODS = [['game', 'Partido'], ['h1', '1.ª mitad'], ['q1', '1.er cuarto']];
+
+/** [date, opp, home, for, against, season, q1For, q1Against, h1For, h1Against] → object (period fields only when known). */
 export function toTeamGame(t) {
-  return { date: t[0], opponent: t[1], home: t[2], pf: Number(t[3]), pa: Number(t[4]), season: t[5], total: Number(t[3]) + Number(t[4]) };
+  const game = { date: t[0], opponent: t[1], home: t[2], pf: Number(t[3]), pa: Number(t[4]), season: t[5], total: Number(t[3]) + Number(t[4]) };
+  if (t[6] != null && t[7] != null) game.q1 = { pf: t[6], pa: t[7], total: t[6] + t[7] };
+  if (t[8] != null && t[9] != null) game.h1 = { pf: t[8], pa: t[9], total: t[8] + t[9] };
+  return game;
+}
+
+/** Same games seen through one period; games without that detail are left out. */
+export function forPeriod(games, period) {
+  return period === 'game' ? games : games.filter(g => g[period]).map(g => ({ ...g, ...g[period] }));
 }
 
 /** Over/under/push of `values` against a line for the first n (null = all). */
