@@ -7,7 +7,6 @@ import { requireIdentity } from '$lib/server/identity.js';
 import { isOwner } from '$lib/server/telemetry.js';
 import { runDaily } from '$lib/server/daily.js';
 
-export const config = { maxDuration: 60 };
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function POST({ request }) {

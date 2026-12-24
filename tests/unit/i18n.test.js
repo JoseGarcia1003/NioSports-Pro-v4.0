@@ -10,7 +10,7 @@ import en from '../../src/lib/i18n/en.js';
 import es from '../../src/lib/i18n/es.js';
 import evaluation from '../../src/lib/models/evaluations/nba-props-1.1.0.json';
 import { readFileSync } from 'node:fs';
-import { scanAll } from '../../scripts/i18n/scan.mjs';
+import { files, scanAll } from '../../scripts/i18n/scan.mjs';
 
 // Spanish outside tr() that is right as it is: never shown to visitors, sample
 // names, or written in Spanish on purpose. Anything else is a forgotten text.
@@ -78,6 +78,9 @@ describe('choosing the language', () => {
     expect(addressIn('en', { pathname: '/verificar', search: '?a=1', hash: '#b' })).toBe('/en/verify?a=1#b');
     expect(addressIn('es', { pathname: '/en/verify' })).toBe('/verificar');
     expect(addressIn('en', { pathname: '/bankroll' })).toBe('/bankroll');
+  });
+  it('keeps the site in one Vercel function, which is what serves the English addresses', () => {
+    for (const file of files('src/routes').filter(f => /\+(server|page|layout)(\.server)?\.js$/.test(f))) expect(readFileSync(file, 'utf8'), file).not.toMatch(/export const config\b/);
   });
   it('lists both addresses of every public page in the sitemap', () => {
     const sitemap = readFileSync('static/sitemap.xml', 'utf8');
