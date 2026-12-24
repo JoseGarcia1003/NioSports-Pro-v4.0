@@ -82,9 +82,9 @@ describe('results sync', () => {
     const db = memoryDb(); const windows = [];
     const fetchImpl = async url => { const u = new URL(url); windows.push([u.searchParams.get('start_date'), u.searchParams.get('end_date')]); return page([raw(windows.length, u.searchParams.get('end_date'), 'BOS', 'NYK', W, L)]); };
     const r = await syncNbaResults(db, { today: '2026-12-24', apiKey: 'k', fetchImpl });
-    expect(windows).toEqual([['2026-10-01', '2026-10-12'], ['2026-10-13', '2026-10-24'], ['2026-10-25', '2026-11-05']]);
-    expect(r).toMatchObject({ status: 'ok', stored: 3, through: '2026-11-05', more: true });
-    expect(db.runs).toEqual([expect.objectContaining({ kind: 'results', status: 'ok', data_as_of: '2026-11-05', records_valid: 3, details: { requests: 3, more: true } })]);
+    expect(windows).toEqual([['2026-10-15', '2026-10-26'], ['2026-10-27', '2026-11-07'], ['2026-11-08', '2026-11-19']]);
+    expect(r).toMatchObject({ status: 'ok', stored: 3, through: '2026-11-19', more: true });
+    expect(db.runs).toEqual([expect.objectContaining({ kind: 'results', status: 'ok', data_as_of: '2026-11-19', records_valid: 3, details: { requests: 3, more: true } })]);
   });
   it('continues from the last stored day with two days of overlap', async () => {
     const seen = [];
@@ -111,6 +111,15 @@ describe('results sync', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(await catchUpResults(memoryDb({ last: '2026-12-22' }), { ...args, store: { lock: async () => true } })).toBe(true);
     expect(await catchUpResults(null, { ...args, store: { lock: async () => { throw new Error('x'); } } })).toBe(false);
+  });
+  it('fills an empty season quickly on demand, then slows down', async () => {
+    const seconds = [], starts = [];
+    const store = { lock: async (_, s) => { seconds.push(s); return true; } };
+    const fetchImpl = async url => { const u = new URL(url).searchParams; starts.push(u.get('start_date')); return page([raw(starts.length, u.get('end_date'), 'BOS', 'NYK', W, L)]); };
+    await catchUpResults(memoryDb(), { today: '2026-12-24', apiKey: 'k', store, fetchImpl });
+    expect(starts).toEqual(['2026-10-15', '2026-10-27']);
+    await catchUpResults(memoryDb({ last: '2026-12-23' }), { today: '2026-12-24', apiKey: 'k', store, fetchImpl });
+    expect(seconds).toEqual([60, 900]); expect(starts).toHaveLength(3);
   });
   it('behaves as "no results" while the table does not exist', async () => { expect(await seasonResults(memoryDb(), '2026-27')).toEqual([]); });
 });
