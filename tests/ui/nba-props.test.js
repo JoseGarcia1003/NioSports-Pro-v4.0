@@ -48,7 +48,9 @@ describe('NBA props board', () => {
     const panel = screen.getByRole('region', { name: 'Estimación del modelo' });
     expect(panel.textContent).toContain('26,4');
     expect(panel.textContent).toContain('entre 16 y 37');
-    expect(panel.textContent).toContain('no conoce lesiones');
+    expect(panel.textContent).toContain('No conoce lesiones');
+    expect(panel.textContent).toContain('En prueba');
+    expect(panel.textContent).toContain('todavía no ha demostrado ser más preciso que las casas');
     await fireEvent.click(screen.getByRole('button', { name: 'REB' }));
     expect(screen.queryByRole('region', { name: 'Estimación del modelo' })).toBeNull();
     cleanup(); resetNbaBoard();

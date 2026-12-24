@@ -16,7 +16,7 @@
 </script>
 
 <section class="projection" aria-labelledby="projection-title">
-  <h3 id="projection-title">Estimación del modelo</h3>
+  <div class="top"><h3 id="projection-title">Estimación del modelo</h3><span class="trial">En prueba</span></div>
   <div class="figures">
     <p><b>{decimals(projection.mean)}</b><span>{unit} esperados</span></p>
     <p><b class="gold">{pct(p)}</b><span>{side === 'under' ? 'menos' : 'más'} de {decimals(line)}{#if odds.push >= .005}, {pct(odds.push)} exacto{/if}</span></p>
@@ -26,12 +26,14 @@
     <i class="mean" style={`left:${at(projection.mean)}`}></i>
     <i class="line" style={`left:${at(line)}`}></i>
   </div>
-  <p class="note"><span class="key"></span> línea {decimals(line)} · franja: entre {low} y {high} en 8 de cada 10 casos estimados. El modelo no conoce lesiones ni alineaciones y no garantiza resultados. <a href="/transparencia">Cómo se prueba</a></p>
+  <p class="note"><span class="key"></span> línea {decimals(line)} · franja: entre {low} y {high} en 8 de cada 10 casos estimados. No conoce lesiones ni alineaciones y todavía no ha demostrado ser más preciso que las casas: no es una recomendación de apuesta. <a href="/transparencia">Ver resultados</a></p>
 </section>
 
 <style>
   .projection { padding: 18px 0 0; margin: 0 0 18px; border-top: 1px solid var(--nio-border); }
-  h3 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 22px; margin: 0 0 14px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .trial { padding: 4px 10px; border-radius: 999px; background: var(--nio-gold-soft); border: 1px solid var(--nio-gold-border); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  h3 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 22px; margin: 0; }
   .figures { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .figures p { margin: 0; display: grid; gap: 4px; }
   .figures b { font-family: var(--font-display); font-weight: 800; font-size: 46px; line-height: .9; }
