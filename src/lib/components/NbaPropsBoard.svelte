@@ -6,6 +6,8 @@
   import { analyseProp } from '$lib/nba/analysis.js';
   import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
   import { fetchBoard, keptBoard } from '$lib/stores/nba-board.js';
+  import { projectionLine } from '$lib/stats/calibration.js';
+  import ProjectionStrip from './ProjectionStrip.svelte';
   import { page } from '$app/stores';
   import NbaTeamsBoard from './NbaTeamsBoard.svelte';
   import StaleNotice from './StaleNotice.svelte';
@@ -265,6 +267,10 @@
               <div class={tone(h)}><span>{label}</span><b>{pct(h)}</b><small>{h.hits} de {h.over + h.under}</small></div>
             {/each}
           </div>
+          {#if !statsStale && detail.p.projections?.stats?.[stat]}
+            {@const projection = detail.p.projections.stats[stat]}
+            <ProjectionStrip {projection} line={detail.line} odds={projectionLine(projection, detail.line)} {side} unit={STATS[stat].label.toLowerCase()} />
+          {/if}
           <section class="reading" aria-labelledby="reading-title">
             <div class="reading-head">
               <h3 id="reading-title">Lectura de los datos</h3>

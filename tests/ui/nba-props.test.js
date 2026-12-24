@@ -38,6 +38,27 @@ describe('NBA props board', () => {
     expect(screen.getByRole('table').textContent).toContain('1,5');
   });
 
+  it('shows the model estimate only with current statistics and a model for that market', async () => {
+    const projections = { model: 'nba-props@1.0.0', stats: { pts: { mean: 26.4, variance: 60, interval80: [16, 37], calibration: null } } };
+    const fresh = { ...payload, statsFresh: true, players: [{ ...payload.players[0], projections }] };
+    vi.stubGlobal('fetch', respond(fresh));
+    const screen = render(NbaPropsBoard);
+    await waitFor(() => expect(screen.getByText('Jayson Tatum')).toBeTruthy());
+    await fireEvent.click(screen.getByRole('button', { name: /Jayson Tatum/ }));
+    const panel = screen.getByRole('region', { name: 'Estimación del modelo' });
+    expect(panel.textContent).toContain('26,4');
+    expect(panel.textContent).toContain('entre 16 y 37');
+    expect(panel.textContent).toContain('no conoce lesiones');
+    await fireEvent.click(screen.getByRole('button', { name: 'REB' }));
+    expect(screen.queryByRole('region', { name: 'Estimación del modelo' })).toBeNull();
+    cleanup(); resetNbaBoard();
+    vi.stubGlobal('fetch', respond({ ...fresh, statsFresh: false }));
+    const stale = render(NbaPropsBoard);
+    await waitFor(() => expect(stale.getByText('Jayson Tatum')).toBeTruthy());
+    await fireEvent.click(stale.getByRole('button', { name: /Jayson Tatum/ }));
+    expect(stale.queryByRole('region', { name: 'Estimación del modelo' })).toBeNull();
+  });
+
   it('opens the detail with L5/L10/L20/season', async () => {
     vi.stubGlobal('fetch', respond(payload));
     const screen = render(NbaPropsBoard);

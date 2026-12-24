@@ -7,7 +7,7 @@ export const SPORTS_CONFIG = Object.freeze({
   nba: {
     id: 'nba', name: 'Baloncesto (NBA)', timezone: 'America/New_York',
     markets: ['points', 'rebounds', 'assists', 'pra', 'team_points', 'game_total'],
-    modelled: { points: 'nba-points@1.0.0' },
+    modelled: { points: 'nba-props@1.0.0', rebounds: 'nba-props@1.0.0', assists: 'nba-props@1.0.0' },
     providers: { schedule: ['balldontlie'], results: ['balldontlie'], boxscores: ['nba-stats-ingest'], odds: ['the-odds-api'], injuries: [], lineups: [] },
     freshness: { boxScores: { maxAgeDays: 3 }, odds: { maxAgeHours: 8 }, schedule: { maxAgeHours: 12 } }
   },

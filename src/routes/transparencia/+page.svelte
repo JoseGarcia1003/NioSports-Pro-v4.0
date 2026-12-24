@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { MIN_SAMPLE } from '$lib/stats/calibration.js';
+  import { STATS } from '$lib/nba/props.js';
   import { groupLabel, modelLabel } from '$lib/product/labels.js';
 
   // Public track record from the sealed ledger, plus each model's out-of-sample
@@ -16,6 +17,8 @@
   $: r = data?.record;
   $: m = data?.models?.[0];
   $: bt = m?.backtest;
+  $: tests = bt ? [{ title: 'Periodo de prueba', ...bt.test }, ...(bt.newSeason ? [{ title: 'Inicio de la temporada siguiente', ...bt.newSeason }] : [])] : [];
+  const date = d => d.split('-').reverse().join('/');
   // Reliability chart geometry (0..1 on both axes).
   const W = 340, P = 44;
   const x = v => P + v * (W - 2 * P), y = v => W - P - v * (W - 2 * P);
@@ -84,13 +87,19 @@
       <section class="block model" aria-labelledby="bt-title">
         <h2 id="bt-title">{modelLabel(`${m.id}@${m.version}`)}</h2>
         <p class="warn" role="note"><b>Esto es una prueba histórica, no resultados publicados.</b> {bt.protocol} {bt.line}</p>
-        <dl class="metrics">
-          <div><dt>Partidos de prueba</dt><dd>{bt.testGames.toLocaleString('es')}</dd></div>
-          <div><dt>Brier modelo</dt><dd>{num(bt.calibrated.brier)}</dd></div>
-          <div><dt>Brier regla L10</dt><dd>{num(bt.naiveL10.brier)}</dd></div>
-          <div><dt>Mejora sobre tasa base</dt><dd>{pct(bt.calibrated.skillVsBaseRate)}</dd></div>
-          <div><dt>Cobertura intervalo 80 %</dt><dd>{pct(bt.interval80.coverage)}</dd></div>
-        </dl>
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div class="scroller results" tabindex="0" role="region" aria-label="Resultados de la prueba histórica por estadística">
+          <table>
+            <thead><tr><th scope="col">Estadística</th><th scope="col">Casos</th><th scope="col">Brier modelo</th><th scope="col">Brier regla L10</th><th scope="col">Mejora sobre tasa base</th><th scope="col">Error medio</th><th scope="col">Cobertura 80 %</th></tr></thead>
+            <tbody>
+              {#each tests as t}
+                <tr class="group"><th scope="rowgroup" colspan="7">{t.title}: {date(t.from)} – {date(t.to)}</th></tr>
+                {#each Object.entries(t.stats) as [stat, v]}<tr><th scope="row">{STATS[stat].label}</th><td>{v.n.toLocaleString('es')}</td><td>{num(v.brier)}</td><td>{num(v.l10.brier)}</td><td>{pct(v.skillVsBaseRate)}</td><td>{num(v.mae, 2)}</td><td>{pct(v.coverage80)}</td></tr>{/each}
+              {/each}
+            </tbody>
+          </table>
+        </div>
+        <p class="muted small">En puntos, el modelo anterior obtuvo un Brier de {num(bt.test.stats.pts.previous.brier)} en el mismo periodo y el actual, {num(bt.test.stats.pts.brier)}. {#if bt.newSeason}En el arranque de la temporada nueva, con pocos días de muestra, el anterior marcó {num(bt.newSeason.stats.pts.previous.brier)} y el actual {num(bt.newSeason.stats.pts.brier)}.{/if}</p>
         <figure class="chart">
           <svg viewBox={`0 0 ${W} ${W}`} role="img" aria-labelledby="rel-cap">
             <line x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} class="diag" />
@@ -98,20 +107,20 @@
             {#each [0, 0.25, 0.5, 0.75, 1] as t}<line class="grid" x1={x(t)} y1={y(0)} x2={x(t)} y2={y(1)} /><line class="grid" x1={x(0)} y1={y(t)} x2={x(1)} y2={y(t)} /><text x={x(t)} y={y(0) + 16} text-anchor="middle">{t * 100} %</text><text x={x(0) - 8} y={y(t) + 4} text-anchor="end">{t * 100} %</text>{/each}
             <text class="title" x={(x(0) + x(1)) / 2} y={W - 4} text-anchor="middle">Probabilidad estimada</text>
             <text class="title" transform={`translate(12 ${(y(0) + y(1)) / 2}) rotate(-90)`} text-anchor="middle">Frecuencia real</text>
-            <polyline class="curve" points={bt.calibrated.reliability.map(b => `${x(b.meanP)},${y(b.observed)}`).join(' ')} />
-            {#each bt.calibrated.reliability as b}<circle class:thin={b.n < 30} cx={x(b.meanP)} cy={y(b.observed)} r={Math.max(3, Math.min(8, Math.sqrt(b.n) / 2.6))}><title>{b.bin}: prob. media {pct(b.meanP)}, real {pct(b.observed)} (n={b.n})</title></circle>{/each}
+            <polyline class="curve" points={bt.test.stats.pts.reliability.map(b => `${x(b.meanP)},${y(b.observed)}`).join(' ')} />
+            {#each bt.test.stats.pts.reliability as b}<circle class:thin={b.n < 30} cx={x(b.meanP)} cy={y(b.observed)} r={Math.max(3, Math.min(8, Math.sqrt(b.n) / 2.6))}><title>{b.bin}: prob. media {pct(b.meanP)}, real {pct(b.observed)} (n={b.n})</title></circle>{/each}
           </svg>
-          <figcaption id="rel-cap">Curva de calibración (prueba histórica): eje horizontal, probabilidad estimada; vertical, frecuencia observada. La diagonal es la calibración perfecta; el tamaño del punto refleja el número de casos; los puntos atenuados tienen menos de 30 casos y son poco fiables.</figcaption>
+          <figcaption id="rel-cap">Curva de calibración de puntos (prueba histórica): eje horizontal, probabilidad estimada; vertical, frecuencia observada. La diagonal es la calibración perfecta; el tamaño del punto refleja el número de casos; los puntos atenuados tienen menos de 30 casos y son poco fiables.</figcaption>
         </figure>
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div class="scroller" tabindex="0" role="region" aria-label="Tabla de calibración">
           <table>
             <thead><tr><th scope="col">Tramo</th><th scope="col">Casos</th><th scope="col">Prob. media</th><th scope="col">Frecuencia real</th></tr></thead>
-            <tbody>{#each bt.calibrated.reliability as b}<tr><th scope="row">{b.bin}</th><td>{b.n}</td><td>{pct(b.meanP)}</td><td>{pct(b.observed)}</td></tr>{/each}</tbody>
+            <tbody>{#each bt.test.stats.pts.reliability as b}<tr><th scope="row">{b.bin}</th><td>{b.n}</td><td>{pct(b.meanP)}</td><td>{pct(b.observed)}</td></tr>{/each}</tbody>
           </table>
         </div>
         <h3>Limitaciones</h3>
-        <ul>{#each bt.limitations as l}<li>{l}</li>{/each}<li>{bt.rejected}</li></ul>
+        <ul>{#each bt.limitations as l}<li>{l}</li>{/each}</ul>
         <h3>Registro de cambios</h3>
         <ul>{#each m.changelog as c}<li>{c}</li>{/each}</ul>
       </section>
@@ -146,6 +155,8 @@
   th, td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--nio-border); white-space: nowrap; }
   th[scope='row'], thead th:first-child { text-align: left; }
   thead th { background: var(--nio-raised); color: var(--nio-muted); font-size: 13px; }
+  .results { margin-bottom: 10px; }
+  .group th[scope='rowgroup'] { background: var(--nio-raised); font-weight: 600; text-align: left; }
   .chart { margin: 0 0 14px; display: grid; gap: 8px; max-width: 440px; }
   .chart svg { width: 100%; height: auto; }
   .chart text { font-size: 13px; fill: var(--nio-muted); }

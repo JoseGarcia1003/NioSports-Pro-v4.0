@@ -1,0 +1,49 @@
+<script>
+  const decimals = n => n.toLocaleString('es', { maximumFractionDigits: 1 });
+  // The model's estimate for one player and statistic: where it expects the
+  // result, how wide its 80 % interval is, and where the line falls inside it.
+  export let projection;
+  export let line;
+  export let odds;
+  export let side = 'over';
+  export let unit = '';
+
+  const pct = v => `${Math.round(v * 100)} %`;
+  $: [low, high] = projection.interval80;
+  $: top = Math.max(high, line, projection.mean) * 1.15 || 1;
+  $: at = v => `${Math.min(100, Math.max(0, (v / top) * 100))}%`;
+  $: p = side === 'under' ? odds.under : odds.over;
+</script>
+
+<section class="projection" aria-labelledby="projection-title">
+  <h3 id="projection-title">Estimación del modelo</h3>
+  <div class="figures">
+    <p><b>{decimals(projection.mean)}</b><span>{unit} esperados</span></p>
+    <p><b class="gold">{pct(p)}</b><span>{side === 'under' ? 'menos' : 'más'} de {decimals(line)}{#if odds.push >= .005}, {pct(odds.push)} exacto{/if}</span></p>
+  </div>
+  <div class="strip" role="img" aria-label={`Entre ${low} y ${high} en 8 de cada 10 casos estimados. Media ${decimals(projection.mean)}, línea ${decimals(line)}`}>
+    <i class="range" style={`left:${at(low)};right:calc(100% - ${at(high)})`}></i>
+    <i class="mean" style={`left:${at(projection.mean)}`}></i>
+    <i class="line" style={`left:${at(line)}`}></i>
+  </div>
+  <p class="note"><span class="key"></span> línea {decimals(line)} · franja: entre {low} y {high} en 8 de cada 10 casos estimados. El modelo no conoce lesiones ni alineaciones y no garantiza resultados. <a href="/transparencia">Cómo se prueba</a></p>
+</section>
+
+<style>
+  .projection { padding: 18px 0 0; margin: 0 0 18px; border-top: 1px solid var(--nio-border); }
+  h3 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 22px; margin: 0 0 14px; }
+  .figures { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .figures p { margin: 0; display: grid; gap: 4px; }
+  .figures b { font-family: var(--font-display); font-weight: 800; font-size: 46px; line-height: .9; }
+  .figures .gold { color: var(--nio-accent); }
+  .figures span { font-size: 14px; color: var(--nio-muted); }
+  .strip { position: relative; height: 34px; margin: 16px 0 10px; border-radius: 8px; background: var(--nio-raised); overflow: hidden; }
+  .strip i { position: absolute; top: 0; bottom: 0; }
+  .range { background: color-mix(in srgb, var(--nio-ink) 22%, transparent); }
+  .mean { width: 2px; margin-left: -1px; background: var(--nio-ink); }
+  .line { width: 4px; margin-left: -2px; background: var(--nio-gold); transform: skewX(-14deg); transition: left .25s cubic-bezier(.2, .7, .2, 1); }
+  .note { margin: 0; font-size: 13px; line-height: 1.55; color: var(--nio-muted); }
+  .key { display: inline-block; width: 4px; height: 12px; margin: 0 5px -1px 2px; background: var(--nio-gold); transform: skewX(-14deg); }
+  .note a { color: var(--nio-accent); }
+  @media (prefers-reduced-motion: reduce) { .line { transition: none; } }
+</style>

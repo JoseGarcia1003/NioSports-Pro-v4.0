@@ -1,19 +1,22 @@
 // Daily NBA signals: points props whose rule-based reading is clearly favourable
-// against the sportsbook consensus line. Built once, sealed before tip-off,
+// against the sportsbook consensus line AND backed by the model's probability (on
+// past games, readings the model contradicted hit less than half). Built once, sealed before tip-off,
 // settled later from box scores. A signal is a summary of evidence, not a promise.
 import { toGame, hitRate, sided } from './props.js';
 import { analyseProp } from './analysis.js';
 import { playerKey } from '$lib/product/teams.js';
-import { pointsDistribution, probabilityFor } from '$lib/models/nba-points.js';
+import { probabilityFor } from '$lib/models/nba-props-model.js';
+import { MIN_PROBABILITY, MAX_SIGNALS } from './signal-policy.js';
 
-export const SIGNAL_METHOD = 'reading-v1';
-export const MAX_SIGNALS = 12;
+export const SIGNAL_METHOD = 'reading-model-v2';
+export { MAX_SIGNALS };
 
 /**
- * @param {{ players: any[], market: Record<string, any>, games: any[], defense?: any, now?: number }} input
+ * @param {{ players: any[], market: Record<string, any>, games: any[], defense?: any, forecasts: Map<number, any>, now?: number }} input
+ *   forecasts: model distributions by player id (server/nba-forecast.js);
  *   players: board rows (tuples in `games`); market: player-points consensus by playerKey.
  */
-export function buildSignals({ players, market, games, defense = null, now = Date.now() }) {
+export function buildSignals({ players, market, games, defense = null, forecasts, now = Date.now() }) {
   const start = new Map(games.map(g => [g.id, Date.parse(g.datetime)]));
   const out = [];
   for (const p of players) {
@@ -22,9 +25,11 @@ export function buildSignals({ players, market, games, defense = null, now = Dat
     const m = market?.[playerKey(p.name)];
     if (!m || !Number.isFinite(m.consensus)) continue;
     const history = p.games.map(toGame);
-    const tipDay = new Date(tip).toISOString().slice(0, 10);
-    const dist = pointsDistribution(history.map(g => ({ date: g.date, pts: g.raw[4], minutes: g.minutes })), tipDay);
+    const dist = forecasts.get(p.id)?.pts;
+    if (!dist) continue; // no probability, no signal
     for (const side of ['over', 'under']) {
+      const model = probabilityFor(dist, m.consensus, side);
+      if (model.p < MIN_PROBABILITY) continue;
       const r = analyseProp({ games: history, history, stat: 'pts', side, line: m.consensus, opponent: p.opp, home: p.home, defense });
       if (r.reading !== 'favorable') continue;
       const l10 = sided(hitRate(history, 'pts', m.consensus, 10), side);
@@ -32,14 +37,13 @@ export function buildSignals({ players, market, games, defense = null, now = Dat
         playerId: p.id, name: p.name, team: p.team, opponent: p.opp, home: p.home, gameId: p.gameId,
         tipoff: new Date(tip).toISOString(), stat: 'pts', side, line: m.consensus, books: m.books.length,
         favour: r.favour, against: r.against, l10: { hits: l10.hits, n: l10.over + l10.under },
-        // Quantitative probability from the versioned model; the reading only selects.
-        model: probabilityFor(dist, m.consensus, side),
+        model,
         findings: r.findings.filter(f => f.weight !== 0).map(f => ({ weight: f.weight, title: f.title, text: f.text }))
       });
     }
   }
   return out
-    .sort((a, b) => (b.favour - b.against) - (a.favour - a.against) || b.l10.hits / (b.l10.n || 1) - a.l10.hits / (a.l10.n || 1))
+    .sort((a, b) => b.model.p - a.model.p || (b.favour - b.against) - (a.favour - a.against))
     .slice(0, MAX_SIGNALS);
 }
 

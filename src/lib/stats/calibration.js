@@ -1,7 +1,7 @@
 // Scoring and calibration of probabilistic forecasts. A forecast is
 // { p: probability the predicted side wins, outcome: 'hit'|'miss'|'push'|'void'|'pending' }.
 // Only hits and misses are scored; pushes, voids and pending are counted, never dropped silently.
-import { wilson } from './distributions.js';
+import { countPmf, lineProbabilities, wilson } from './distributions.js';
 
 const EPS = 1e-6;
 /** Minimum decided forecasts before any rate is described as more than anecdotal. */
@@ -64,3 +64,14 @@ export function fitPlatt(forecasts, iterations = 50) {
   return { a, b, n: d.length };
 }
 export const applyPlatt = (p, c) => (c ? sigmoid(c.a + c.b * logit(Math.min(1 - EPS, Math.max(EPS, p)))) : p);
+
+/** Recalibrated over/push/under shares; a push (whole-number line) keeps its own share. */
+export function calibratedLine(pmf, line, calibration) {
+  const { over, push } = lineProbabilities(pmf, line);
+  const decided = 1 - push;
+  const p = decided > 0 ? decided * applyPlatt(over / decided, calibration) : 0;
+  return { over: p, push, under: Math.max(0, decided - p) };
+}
+
+/** Over/push/under of any line from a published projection { mean, variance, calibration }. */
+export const projectionLine = (projection, line) => calibratedLine(countPmf(projection.mean, projection.variance, 100), line, projection.calibration);

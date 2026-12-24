@@ -7,7 +7,7 @@ Plataforma de análisis deportivo en español: props de jugadores y de equipo de
 ## Qué hay
 
 - **NBA**: partidos, props de jugadores (L5/L10/L20/temporada, local/visitante, con/sin compañero, defensa rival), mercado de puntos, estadísticas y clasificación desde el box score oficial.
-- **Modelo `nba-points@1.0.0`**: probabilidad e intervalo 80 % por prop, validado con prueba temporal reproducible (`scripts/backtest-nba-points.mjs`).
+- **Modelo `nba-props@1.0.0`**: probabilidad e intervalo 80 % para puntos, rebotes, asistencias y triples, validado con prueba temporal (`scripts/train-nba-props.mjs`). `nba-points@1.0.0` queda como referencia histórica.
 - **Señales selladas**: cadena SHA-256 verificada por la base de datos, anclaje OpenTimestamps y verificación en el navegador (`/verificar`).
 - **Transparencia**: acierto con intervalos de Wilson, Brier, log loss y calibración (`/transparencia`).
 - **Multideporte**: adaptadores de proveedores con reintentos, límites, validación, caché y estado honesto por deporte (`/deportes`).
