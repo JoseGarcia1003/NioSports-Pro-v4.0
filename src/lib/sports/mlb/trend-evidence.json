@@ -1,0 +1,458 @@
+{
+ "measuredAt": "2026-12-24",
+ "from": "2021-04-01",
+ "to": "2026-09-27",
+ "games": 14580,
+ "seasons": [
+  2021,
+  2022,
+  2023,
+  2024,
+  2025,
+  2026
+ ],
+ "kinds": {
+  "vs_opponent": {
+   "pairs": 19310,
+   "subjects": 680,
+   "share": 0.006908,
+   "interval": [
+    -0.006904,
+    0.02137
+   ],
+   "repeats": false,
+   "k": null
+  },
+  "vs_opponent_pitcher": {
+   "pairs": 1444,
+   "subjects": 225,
+   "share": 0.07156,
+   "interval": [
+    0.022,
+    0.1269
+   ],
+   "repeats": false,
+   "k": 35.67
+  },
+  "venue_player": {
+   "pairs": 1565,
+   "subjects": 560,
+   "share": 0.06479,
+   "interval": [
+    0.0149,
+    0.1117
+   ],
+   "repeats": false,
+   "k": 790.7
+  },
+  "split": {
+   "pairs": 1187,
+   "subjects": 445,
+   "share": 0.09598,
+   "interval": [
+    0.04481,
+    0.1482
+   ],
+   "repeats": false,
+   "k": 322
+  },
+  "h2h": {
+   "pairs": 3660,
+   "subjects": 30,
+   "share": 0.06766,
+   "interval": [
+    0.04008,
+    0.0959
+   ],
+   "repeats": false,
+   "k": 126.6
+  },
+  "venue": {
+   "pairs": 150,
+   "subjects": 30,
+   "share": 0.07523,
+   "interval": [
+    -0.1127,
+    0.2314
+   ],
+   "repeats": false,
+   "k": null
+  },
+  "form": {
+   "pairs": 720,
+   "subjects": 30,
+   "share": 0.09743,
+   "interval": [
+    0.01297,
+    0.178
+   ],
+   "repeats": false,
+   "k": 92.64
+  },
+  "absence_team": {
+   "pairs": 434,
+   "subjects": 30,
+   "share": 0.01986,
+   "interval": [
+    -0.07571,
+    0.1137
+   ],
+   "repeats": false,
+   "k": null
+  },
+  "absence_player": {
+   "pairs": 794,
+   "subjects": 30,
+   "share": 0.009757,
+   "interval": [
+    -0.04928,
+    0.06775
+   ],
+   "repeats": false,
+   "k": null
+  },
+  "park": {
+   "pairs": 150,
+   "subjects": 30,
+   "share": 0.4093,
+   "interval": [
+    0.1068,
+    0.627
+   ],
+   "repeats": true,
+   "k": 116.9
+  }
+ },
+ "sides": {
+  "L": {
+   "hits": {
+    "gap": -0.03757,
+    "repeats": true,
+    "bySeason": [
+     {
+      "season": 2021,
+      "gap": -0.06135,
+      "games": 2522
+     },
+     {
+      "season": 2022,
+      "gap": -0.05305,
+      "games": 2214
+     },
+     {
+      "season": 2023,
+      "gap": -0.05782,
+      "games": 2102
+     },
+     {
+      "season": 2024,
+      "gap": -0.009043,
+      "games": 2185
+     },
+     {
+      "season": 2025,
+      "gap": -0.05442,
+      "games": 2399
+     },
+     {
+      "season": 2026,
+      "gap": -0.00362,
+      "games": 3384
+     }
+    ]
+   },
+   "bases": {
+    "gap": -0.1412,
+    "repeats": true,
+    "bySeason": [
+     {
+      "season": 2021,
+      "gap": -0.1719,
+      "games": 2522
+     },
+     {
+      "season": 2022,
+      "gap": -0.1873,
+      "games": 2214
+     },
+     {
+      "season": 2023,
+      "gap": -0.1604,
+      "games": 2102
+     },
+     {
+      "season": 2024,
+      "gap": -0.133,
+      "games": 2185
+     },
+     {
+      "season": 2025,
+      "gap": -0.1573,
+      "games": 2399
+     },
+     {
+      "season": 2026,
+      "gap": -0.06993,
+      "games": 3384
+     }
+    ]
+   },
+   "strikeouts": {
+    "gap": 0.03926,
+    "repeats": false,
+    "bySeason": [
+     {
+      "season": 2021,
+      "gap": 0.04615,
+      "games": 2522
+     },
+     {
+      "season": 2022,
+      "gap": 0.04459,
+      "games": 2214
+     },
+     {
+      "season": 2023,
+      "gap": -0.0003073,
+      "games": 2102
+     },
+     {
+      "season": 2024,
+      "gap": 0.0477,
+      "games": 2185
+     },
+     {
+      "season": 2025,
+      "gap": 0.07181,
+      "games": 2399
+     },
+     {
+      "season": 2026,
+      "gap": 0.02668,
+      "games": 3384
+     }
+    ]
+   }
+  },
+  "R": {
+   "hits": {
+    "gap": 0.03397,
+    "repeats": true,
+    "bySeason": [
+     {
+      "season": 2021,
+      "gap": 0.03804,
+      "games": 7429
+     },
+     {
+      "season": 2022,
+      "gap": 0.01648,
+      "games": 7202
+     },
+     {
+      "season": 2023,
+      "gap": 0.05035,
+      "games": 6730
+     },
+     {
+      "season": 2024,
+      "gap": 0.03244,
+      "games": 6624
+     },
+     {
+      "season": 2025,
+      "gap": 0.01738,
+      "games": 5956
+     },
+     {
+      "season": 2026,
+      "gap": 0.04968,
+      "games": 6014
+     }
+    ]
+   },
+   "bases": {
+    "gap": 0.08387,
+    "repeats": true,
+    "bySeason": [
+     {
+      "season": 2021,
+      "gap": 0.08783,
+      "games": 7429
+     },
+     {
+      "season": 2022,
+      "gap": 0.0611,
+      "games": 7202
+     },
+     {
+      "season": 2023,
+      "gap": 0.132,
+      "games": 6730
+     },
+     {
+      "season": 2024,
+      "gap": 0.05771,
+      "games": 6624
+     },
+     {
+      "season": 2025,
+      "gap": 0.06312,
+      "games": 5956
+     },
+     {
+      "season": 2026,
+      "gap": 0.1018,
+      "games": 6014
+     }
+    ]
+   },
+   "strikeouts": {
+    "gap": -0.02705,
+    "repeats": true,
+    "bySeason": [
+     {
+      "season": 2021,
+      "gap": -0.04712,
+      "games": 7429
+     },
+     {
+      "season": 2022,
+      "gap": -0.005544,
+      "games": 7202
+     },
+     {
+      "season": 2023,
+      "gap": -0.04425,
+      "games": 6730
+     },
+     {
+      "season": 2024,
+      "gap": -0.01359,
+      "games": 6624
+     },
+     {
+      "season": 2025,
+      "gap": -0.01376,
+      "games": 5956
+     },
+     {
+      "season": 2026,
+      "gap": -0.03679,
+      "games": 6014
+     }
+    ]
+   }
+  },
+  "B": {
+   "hits": {
+    "gap": 0.05162,
+    "repeats": false,
+    "bySeason": [
+     {
+      "season": 2021,
+      "gap": 0.06955,
+      "games": 1307
+     },
+     {
+      "season": 2022,
+      "gap": 0.07187,
+      "games": 1389
+     },
+     {
+      "season": 2023,
+      "gap": 0.1046,
+      "games": 1174
+     },
+     {
+      "season": 2024,
+      "gap": 0.006686,
+      "games": 1148
+     },
+     {
+      "season": 2025,
+      "gap": -0.02129,
+      "games": 1077
+     },
+     {
+      "season": 2026,
+      "gap": 0.06424,
+      "games": 1297
+     }
+    ]
+   },
+   "bases": {
+    "gap": 0.05038,
+    "repeats": false,
+    "bySeason": [
+     {
+      "season": 2021,
+      "gap": 0.01571,
+      "games": 1307
+     },
+     {
+      "season": 2022,
+      "gap": 0.09607,
+      "games": 1389
+     },
+     {
+      "season": 2023,
+      "gap": 0.1264,
+      "games": 1174
+     },
+     {
+      "season": 2024,
+      "gap": 0.005536,
+      "games": 1148
+     },
+     {
+      "season": 2025,
+      "gap": -0.04229,
+      "games": 1077
+     },
+     {
+      "season": 2026,
+      "gap": 0.08423,
+      "games": 1297
+     }
+    ]
+   },
+   "strikeouts": {
+    "gap": -0.02297,
+    "repeats": false,
+    "bySeason": [
+     {
+      "season": 2021,
+      "gap": -0.06289,
+      "games": 1307
+     },
+     {
+      "season": 2022,
+      "gap": -0.03435,
+      "games": 1389
+     },
+     {
+      "season": 2023,
+      "gap": -0.04213,
+      "games": 1174
+     },
+     {
+      "season": 2024,
+      "gap": -0.003772,
+      "games": 1148
+     },
+     {
+      "season": 2025,
+      "gap": 0.002878,
+      "games": 1077
+     },
+     {
+      "season": 2026,
+      "gap": 0.008324,
+      "games": 1297
+     }
+    ]
+   }
+  }
+ }
+}

@@ -1,5 +1,13 @@
 # Punto de control — leer antes de continuar
 
+## VIGENTE — Fútbol, tenis y béisbol completos (24 de diciembre de 2026)
+
+- Rama `claude/project-thread-4cl2j4`. Quince páginas públicas nuevas: `/deportes/{futbol,mlb,tenis}` y sus secciones. Modelos, pruebas, qué tendencias se repiten y cómo reconstruir los datos: `docs/ARCHITECTURE.md`, sección 4 ter.
+- La tarea diaria añade `wikipedia` (`src/lib/server/wikipedia-refresh.js`): no necesita clave ni migración; guarda `football:season:*` y `tennis:season:*` en `provider_cache`. Probada con las páginas reales; **falta comprobar la primera ejecución en producción** (`ingest_runs`, proveedor `wikipedia`).
+- `mlb-statsapi` se retiró por sus términos no comerciales; el calendario usa balldontlie y queda sin verificar hasta que haya partidos.
+- Límites: sin estadísticas de jugadores de MLB durante 2027 (exige proveedor de pago), sin alineaciones, lesiones ni cuotas en estos tres deportes, y sin fecha exacta de cada partido de tenis.
+- `/tennis` redirige a `/deportes/tenis`; `/tennis?demo=1` conserva la demostración.
+
 ## VIGENTE — Español e inglés en toda la página (24 de diciembre de 2026)
 
 - Toda la interfaz se ve en español o inglés. Se elige en Cuenta › Preferencias o con el botón ES/EN del menú, la portada y el acceso; sin elección se usa el idioma del navegador. Cómo escribir textos nuevos: `docs/I18N.md` (obligatorio en cada pantalla nueva; `tests/unit/i18n.test.js` falla si falta el inglés).

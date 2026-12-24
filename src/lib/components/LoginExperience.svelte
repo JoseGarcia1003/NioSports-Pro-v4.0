@@ -64,7 +64,7 @@
   <section class="access-story" aria-label="NioSports Pro">
     <div class="story-glow" aria-hidden="true"></div>
     <a class="story-brand" href={link('/')} aria-label={tr('NioSports Pro — Inicio')}><Logo size={36} /></a>
-    <div class="story-copy"><span class="story-eyebrow">{tr('NBA · TENIS · BANKROLL')}</span><h2>{tr('El partido,')} <br />{tr('explicado')} <br /><span>{tr('con datos.')}</span></h2>
+    <div class="story-copy"><span class="story-eyebrow">{tr('NBA · FÚTBOL · TENIS · MLB')}</span><h2>{tr('El partido,')} <br />{tr('explicado')} <br /><span>{tr('con datos.')}</span></h2>
       <ul class="story-points">
         <li><b>Props NBA</b> {tr('con tasa de acierto L5, L10, L20 y temporada.')}</li>
         <li><b>{tr('Defensa del rival')}</b>{tr(', local o visitante y cara a cara.')}</li>

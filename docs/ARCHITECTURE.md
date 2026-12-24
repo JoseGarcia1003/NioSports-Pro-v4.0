@@ -34,6 +34,9 @@ Tareas programadas (`vercel.json`): `/api/cron/daily` dos veces al día (10:10 y
 | `src/lib/server/daily.js` | Tarea diaria: pasos independientes con plazos |
 | `src/lib/server/nba-schedule.js` | Una copia cacheada del calendario NBA para toda la web |
 | `src/lib/server/signal-edition.js`, `signal-results.js` | Construcción y sellado de la edición; resultados oficiales y anulaciones |
+| `src/lib/sports/{football,mlb,tennis}/` | Lectura de cada fuente, réplica de la historia, cruces y tendencias (funciones puras) |
+| `src/lib/server/{football,mlb,tennis}.js` | Vistas de cada sección; unen los archivos de `sports-data/` con la copia diaria |
+| `src/lib/server/wikipedia-refresh.js` | Actualización diaria de fútbol y tenis con controles antes de guardar |
 | `src/lib/server/dashboard.js` | Datos del panel Hoy en una sola petición |
 | `src/lib/bankroll/metrics.js` | Acierto, yield y ROI con definiciones explícitas |
 | `src/lib/nba/` | Lógica NBA existente: props, lectura por reglas, señales, temporada |
@@ -104,6 +107,31 @@ La IA no produce probabilidades: solo explica una ficha de datos y su texto pasa
 - Límites: dos temporadas; ausencia = no jugó (incluye descansos); sin parte de lesiones; asociación, no causa. La medición no publica probabilidades ni alimenta el modelo.
 - Repetir la medición cuando `nba_results` tenga las cinco temporadas anteriores, que `syncPastResults` carga sola (dos peticiones por minuto como máximo, tarea diaria y visitas a la página). Exportar filas a CSV con la cabecera indicada en el script.
 - Los box scores incompletos (menos de 235 minutos por equipo o puntos distintos del resultado final) se excluyen.
+
+## 4 ter. Fútbol, béisbol y tenis
+
+Cada deporte tiene las mismas cinco secciones (`src/lib/product/sport-sections.js`): partidos, tendencias, jugadores, estadísticas y clasificación (ranking en tenis). Son páginas públicas, en español e inglés.
+
+| Deporte | Modelo | Ajustes fijados con | Prueba fuera de muestra (pérdida logarítmica, modelo / referencia) | Acierta el favorito |
+|---|---|---|---|---|
+| Fútbol | `football-goals@1.0.0`: ataque, defensa y localía | 2021-2023 | 2024: 0,991 / 1,074 · 2025: 0,997 / 1,071 · 2026 en curso: 0,996 / 1,069 | 51-52 % (tres resultados) |
+| MLB | `mlb-runs@1.0.0`: bateo, abridor, relevo y estadio | 2022-2024 | 2025: 0,682 / 0,690 · 2026: 0,687 / 0,692 | 55 % |
+| Tenis | `tennis-elo@1.0.0`: nivel por superficie | 2018-2022 | 2023: 0,625 / 0,651 · 2024: 0,620 / 0,650 · 2025: 0,627 / 0,654 · 2026: 0,619 / 0,649 | 64-65 % |
+
+Ninguno se ha comparado con cuotas: superar a la referencia no demuestra ventaja sobre las casas. Evaluaciones completas en `src/lib/models/evaluations/`.
+
+**Qué se repite.** Se mide cuánto de una diferencia queda en los partidos siguientes (`scripts/sports/repeatability.mjs`; resultados en `trend-evidence.json` de cada deporte). Se repiten el efecto del estadio en MLB (41 %), el lado del lanzador como efecto de grupo y la superficie en tenis (27 %). No se repiten el historial entre dos rivales, la racha, las ausencias ni los desempates: se muestran como dato histórico y no cambian la estimación.
+
+**Datos.** `src/lib/server/sports-data/` contiene archivos que se sirven con la web. Los de fútbol (resultados de la temporada) y tenis derivan de Wikipedia y se comparten bajo CC BY-SA 4.0; los de MLB, de Retrosheet, con su aviso visible. Reconstrucción:
+
+```
+NODE_USE_ENV_PROXY=1 node scripts/sports/fetch-wikipedia.mjs <carpeta> <títulos.txt>
+node scripts/sports/build-football.mjs <openfootball> <páginas>
+node scripts/sports/build-tennis.mjs <temporadas y cuadros> <rankings> [--grid]
+node scripts/sports/build-mlb.mjs <retrosheet> && node scripts/sports/train-mlb.mjs <retrosheet>/seasons
+```
+
+Hay que hacerlo una vez por temporada: en enero (Brasil y tenis), en julio o agosto (ligas europeas) y tras publicarse Retrosheet (MLB). Los cuadros de tenis dan la semana del torneo, no el día: las rondas se reparten para conservar el orden.
 
 ## 5. Sellado y verificación
 

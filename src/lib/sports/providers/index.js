@@ -9,6 +9,7 @@ import { provenance } from '../core/contracts.js';
 /** Readiness, from configuration only (no network). */
 export function readiness(adapter, env, sport = null) {
   if (adapter.mode === 'fixture') return { state: 'fixture', label: msg('Datos de prueba (solo desarrollo)') };
+  if (adapter.mode === 'file') return { state: 'archive', label: msg('Archivo por temporada') };
   if (adapter.mode === 'push') return { state: adapter.verified ? 'live' : 'implemented', label: adapter.verified ? msg('Conectado (envío propio)') : msg('Implementado, sin verificar') };
   const missing = adapter.env.filter(k => !env[k]);
   if (missing.length) return { state: 'awaiting_credentials', label: msg('Pendiente de credenciales'), missing };
@@ -63,18 +64,27 @@ export const ADAPTERS = Object.freeze({
         score: { home: f.goals?.home ?? null, away: f.goals?.away ?? null }, provenance: provenance('api-football', at, { externalId: String(f.fixture?.id) }) }));
     }
   },
-  'mlb-statsapi': {
-    id: 'mlb-statsapi', sport: ['mlb'], kinds: ['schedule', 'results'], tier: 'free_public_non_commercial', env: [], verified: true,
-    docs: msg('https://statsapi.mlb.com/api/v1/schedule — verificado con respuestas reales el 2026-11-13. Sus términos limitan el uso a fines no comerciales: hace falta un proveedor con licencia antes de cobrar.'), limits: { capacity: 30, perMs: 60000 },
-    async schedule(day, { fetchImpl, log, limiter, timeoutMs, retries } = {}) {
-      const { body } = await providerRequest(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=${day}`, { provider: 'mlb-statsapi', fetchImpl, log, limiter, timeoutMs, retries });
+  'balldontlie-mlb': {
+    id: 'balldontlie-mlb', sport: ['mlb'], kinds: ['schedule'], tier: 'free', env: ['BALLDONTLIE_API_KEY'], verified: false,
+    docs: 'https://mlb.balldontlie.io', limits: { capacity: 5, perMs: 60000, group: 'balldontlie' },
+    async schedule(day, { env, fetchImpl, log, limiter, timeoutMs, retries } = {}) {
+      const { body } = await providerRequest(`https://api.balldontlie.io/mlb/v1/games?dates[]=${day}&per_page=100`, { provider: 'balldontlie-mlb', headers: { Authorization: env.BALLDONTLIE_API_KEY }, fetchImpl, log, limiter, timeoutMs, retries });
       const at = Date.now();
-      const st = s => (/final|game over|completed/i.test(s || '') ? 'final' : /in progress|manager challenge|delayed/i.test(s || '') ? 'live' : /postponed/i.test(s || '') ? 'postponed' : /cancel/i.test(s || '') ? 'cancelled' : /scheduled|pre-game|warmup/i.test(s || '') ? 'scheduled' : 'unknown');
-      return (body?.dates || []).flatMap(d => d.games || []).map(g => ({ id: `mlb:mlb:${g.gamePk}`, sport: 'mlb', startsAt: g.gameDate, status: st(g.status?.detailedState),
-        home: { id: String(g.teams?.home?.team?.id ?? ''), name: g.teams?.home?.team?.name }, away: { id: String(g.teams?.away?.team?.id ?? ''), name: g.teams?.away?.team?.name },
-        score: { home: g.teams?.home?.score ?? null, away: g.teams?.away?.score ?? null }, provenance: provenance('mlb-statsapi', at, { externalId: String(g.gamePk) }) }));
+      const st = s => ({ scheduled: 'scheduled', delayed: 'scheduled', in_progress: 'live', suspended: 'live', final: 'final', postponed: 'postponed', canceled: 'cancelled', abandoned: 'cancelled' }[s] || 'unknown');
+      return (body?.data || []).map(g => ({ id: `mlb:bdl:${g.id}`, sport: 'mlb', startsAt: g.date, status: st(g.status_state),
+        home: { id: g.home_team?.abbreviation, name: g.home_team?.display_name }, away: { id: g.away_team?.abbreviation, name: g.away_team?.display_name },
+        score: { home: g.home_team_data?.runs ?? null, away: g.away_team_data?.runs ?? null }, provenance: provenance('balldontlie-mlb', at, { externalId: String(g.id) }) }));
     }
   },
+  // Read by wikipedia-refresh.js, not through schedule(): checked on 2026-12-24
+  // with the real pages of the nine leagues, both rankings and the calendars.
+  wikipedia: {
+    id: 'wikipedia', sport: ['football', 'tennis'], kinds: ['schedule', 'results'], tier: 'free_cc_by_sa', env: [], verified: true,
+    docs: 'https://www.mediawiki.org/wiki/API:Etiquette'
+  },
+  // Files that ship with the site and are rebuilt once per season.
+  openfootball: { id: 'openfootball', sport: ['football'], kinds: ['schedule', 'results', 'lineups'], tier: 'free_public_domain', env: [], mode: 'file', verified: true, docs: 'https://github.com/openfootball' },
+  retrosheet: { id: 'retrosheet', sport: ['mlb'], kinds: ['results', 'boxscores', 'lineups'], tier: 'free_with_notice', env: [], mode: 'file', verified: true, docs: 'https://www.retrosheet.org/notice.txt' },
   'tennis-feed': {
     id: 'tennis-feed', sport: ['tennis'], kinds: ['schedule', 'results'], tier: 'to_be_contracted', env: ['TENNIS_FEED_URL', 'TENNIS_API_KEY', 'TENNIS_PROVIDER_ID'], verified: false,
     docs: msg('Contrato propio de dataset validado en src/lib/tennis/domain.js (validateDataset). Requiere un proveedor que lo entregue.')

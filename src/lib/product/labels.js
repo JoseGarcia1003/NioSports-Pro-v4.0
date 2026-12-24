@@ -1,7 +1,7 @@
 // Human labels for internal identifiers. Users never see raw ids such as
 // "nba-points@1.0.0" or "nba:points"; the exact id stays available as a title.
 import { msg, tr } from '$lib/i18n';
-const MODELS = { 'nba-points': msg('Modelo de puntos NBA'), 'nba-props': msg('Modelo de props NBA'), reading: msg('Lectura por reglas') };
+const MODELS = { 'nba-points': msg('Modelo de puntos NBA'), 'nba-props': msg('Modelo de props NBA'), 'football-goals': msg('Modelo de goles de fútbol'), 'mlb-runs': msg('Modelo de carreras MLB'), 'tennis-elo': msg('Modelo de nivel de tenis'), reading: msg('Lectura por reglas') };
 const MARKETS = { points: msg('Puntos de jugador'), rebounds: msg('Rebotes'), assists: msg('Asistencias'), pra: msg('Puntos + rebotes + asistencias'), team_points: msg('Puntos de equipo'),
   game_total: msg('Total del partido'), match_result: msg('Resultado'), total_goals: msg('Total de goles'), both_teams_score: msg('Ambos marcan'), match_winner: msg('Ganador'), total_games: msg('Total de juegos'),
   moneyline: msg('Ganador'), run_total: msg('Total de carreras'), pitcher_strikeouts: msg('Ponches del lanzador') };

@@ -71,16 +71,11 @@ describe('adapters (shapes from the providers\' public documentation; real respo
     expect(validateEvent(fd[0]).ok).toBe(true);
     const af = await ADAPTERS['api-football'].schedule('2026-11-08', { env: { API_FOOTBALL_KEY: 'k' }, fetchImpl: async () => respond(200, { response: [{ fixture: { id: 5, date: '2026-11-08T20:00:00+00:00', status: { short: 'NS' } }, league: { name: 'L' }, teams: { home: { id: 1, name: 'X' }, away: { id: 2, name: 'Y' } }, goals: { home: null, away: null } }] }) });
     expect(validateEvent(af[0]).ok).toBe(true); expect(af[0].status).toBe('scheduled');
-    const mlb = await ADAPTERS['mlb-statsapi'].schedule('2026-09-15', { fetchImpl: async () => respond(200, { dates: [{ games: [{ gamePk: 77, gameDate: '2026-09-15T23:05:00Z', status: { detailedState: 'Final' }, teams: { home: { team: { id: 1, name: 'H' }, score: 4 }, away: { team: { id: 2, name: 'V' }, score: 3 } } }] }] }) });
-    expect(mlb[0]).toMatchObject({ id: 'mlb:mlb:77', status: 'final' }); expect(validateEvent(mlb[0]).ok).toBe(true);
-  });
-  it('MLB adapter normalises a real statsapi response (15 final games on 2026-09-15)', async () => {
-    const real = JSON.parse(readFileSync('tests/fixtures/mlb-schedule-2026-09-15.json', 'utf8'));
-    const events = await ADAPTERS['mlb-statsapi'].schedule('2026-09-15', { fetchImpl: async () => respond(200, real) });
-    expect(events).toHaveLength(15);
-    expect(events.every(e => validateEvent(e).ok && e.status === 'final')).toBe(true);
-    expect(events[0]).toMatchObject({ id: 'mlb:mlb:824466', startsAt: '2026-09-15T22:40:00Z', home: { name: 'Cincinnati Reds' }, away: { name: 'Los Angeles Dodgers' }, score: { home: 0, away: 4 } });
-    expect(ADAPTERS['mlb-statsapi'].verified).toBe(true);
+    const mlb = await ADAPTERS['balldontlie-mlb'].schedule('2024-10-30', { env: { BALLDONTLIE_API_KEY: 'k' }, fetchImpl: async (url, init) => { expect(init.headers.Authorization).toBe('k'); expect(url).toContain('/mlb/v1/games?dates[]=2024-10-30');
+      return respond(200, { data: [{ id: 58590, home_team: { abbreviation: 'NYY', display_name: 'New York Yankees' }, away_team: { abbreviation: 'LAD', display_name: 'Los Angeles Dodgers' }, date: '2024-10-30T00:08:00.000Z', status: 'STATUS_FINAL', status_state: 'final', home_team_data: { runs: 11 }, away_team_data: { runs: 4 } }] }); } });
+    expect(mlb[0]).toMatchObject({ id: 'mlb:bdl:58590', status: 'final', home: { id: 'NYY' }, score: { home: 11, away: 4 } }); expect(validateEvent(mlb[0]).ok).toBe(true);
+    // No real MLB answer has been checked yet: it cannot be announced as connected.
+    expect(readiness(ADAPTERS['balldontlie-mlb'], { BALLDONTLIE_API_KEY: 'k' }).state).toBe('configured_unverified');
   });
   it('fixture data is marked demo and refused in production', async () => {
     const f = await ADAPTERS.fixture.schedule('2026-11-08', { sport: 'football', env: {} });
@@ -91,13 +86,14 @@ describe('adapters (shapes from the providers\' public documentation; real respo
     expect(readiness(ADAPTERS['football-data'], {}).state).toBe('awaiting_credentials');
     expect(readiness(ADAPTERS['football-data'], { FOOTBALL_DATA_API_KEY: 'k' }).state).toBe('configured_unverified');
     expect(readiness(ADAPTERS.balldontlie, { BALLDONTLIE_API_KEY: 'k' }).state).toBe('live');
-    expect(sportReadiness('football', {}).overall).toBe('not_connected');
+    expect(sportReadiness('football', {}).overall).toBe('partial');
+    expect(sportReadiness('football', {}).kinds.find(k => k.kind === 'schedule').state).toBe('archive');
     expect(sportReadiness('nba', { BALLDONTLIE_API_KEY: 'k', ODDS_API_KEY: 'k', INGEST_SECRET: 's' }).overall).toBe('partial');
     // Regression: odds verified for NBA must not make football or MLB look connected.
     const keys = { ODDS_API_KEY: 'k' };
-    expect(sportReadiness('football', keys).overall).toBe('not_connected');
+    expect(sportReadiness('football', keys).kinds.find(k => k.kind === 'odds').state).toBe('unverified');
     expect(sportReadiness('mlb', keys).kinds.find(k => k.kind === 'odds').state).toBe('unverified');
-    expect(sportReadiness('mlb', {}).kinds.find(k => k.kind === 'schedule').state).toBe('live');
+    expect(sportReadiness('mlb', {}).kinds.find(k => k.kind === 'schedule').state).toBe('awaiting_credentials');
     expect(sportReadiness('nba', keys).kinds.find(k => k.kind === 'odds').state).toBe('live');
     expect(allReadiness({}).map(s => s.sport)).toEqual(['nba', 'football', 'tennis', 'mlb']);
     for (const cfg of Object.values(SPORTS_CONFIG)) for (const ids of Object.values(cfg.providers)) for (const id of ids) expect(ADAPTERS[id]).toBeTruthy();
@@ -112,7 +108,7 @@ describe('sync service', () => {
     const r = await syncSchedule(db, { sport: 'football', day: '2026-11-08', env: { FOOTBALL_DATA_API_KEY: 'a', API_FOOTBALL_KEY: 'b' }, fetchImpl });
     expect(r).toMatchObject({ status: 'ok', provider: 'api-football' }); expect(r.events).toHaveLength(1);
     expect(db.runs[0]).toMatchObject({ sport: 'football', provider: 'api-football', status: 'ok', records_valid: 1 });
-    expect(db.runs[0].details.attempts[0]).toMatchObject({ id: 'football-data' });
+    expect(db.runs[0].details.attempts[1]).toMatchObject({ id: 'football-data' });
   }, 20000);
   it('records a skipped run and returns nothing when no provider is configured', async () => {
     const db = fakeDb();

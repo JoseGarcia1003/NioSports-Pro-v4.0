@@ -1,0 +1,107 @@
+{
+ "model": "mlb-runs@1.0.0",
+ "trainedOn": "2022–2024",
+ "calibratedOn": "2024",
+ "tests": [
+  {
+   "season": 2025,
+   "games": 2430,
+   "winner": {
+    "brier": 0.2444,
+    "logLoss": 0.6817,
+    "referenceBrier": 0.2484,
+    "referenceLogLoss": 0.6899,
+    "favouriteWon": 0.5498,
+    "reliability": [
+     {
+      "meanP": 0.2864,
+      "observed": 0.1667,
+      "n": 6
+     },
+     {
+      "meanP": 0.3715,
+      "observed": 0.4177,
+      "n": 158
+     },
+     {
+      "meanP": 0.4591,
+      "observed": 0.5079,
+      "n": 823
+     },
+     {
+      "meanP": 0.5469,
+      "observed": 0.5426,
+      "n": 1045
+     },
+     {
+      "meanP": 0.6342,
+      "observed": 0.663,
+      "n": 368
+     },
+     {
+      "meanP": 0.7139,
+      "observed": 0.7667,
+      "n": 30
+     }
+    ]
+   },
+   "total85": {
+    "brier": 0.2462,
+    "referenceBrier": 0.2499,
+    "logLoss": 0.6855,
+    "referenceLogLoss": 0.6929
+   },
+   "totalInterval80": 0.8391
+  },
+  {
+   "season": 2026,
+   "games": 2429,
+   "winner": {
+    "brier": 0.2467,
+    "logLoss": 0.6865,
+    "referenceBrier": 0.2492,
+    "referenceLogLoss": 0.6915,
+    "favouriteWon": 0.5459,
+    "reliability": [
+     {
+      "meanP": 0.2817,
+      "observed": 0,
+      "n": 2
+     },
+     {
+      "meanP": 0.3734,
+      "observed": 0.3889,
+      "n": 108
+     },
+     {
+      "meanP": 0.4608,
+      "observed": 0.4901,
+      "n": 806
+     },
+     {
+      "meanP": 0.5447,
+      "observed": 0.5477,
+      "n": 1216
+     },
+     {
+      "meanP": 0.6325,
+      "observed": 0.6028,
+      "n": 287
+     },
+     {
+      "meanP": 0.7219,
+      "observed": 0.8,
+      "n": 10
+     }
+    ]
+   },
+   "total85": {
+    "brier": 0.2468,
+    "referenceBrier": 0.2499,
+    "logLoss": 0.6868,
+    "referenceLogLoss": 0.693
+   },
+   "totalInterval80": 0.8349
+  }
+ ]
+}

@@ -2,7 +2,7 @@
 // observed, what it is compared with, the games behind it and how many
 // comparisons were made. Texts travel as key + params (see text.js).
 
-export const KINDS = Object.freeze(['vs_opponent', 'h2h', 'venue', 'absence_team', 'absence_player', 'form', 'rest']);
+export const KINDS = Object.freeze(['vs_opponent', 'h2h', 'venue', 'absence_team', 'absence_player', 'form', 'rest', 'split', 'goals', 'surface', 'decider', 'tiebreak']);
 export const STRENGTHS = Object.freeze(['solid', 'emerging', 'anecdotal']);
 
 const finite = Number.isFinite;

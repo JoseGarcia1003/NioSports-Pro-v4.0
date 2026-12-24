@@ -1,6 +1,6 @@
 <script>
   import { ChevronDown } from 'lucide-svelte';
-  import { day, num, tr } from '$lib/i18n';
+  import { day, num, pct, tr } from '$lib/i18n';
   import { STRENGTH } from '$lib/trends/text.js';
   import LineStrip from './LineStrip.svelte';
 
@@ -13,10 +13,18 @@
   /** False when this kind of trend did not repeat: no expected figure is offered. */
   export let expects = true;
 
+  /** Share of games instead of an average: «58 %». Each game may bring its own `score` text. */
+  export let percent = false;
+
+  /** How each game is dated and which side it was played on. */
+  export let when = e => day(e.date);
+  export let sided = true;
+
   $: up = trend.value >= trend.baseline.value;
   $: recent = trend.evidence.slice(0, 12).map(e => e.value).reverse();
+  $: listed = trend.evidence.length;
   $: signed = trend.metric === 'margin';
-  const show = (v, sign) => (sign && v > 0 ? '+' : '') + num(v, 1, 1);
+  const show = (v, sign) => percent ? pct(v, 0) : (sign && v > 0 ? '+' : '') + num(v, 1, 1);
 </script>
 
 <details class="trend">
@@ -32,17 +40,18 @@
     <ChevronDown size={18} aria-hidden="true" />
   </summary>
   <div class="proof">
-    <p>{tr('Del {from} al {to}. Quedó por encima de su cifra habitual en {hits} de {n}. Comparado con {m} partidos.', { from: day(trend.sample.from, { day: 'numeric', month: 'short', year: 'numeric' }), to: day(trend.sample.to, { day: 'numeric', month: 'short', year: 'numeric' }), hits: trend.evidence.filter(e => e.value > trend.baseline.value).length, n: trend.sample.n, m: trend.baseline.n })}</p>
+    <p>{tr('Del {from} al {to}. Quedó por encima de su cifra habitual en {hits} de {n}. Comparado con {m} partidos.', { from: day(trend.sample.from, { day: 'numeric', month: 'short', year: 'numeric' }), to: day(trend.sample.to, { day: 'numeric', month: 'short', year: 'numeric' }), hits: listed < trend.sample.n ? trend.sample.hits : trend.evidence.filter(e => e.value > trend.baseline.value).length, n: trend.sample.n, m: trend.baseline.n })}{#if listed < trend.sample.n}{' '}{tr('Abajo, los {n} más recientes.', { n: listed })}{/if}</p>
     <ul>
       {#each trend.evidence as e}
-        <li><span>{day(e.date)}</span><span>{e.home ? 'vs' : '@'} {e.opponent}</span>{#if e.minutes != null}<span class="min">{num(e.minutes, 0)} min</span>{/if}<b class:up={e.value > trend.baseline.value} class:down={e.value < trend.baseline.value}>{signed && e.value > 0 ? '+' : ''}{num(e.value, 0)}</b></li>
+        <li><span>{when(e)}</span><span>{e.home || !sided ? 'vs' : '@'} {e.opponent}</span>{#if e.minutes != null}<span class="min">{num(e.minutes, 0)} min</span>{/if}<b class:up={e.value > trend.baseline.value} class:down={e.value < trend.baseline.value}>{#if e.score}{e.score}{:else}{signed && e.value > 0 ? '+' : ''}{num(e.value, 0)}{/if}</b></li>
       {/each}
     </ul>
   </div>
 </details>
 
 <style>
-  .trend { border-bottom: 1px solid var(--nio-border); font-variant-numeric: tabular-nums; }
+  /* Reacts to the room it has: full width or half a page. */
+  .trend { container-type: inline-size; border-bottom: 1px solid var(--nio-border); font-variant-numeric: tabular-nums; }
   summary { display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(210px, auto) minmax(110px, 1fr) 118px 18px; align-items: center; gap: 8px 24px; padding: 14px 0; list-style: none; cursor: pointer; }
   summary::-webkit-details-marker { display: none; }
   summary:hover .who b { color: var(--nio-accent); }
@@ -67,11 +76,11 @@
   li { display: grid; grid-template-columns: 58px 1fr auto 40px; gap: 8px; align-items: center; min-height: 34px; border-top: 1px solid var(--nio-border); }
   li span:first-child, .min { color: var(--nio-muted); }
   li b { grid-column: 4; text-align: right; font-weight: 700; }
-  @media (max-width: 900px) {
+  @container (max-width: 800px) {
     summary { grid-template-columns: minmax(0, 1fr) auto 18px; }
     .who { grid-column: 1; } .tag { grid-column: 2; grid-row: 1; text-align: right; } summary > :global(svg) { grid-column: 3; grid-row: 1; }
     .figures { grid-column: 1; grid-row: 2; gap: 14px; } .figures > span { min-width: 0; } .figures b { font-size: 26px; }
-    .shape { grid-column: 2 / -1; grid-row: 2; width: 100px; justify-self: end; }
+    .shape { grid-column: 2 / -1; grid-row: 2; width: 108px; justify-self: end; }
   }
   @media (prefers-reduced-motion: reduce) { summary > :global(svg), .who b { transition: none; } }
 </style>

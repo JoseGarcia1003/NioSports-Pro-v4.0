@@ -10,8 +10,10 @@ import { rateLimiter } from '$lib/sports/core/http.js';
 const limiters = new Map();
 const limiterFor = a => {
   if (!a.limits) return null;
-  if (!limiters.has(a.id)) limiters.set(a.id, rateLimiter(a.limits));
-  return limiters.get(a.id);
+  // Adapters of the same provider share its allowance.
+  const key = a.limits.group ?? a.id;
+  if (!limiters.has(key)) limiters.set(key, rateLimiter(a.limits));
+  return limiters.get(key);
 };
 
 /** Best effort: a failure to log a run must never break the ingestion itself. */
