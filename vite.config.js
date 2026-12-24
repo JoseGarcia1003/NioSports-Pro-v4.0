@@ -6,6 +6,16 @@ export default defineConfig({
   // src/lib/data/contract.js imports ml/contracts/dictionary.json; SvelteKit's dev
   // server only serves src/ by default, so /today, /sports/nba and /tennis returned 500 in dev.
   server: { fs: { allow: ['ml/contracts'] } },
+  // @sentry/sveltekit 10 re-exports its Vite plugin from the server entry that
+  // hooks.server.js imports. Left external, adapter-vercel 6 (@vercel/nft 1.x)
+  // follows the plugin's require('vite') and ships Vite, rolldown, the Node
+  // binary and an absolute handler path in the function (19 MB → 155 MB).
+  // Bundling it lets tree-shaking keep only init/handleErrorWithSentry
+  // (package declares sideEffects: false); @sentry/node and @sentry/core stay
+  // external, so Sentry's OpenTelemetry instrumentation is unchanged.
+  // Re-evaluate when upgrading to @sentry/sveltekit 11, whose server entry no
+  // longer imports the plugin (it moved to @sentry/sveltekit/vite).
+  ssr: { noExternal: ['@sentry/sveltekit'] },
   plugins: [
     sveltekit(),
     SvelteKitPWA({
