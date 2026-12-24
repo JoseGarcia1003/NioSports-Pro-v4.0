@@ -89,6 +89,11 @@ export function supabaseStore(db) {
       const { error } = await db.from('provider_cache').upsert({ key, payload, updated_at: new Date().toISOString() });
       if (error) throw error;
     },
+    async archiveLines(rows) {
+      if (!rows.length) return;
+      const { error } = await db.from('nba_player_lines').upsert(rows, { onConflict: 'event_id,market,player_key,fetched_at', ignoreDuplicates: true });
+      if (error) throw error;
+    },
     async lock(key, seconds) {
       const { data, error } = await db.rpc('try_provider_lock', { p_key: key, p_seconds: seconds });
       if (error) throw error;
@@ -140,6 +145,15 @@ export function normalizePlayerPoints(eventPayload) {
   const out = {};
   for (const [k, v] of byPlayer) out[k] = { name: v.name, books: v.books, consensus: median(v.books.map(b => b.point)) };
   return out;
+}
+
+/** Rows for nba_player_lines: only the games fetched in this refresh. */
+export function lineRecords(payload) {
+  return Object.entries(payload.players).flatMap(([key, p]) => {
+    const event = payload.events[p.eventId];
+    if (!event || event.fetchedAt !== payload.fetchedAt || !Number.isFinite(p.consensus)) return [];
+    return [{ event_id: p.eventId, market: payload.market, player_key: key, fetched_at: event.fetchedAt, player_name: p.name, commence_time: event.commenceTime, consensus: p.consensus, books: p.books }];
+  });
 }
 
 /**
@@ -194,6 +208,8 @@ export async function getNbaPlayerPoints({ store, apiKey, events, quotaHint = nu
     }
     const payload = { source: 'The Odds API', market: 'player_points', fetchedAt: new Date(now).toISOString(), quotaRemaining: remaining, creditsPerGame: lastCost, games: Object.keys(eventsOut).length, events: eventsOut, players };
     await store.put(PROPS_KEY, payload);
+    // Permanent copy of what was just bought; losing it must not hide the lines.
+    await store.archiveLines?.(lineRecords(payload)).catch(e => console.error('[odds] archive failed', e?.message));
     return { ok: true, ...payload, cached: false, fetchedNow: fetched };
   } catch {
     return serve({ stale: true }) ?? { ok: false, reason: 'network_error' };

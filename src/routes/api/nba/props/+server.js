@@ -3,11 +3,18 @@ import { env } from '$env/dynamic/private';
 import { adminDatabase } from '$lib/server/entitlements.js';
 import { requireIdentity } from '$lib/server/identity.js';
 import { loadBoard } from '$lib/server/nba-props.js';
+import { loadForecasts, publicProjections } from '$lib/server/nba-forecast.js';
 
 export async function GET({ url, request }) {
   await requireIdentity(request);
   try {
-    const board = await loadBoard(adminDatabase(), env.BALLDONTLIE_API_KEY, url.searchParams.get('day') === '1' ? 1 : 0);
+    const db = adminDatabase();
+    const board = await loadBoard(db, env.BALLDONTLIE_API_KEY, url.searchParams.get('day') === '1' ? 1 : 0);
+    // Projections are an extra: never on stale statistics, and the board works without them.
+    if (board.statsFresh && board.players.length) {
+      const forecasts = await loadForecasts(db, board, board.day).catch(() => new Map());
+      for (const p of board.players) p.projections = publicProjections(forecasts.get(p.id));
+    }
     return json({ ...board, sources: { schedule: 'balldontlie', stats: 'stats.nba.com' } });
   } catch (err) {
     return json({ error: err.message === 'stats_unavailable' ? 'stats_unavailable' : 'schedule_unavailable' }, { status: 503 });

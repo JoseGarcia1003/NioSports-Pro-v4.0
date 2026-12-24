@@ -144,6 +144,16 @@ describe('player points lines', () => {
     expect(r).toMatchObject({ ok: true, quotaRemaining: 480, creditsPerGame: 1, games: 1 });
     expect(s.m.get(PROPS_KEY).players['luka doncic'].eventId).toBe('e1');
   });
+  it('archives only what was just bought, and an archive failure does not hide the lines', async () => {
+    const saved = [];
+    const fetchImpl = async () => new Response(JSON.stringify(ev));
+    const s = { ...store(), archiveLines: async rows => { saved.push(...rows); } };
+    s.m.set(PROPS_KEY, { market: 'player_points', fetchedAt: '2026-11-02T14:00:00Z', events: { e9: { fetchedAt: '2026-11-02T14:00:00Z', commenceTime: '2026-11-02T23:30:00Z' } }, players: { old: { name: 'Old', eventId: 'e9', consensus: 9.5, books: [{}] } } });
+    await getNbaPlayerPoints({ store: s, apiKey: 'k', events, quotaHint: 400, fetchImpl, now });
+    expect(saved).toEqual([expect.objectContaining({ event_id: 'e1', player_key: 'luka doncic', consensus: 34, fetched_at: new Date(now).toISOString(), commence_time: '2026-11-02T23:00:00Z' })]);
+    const broken = { ...store(), archiveLines: async () => { throw new Error('down'); } };
+    expect(await getNbaPlayerPoints({ store: broken, apiKey: 'k', events, quotaHint: 400, fetchImpl, now })).toMatchObject({ ok: true, cached: false });
+  });
   it('records why no game could be fetched', async () => {
     const s = store();
     const r = await getNbaPlayerPoints({ store: s, apiKey: 'k', events, quotaHint: 400, fetchImpl: async () => new Response('{}', { status: 422 }), now });

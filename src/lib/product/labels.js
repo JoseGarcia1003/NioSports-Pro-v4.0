@@ -1,6 +1,6 @@
 // Human labels for internal identifiers. Users never see raw ids such as
 // "nba-points@1.0.0" or "nba:points"; the exact id stays available as a title.
-const MODELS = { 'nba-points': 'Modelo de puntos NBA', reading: 'Lectura por reglas' };
+const MODELS = { 'nba-points': 'Modelo de puntos NBA', 'nba-props': 'Modelo de props NBA', reading: 'Lectura por reglas' };
 const MARKETS = { points: 'Puntos de jugador', rebounds: 'Rebotes', assists: 'Asistencias', pra: 'Puntos + rebotes + asistencias', team_points: 'Puntos de equipo',
   game_total: 'Total del partido', match_result: 'Resultado', total_goals: 'Total de goles', both_teams_score: 'Ambos marcan', match_winner: 'Ganador', total_games: 'Total de juegos',
   moneyline: 'Ganador', run_total: 'Total de carreras', pitcher_strikeouts: 'Ponches del lanzador' };

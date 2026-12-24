@@ -21,10 +21,10 @@ export function signalFacts(entry, { day, sealHash = null, boxScoresThrough = nu
     add('interval_high', entry.model.interval80[1], 'pts', 'Extremo superior del rango 80 %', `modelo ${entry.model.model}`);
     add('model_games', entry.model.games, 'count', 'Partidos usados por el modelo', `modelo ${entry.model.model}`);
   }
-  add('favour', entry.favour, 'count', 'Señales a favor', 'lectura reading-v1');
-  add('against', entry.against, 'count', 'Señales en contra', 'lectura reading-v1');
+  add('favour', entry.favour, 'count', 'Señales a favor', 'lectura por reglas');
+  add('against', entry.against, 'count', 'Señales en contra', 'lectura por reglas');
   for (const [i, f] of (entry.findings || []).entries()) {
-    for (const [j, n] of (f.text.match(/\d+(?:,\d+)?/g) || []).entries()) add(`finding_${i}_${j}`, Number(n.replace(',', '.')), 'num', f.text, 'lectura reading-v1');
+    for (const [j, n] of (f.text.match(/\d+(?:,\d+)?/g) || []).entries()) add(`finding_${i}_${j}`, Number(n.replace(',', '.')), 'num', f.text, 'lectura por reglas');
   }
   return { subject: { player: entry.name, team: entry.team, opponent: entry.opponent, side: entry.side, stat: entry.stat, day, tipoff: entry.tipoff, sealHash },
     facts, unknowns: ['lesiones y alineaciones (sin proveedor contratado)', 'minutos previstos'] };

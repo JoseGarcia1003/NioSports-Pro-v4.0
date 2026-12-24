@@ -1,5 +1,13 @@
 # Punto de control — leer antes de continuar
 
+## VIGENTE — Modelo de predicción NBA (24 de diciembre de 2026)
+
+- `nba-props@1.0.0` sustituye a `nba-points@1.0.0` y cubre puntos, rebotes, asistencias y triples. Señales `reading-model-v2`. Resultados, límites y cómo regenerarlo: `docs/ARCHITECTURE.md`, sección 4.
+- **Antes de integrar en `main`**: aplicar la migración `20261224040000_nba_model_inputs`. Sin ella no se publican señales (`unavailable`) y las props salen sin proyección; el resto funciona.
+- `/api/nba/props` entrega `projections` por jugador (solo con estadísticas al día); `projectionLine(proyección, línea)` da la probabilidad en el navegador. Falta mostrarlo en la página de Props (hilo de rediseño).
+- Siguiente mejora con más potencial: lesiones y ausencias. Con las ausencias reales conocidas a posteriori, la mejora en puntos pasó de 4,8 % a 7,8 % en validación: es un techo, no un resultado alcanzable tal cual.
+- Pendiente de datos: comparar con las líneas de `nba_player_lines` cuando vuelvan los box scores.
+
 ## VIGENTE — Revisión del 28 de noviembre de 2026
 
 - Comprobado en producción: calendario NBA y cuotas funcionando (tarea diaria 2×/día sin fallos desde el 13/11; 334 créditos de The Odds API restantes). **Box scores parados en el 31/10: ningún envío desde el PC del propietario desde el 1/11**; el endpoint de ingesta responde correctamente (401 sin clave). Ninguna ejecución manual de «Sincronizar ahora». Variables de Vercel sin cambios desde el 1/11.
