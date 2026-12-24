@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
-  import { teamColor, teamStyle } from '$lib/product/teams.js';
-  import { toTeamGame, rateVs, mean, teamReferenceLine, marketTotalFor } from '$lib/nba/team-props.js';
+  import { teamColor, teamStyle, startLabel } from '$lib/product/teams.js';
+  import { toTeamGame, rateVs, mean, teamReferenceLine, marketTotalFor, PERIODS, forPeriod } from '$lib/nba/team-props.js';
 
   /** Board games ({id, home, visitor, homeName, visitorName, datetime}). */
   export let games = [];
@@ -9,6 +9,15 @@
   export let teams = null;
   export let gameFilter = 'all';
   export let side = 'over';
+  export let through = null;
+  export let source = null;
+
+  // Full game, first half or first quarter; only the full game has a market line.
+  let period = 'game';
+  $: hasPeriods = Object.values(teams || {}).some(list => list.some(t => t[6] != null));
+  $: if (!hasPeriods) period = 'game';
+  const PERIOD_TEXT = { game: 'del partido', h1: 'de la 1.ª mitad', q1: 'del 1.er cuarto' };
+  const longDate = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'long' });
 
   // Market game totals (cached server-side; no credits per visit).
   let totals = null;
@@ -31,21 +40,21 @@
   const timeFormat = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
   const WINDOWS = [['L5', 5], ['L10', 10], ['L20', 20]];
 
-  function teamSample(code) { return Array.isArray(teams?.[code]) ? teams[code].map(toTeamGame) : []; }
+  function teamSample(code, p) { return Array.isArray(teams?.[code]) ? forPeriod(teams[code].map(toTeamGame), p) : []; }
 
   $: cards = games
     .filter(g => gameFilter === 'all' || String(g.id) === gameFilter)
     .map(g => {
-      const away = teamSample(g.visitor), home = teamSample(g.home);
-      const market = marketTotalFor(g, totals);
-      const totalKey = `${g.id}:total`;
+      const away = teamSample(g.visitor, period), home = teamSample(g.home, period);
+      const market = period === 'game' ? marketTotalFor(g, totals) : null;
+      const totalKey = `${g.id}:${period}:total`;
       const refTotal = teamReferenceLine([...away, ...home].sort((a, b) => b.date.localeCompare(a.date)).map(x => x.total));
       const totalLine = overrides[totalKey] ?? market?.point ?? refTotal;
       const rows = [[g.visitor, away, g.home], [g.home, home, g.visitor]].map(([code, sample, opp]) => {
-        const key = `${g.id}:${code}`;
+        const key = `${g.id}:${period}:${code}`;
         const ref = teamReferenceLine(sample.map(x => x.pf));
         const line = overrides[key] ?? ref;
-        const oppSample = teamSample(opp);
+        const oppSample = teamSample(opp, period);
         return { code, key, line, custom: key in overrides, n: sample.length,
           windows: WINDOWS.map(([label, n]) => [label, rateVs(sample.map(x => x.pf), line, n)]),
           avg: mean(sample.map(x => x.pf), 10), oppAllows: mean(oppSample.map(x => x.pa), 10),
@@ -57,8 +66,13 @@
 
 <section class="teams" aria-label="Props de equipo">
   <p class="notice">
-    Puntos de cada equipo y total del partido, sumados del box score oficial (stats.nba.com). <b>«Casa»</b>: total real del partido, mediana entre casas{#if totals}{' '}({totals.source}, {timeFormat.format(new Date(totals.fetchedAt))}){/if}. <b>«Ref.»</b>: mediana de sus últimos 10 partidos ajustada a ,5, <b>no es una línea de casa</b>.
+    Puntos de cada equipo y total {PERIOD_TEXT[period]}{#if through}, con resultados hasta el {longDate(through)}{/if}{#if source}{' '}({source}){/if}. {#if period === 'game'}<b>«Casa»</b>: total real del partido, mediana entre casas{#if totals}{' '}({totals.source}, {timeFormat.format(new Date(totals.fetchedAt))}){/if}.{:else}No consultamos líneas de casas para este periodo.{/if} <b>«Ref.»</b>: mediana de sus últimos 10 partidos ajustada a ,5, <b>no es una línea de casa</b>.
   </p>
+  {#if hasPeriods}
+    <div class="segment" role="group" aria-label="Periodo">
+      {#each PERIODS as [id, label]}<button type="button" class:on={period === id} aria-pressed={period === id} on:click={() => (period = id)}>{label}</button>{/each}
+    </div>
+  {/if}
   <div class="segment" role="group" aria-label="Lado de la línea">
     <button type="button" class:on={side === 'over'} aria-pressed={side === 'over'} on:click={() => (side = 'over')}>Más de</button>
     <button type="button" class:on={side === 'under'} aria-pressed={side === 'under'} on:click={() => (side = 'under')}>Menos de</button>
@@ -71,12 +85,12 @@
         <article class="card">
           <header>
             <h2 class="match"><span class="sr-only">{c.g.visitor} en {c.g.home}: </span><i class="badge" aria-hidden="true" style={teamStyle(c.g.visitor)}>{c.g.visitor}</i><span class="at" aria-hidden="true">@</span><i class="badge" aria-hidden="true" style={teamStyle(c.g.home)}>{c.g.home}</i></h2>
-            <small>{timeFormat.format(new Date(c.g.datetime))}</small>
+            <small>{startLabel(c.g, timeFormat)}</small>
           </header>
 
           <div class="block">
             <div class="block-head">
-              <h3>Total del partido</h3>
+              <h3>Total {PERIOD_TEXT[period]}</h3>
               {#if c.totalLine != null}
                 <span class="line">
                   <button type="button" aria-label="Bajar línea del total" on:click={() => nudge(c.totalKey, c.totalLine, -0.5)}>−</button>
@@ -93,13 +107,13 @@
                 {#each r.totals as [label, h]}<span class={`rate ${tone(h)}`}><small>{label}</small><b>{pct(h)}</b><em>{hits(h)}/{h.over + h.under}</em></span>{/each}
               </div>
             {/each}
-            <p class="hint">Partidos de cada equipo cuyo total quedó {side === 'over' ? 'por encima' : 'por debajo'} de la línea.</p>
+            <p class="hint">Partidos de cada equipo cuyo total {period === 'game' ? '' : PERIOD_TEXT[period] + ' '}quedó {side === 'over' ? 'por encima' : 'por debajo'} de la línea.</p>
           </div>
 
           {#each c.rows as r}
             <div class="block">
               <div class="block-head">
-                <h3>Puntos de {r.code}</h3>
+                <h3>Puntos de {r.code}{period === 'game' ? '' : period === 'h1' ? ' · 1.ª mitad' : ' · 1.er cuarto'}</h3>
                 {#if r.line != null}
                   <span class="line">
                     <button type="button" aria-label={`Bajar línea de ${r.code}`} on:click={() => nudge(r.key, r.line, -0.5)}>−</button>
@@ -160,7 +174,7 @@
   .rate.miss b { color: var(--nio-miss); }
   .hint { margin: 0; font-size: 12px; color: var(--nio-muted); line-height: 1.5; }
   .state { color: var(--nio-muted); }
-  .segment { display: inline-flex; gap: 4px; margin: 0 0 14px; padding: 3px; border-radius: 10px; border: 1px solid var(--nio-border); background: var(--nio-surface); }
+  .segment { display: inline-flex; gap: 4px; margin: 0 10px 14px 0; padding: 3px; border-radius: 10px; border: 1px solid var(--nio-border); background: var(--nio-surface); }
   .segment button { min-height: var(--tap, 44px); padding: 0 14px; border-radius: 8px; border: 0; background: transparent; color: var(--nio-muted); font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
   .segment button.on { background: var(--nio-action); color: var(--nio-action-ink); }
   .segment button:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 2px; }

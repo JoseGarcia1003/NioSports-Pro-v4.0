@@ -15,6 +15,7 @@
   import { safeNext } from '$lib/product/navigation.js';
   import ToastContainer from '$lib/components/ToastContainer.svelte';
   import UpdateNotice from '$lib/components/UpdateNotice.svelte';
+  import PageMeta from '$lib/components/PageMeta.svelte';
 
 
   import { authStore, isAuthenticated, authLoading } from '$lib/stores/auth';
@@ -78,6 +79,8 @@ $: if (browser && !$authLoading) {
   $: showNav = !isPublicPage && !isLandingPage;
   $: gate = $authLoading && !isServerPublic;
 </script>
+
+<PageMeta />
 
 <div data-theme={$theme} class="app">
   

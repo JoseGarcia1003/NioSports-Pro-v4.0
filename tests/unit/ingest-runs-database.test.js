@@ -33,3 +33,27 @@ it('bankroll limit history is private and append-only', async () => {
   await db.exec('set role anon');
   try { await expect(db.exec('select * from bankroll_limits')).rejects.toThrow(); } finally { await db.exec('reset role'); }
 });
+
+it('nba_results accepts real finals, rejects impossible ones and stays server-only', async () => {
+  await db.exec(readFileSync('supabase/migrations/20261224024348_nba_results.sql', 'utf8'));
+  const insert = (id, extra = {}) => {
+    const r = { game_id: id, season: '2026-27', game_date: '2026-12-23', home: 'BOS', visitor: 'NYK', home_pts: 110, visitor_pts: 100, home_periods: [30, 25, 25, 30], visitor_periods: [25, 25, 25, 25], counts: true, ...extra };
+    const keys = Object.keys(r);
+    return db.query(`insert into nba_results(${keys}) values(${keys.map((_, i) => `$${i + 1}`)})`, Object.values(r));
+  };
+  await db.exec('set role service_role');
+  try {
+    await insert(1); await insert(2, { home_periods: null, visitor_periods: null });
+    await expect(insert(3, { visitor_pts: 110 })).rejects.toThrow();
+    await expect(insert(4, { visitor: 'BOS' })).rejects.toThrow();
+    await expect(insert(5, { home_periods: [30, 80] })).rejects.toThrow();
+    await expect(insert(6, { home_periods: null })).rejects.toThrow();
+    // The sync also records its runs and the nightly clean-up deletes cached schedules.
+    await db.query("insert into ingest_runs(sport,kind,provider,trigger,status,started_at,details) values('nba','results','balldontlie','manual','ok',now(),'{}')");
+    await db.query("delete from provider_cache where key like 'nba:schedule:%' and updated_at < now()");
+  } finally { await db.exec('reset role'); }
+  for (const role of ['anon', 'authenticated']) {
+    await db.exec(`set role ${role}`);
+    try { await expect(db.exec('select * from nba_results')).rejects.toThrow(); } finally { await db.exec('reset role'); }
+  }
+});

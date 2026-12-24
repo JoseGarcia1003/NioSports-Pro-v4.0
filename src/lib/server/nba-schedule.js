@@ -34,6 +34,10 @@ export async function nbaSchedule(db, day, apiKey, { now = Date.now(), fetchImpl
   const valid = hit && Array.isArray(hit.games) && Number.isFinite(Date.parse(hit.fetchedAt));
   if (valid && now - Date.parse(hit.fetchedAt) < scheduleTtl(hit.games, now)) return { games: hit.games, fetchedAt: hit.fetchedAt, stale: false };
   if (!apiKey) { if (valid) return { games: hit.games, fetchedAt: hit.fetchedAt, stale: true }; throw new Error('schedule_unavailable'); }
+  // When the copy expires only one visitor refreshes it; the rest get the previous
+  // copy (seconds older) instead of all hitting the provider's 5-per-minute limit.
+  const recent = valid && now - Date.parse(hit.fetchedAt) < 30 * MIN;
+  if (recent && store.lock && !(await store.lock(`${key}:lock`, 10).catch(() => true))) return { games: hit.games, fetchedAt: hit.fetchedAt, stale: false };
   try {
     const games = await fetchSchedule(day, apiKey, fetchImpl);
     const fetchedAt = new Date(now).toISOString();

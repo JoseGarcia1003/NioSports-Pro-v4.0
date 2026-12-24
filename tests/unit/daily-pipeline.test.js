@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { it, expect, vi } from 'vitest';
 vi.mock('$env/dynamic/private', () => ({ env: {} }));
-import { runDaily, withDeadline } from '../../src/lib/server/daily.js';
+import { runDaily, withDeadline, pruneSchedules } from '../../src/lib/server/daily.js';
 import { syncNbaBoxScores } from '../../src/lib/server/nba-boxscore-sync.js';
 
 function fakeDb() {
   const runs = [];
-  const chain = () => { const q = { select: () => q, order: () => q, limit: () => q, in: () => q, eq: () => q, gte: () => q, maybeSingle: async () => ({ data: null, error: null }), then: (r) => r({ data: [], error: null }) }; return q; };
+  const chain = () => { const q = { select: () => q, order: () => q, limit: () => q, in: () => q, eq: () => q, gte: () => q, delete: () => q, like: () => q, lt: () => q, maybeSingle: async () => ({ data: null, error: null }), then: (r) => r({ data: [], error: null }) }; return q; };
   return { runs, rpc: async () => ({ data: [], error: null }), from: t => (t === 'ingest_runs' ? { insert: async r => { runs.push(r); return { error: null }; } } : { ...chain(), upsert: async () => ({ error: null }), insert: async () => ({ error: null }) }) };
 }
 
@@ -40,5 +40,15 @@ it('without a server-capable provider it only reports how fresh the stored box s
   const db = fakeDb();
   const result = await runDaily(db, {}, { edition: async () => ({ day: '2026-11-13', edition: null, created: false, reason: 'data_stale' }) });
   expect(result.steps.boxScores).toMatchObject({ status: 'skipped', error: 'no_server_provider', fresh: false });
-  expect(db.runs.some(r => r.kind === 'boxscores')).toBe(false);
+  // Weeks without a delivery must leave a trace instead of silence.
+  expect(db.runs.filter(r => r.kind === 'boxscores')).toEqual([expect.objectContaining({ provider: 'nba-stats-ingest', status: 'failed', error_code: 'data_stale', data_as_of: null })]);
+  // Without a key the results step says so; it never blocks the others.
+  expect(result.steps.results).toMatchObject({ status: 'skipped', error: 'no_configured_provider' });
 }, 15000);
+
+it('prunes only cached day schedules older than two weeks', async () => {
+  const calls = [];
+  const db = { from: t => { const c = { t }; const q = { delete: () => { c.op = 'delete'; return q; }, like: (k, v) => { c.like = v; return q; }, lt: async (k, v) => { c.lt = v; calls.push(c); return { error: null }; } }; return q; } };
+  expect(await pruneSchedules(db, Date.parse('2026-12-24T12:00:00Z'))).toEqual({ status: 'ok' });
+  expect(calls).toEqual(['nba:schedule:%', 'sched:%'].map(like => ({ t: 'provider_cache', op: 'delete', like, lt: '2026-12-10T12:00:00.000Z' })));
+});

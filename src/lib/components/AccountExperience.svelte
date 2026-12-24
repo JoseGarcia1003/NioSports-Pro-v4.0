@@ -40,7 +40,7 @@
   }
 </script>
 
-<svelte:head><title>Cuenta · NioSports Pro</title><meta name="description" content="Tu cuenta de NioSports Pro: perfil, plan, preferencias y accesos." /></svelte:head>
+<svelte:head><title>Cuenta · NioSports Pro</title></svelte:head>
 
 <div class="account">
   <header class="head">

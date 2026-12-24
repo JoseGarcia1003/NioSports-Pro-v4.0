@@ -4,7 +4,7 @@ import { adminDatabase } from '$lib/server/entitlements.js';
 import { nbaSchedule } from '$lib/server/nba-schedule.js';
 import { dayFor } from '$lib/server/nba-props.js';
 
-// Public NBA schedule for today or tomorrow (New York calendar),
+// Public NBA schedule for yesterday, today or tomorrow (New York calendar),
 // served from the shared cache. It accepts nothing else, so it cannot be used
 // as a relay to the provider. Without a confirmed schedule it answers with an
 // explicit error and no data; it never fills in sample games.
@@ -16,7 +16,7 @@ function unavailable(status, reason, upstreamStatus) {
 
 export async function GET({ url }) {
   const day = url.searchParams.get('day') || dayFor(0);
-  if (![dayFor(0), dayFor(1)].includes(day)) return json({ error: 'Day not allowed' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+  if (![dayFor(-1), dayFor(0), dayFor(1)].includes(day)) return json({ error: 'Day not allowed' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
   let db;
   try { db = adminDatabase(); } catch { return unavailable(503, 'not_configured'); }
   try {

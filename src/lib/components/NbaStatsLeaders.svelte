@@ -3,6 +3,7 @@
   import { nbaSeason, loadNbaSeason } from '$lib/stores/nba-season.js';
   import { PLAYER_COLUMNS, TEAM_COLUMNS, QUICK_STATS, formatStat } from '$lib/nba/stat-columns.js';
   import { sortBy, withRanks, qualifies, PCT_QUALIFIER, TEAMS } from '$lib/nba/season.js';
+  import StaleNotice from './StaleNotice.svelte';
   import { teamColor, teamStyle } from '$lib/product/teams.js';
 
   // Leaders like the official NBA tables: click a column to rank by it.
@@ -51,6 +52,7 @@
     {/if}
   </header>
 
+  {#if data?.stale}<StaleNotice through={data.through} what={view === 'players' ? 'Las estadísticas de jugadores' : 'Las estadísticas de equipos'} detail="Los promedios no incluyen los partidos jugados desde entonces. La clasificación se actualiza aparte." />{/if}
   <div class="bar">
     <div class="segment" role="tablist" aria-label="Tipo de estadística">
       <button type="button" role="tab" aria-selected={view === 'players'} class:on={view === 'players'} on:click={() => setView('players')}>Jugadores</button>
@@ -159,6 +161,7 @@
   /* Rank and name stay visible while scrolling sideways. */
   .rk, .name { position: sticky; background: var(--nio-surface); z-index: 2; }
   .rk { left: 0; }
+  .name + td { padding-left: 12px; }
   .name { left: 36px; min-width: 150px; box-shadow: 1px 0 var(--nio-border); }
   thead .rk, thead .name { background: var(--nio-raised); z-index: 3; }
   tbody tr:hover td, tbody tr:hover th { background: var(--nio-raised); }

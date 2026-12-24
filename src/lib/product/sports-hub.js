@@ -1,5 +1,5 @@
 export const STATE_LABEL = {
-  live: 'Conectado', unverified: 'En verificación', awaiting_credentials: 'Pendiente de credenciales', no_provider: 'Sin proveedor elegido',
+  live: 'Conectado', stale: 'Atrasado', unverified: 'En verificación', awaiting_credentials: 'Pendiente de credenciales', no_provider: 'Sin proveedor elegido',
   complete: 'Completo', partial: 'Parcial', not_connected: 'Sin datos todavía'
 };
 export const KIND_LABEL = { schedule: 'Calendario', results: 'Resultados', boxscores: 'Estadísticas', odds: 'Líneas de mercado', injuries: 'Lesiones', lineups: 'Alineaciones' };
