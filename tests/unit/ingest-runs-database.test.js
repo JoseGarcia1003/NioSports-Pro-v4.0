@@ -35,7 +35,7 @@ it('bankroll limit history is private and append-only', async () => {
 });
 
 it('nba_results accepts real finals, rejects impossible ones and stays server-only', async () => {
-  await db.exec(readFileSync('supabase/migrations/20261224030000_nba_results.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261224024348_nba_results.sql', 'utf8'));
   const insert = (id, extra = {}) => {
     const r = { game_id: id, season: '2026-27', game_date: '2026-12-23', home: 'BOS', visitor: 'NYK', home_pts: 110, visitor_pts: 100, home_periods: [30, 25, 25, 30], visitor_periods: [25, 25, 25, 25], counts: true, ...extra };
     const keys = Object.keys(r);
