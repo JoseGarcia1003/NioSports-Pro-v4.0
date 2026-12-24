@@ -1,6 +1,6 @@
 <script>
   import { ChevronDown } from 'lucide-svelte';
-  import { day, num, tr } from '$lib/i18n';
+  import { day, num, pct, tr } from '$lib/i18n';
   import { STRENGTH } from '$lib/trends/text.js';
   import LineStrip from './LineStrip.svelte';
 
@@ -13,10 +13,13 @@
   /** False when this kind of trend did not repeat: no expected figure is offered. */
   export let expects = true;
 
+  /** Share of games instead of an average: «58 %». Each game may bring its own `score` text. */
+  export let percent = false;
+
   $: up = trend.value >= trend.baseline.value;
   $: recent = trend.evidence.slice(0, 12).map(e => e.value).reverse();
   $: signed = trend.metric === 'margin';
-  const show = (v, sign) => (sign && v > 0 ? '+' : '') + num(v, 1, 1);
+  const show = (v, sign) => percent ? pct(v, 0) : (sign && v > 0 ? '+' : '') + num(v, 1, 1);
 </script>
 
 <details class="trend">
@@ -35,7 +38,7 @@
     <p>{tr('Del {from} al {to}. Quedó por encima de su cifra habitual en {hits} de {n}. Comparado con {m} partidos.', { from: day(trend.sample.from, { day: 'numeric', month: 'short', year: 'numeric' }), to: day(trend.sample.to, { day: 'numeric', month: 'short', year: 'numeric' }), hits: trend.evidence.filter(e => e.value > trend.baseline.value).length, n: trend.sample.n, m: trend.baseline.n })}</p>
     <ul>
       {#each trend.evidence as e}
-        <li><span>{day(e.date)}</span><span>{e.home ? 'vs' : '@'} {e.opponent}</span>{#if e.minutes != null}<span class="min">{num(e.minutes, 0)} min</span>{/if}<b class:up={e.value > trend.baseline.value} class:down={e.value < trend.baseline.value}>{signed && e.value > 0 ? '+' : ''}{num(e.value, 0)}</b></li>
+        <li><span>{day(e.date)}</span><span>{e.home ? 'vs' : '@'} {e.opponent}</span>{#if e.minutes != null}<span class="min">{num(e.minutes, 0)} min</span>{/if}<b class:up={e.value > trend.baseline.value} class:down={e.value < trend.baseline.value}>{#if e.score}{e.score}{:else}{signed && e.value > 0 ? '+' : ''}{num(e.value, 0)}{/if}</b></li>
       {/each}
     </ul>
   </div>
