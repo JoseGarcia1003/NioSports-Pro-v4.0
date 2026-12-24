@@ -31,7 +31,7 @@ describe('daily signals', () => {
     const run = f => buildSignals({ players: [player(1, 1)], market, games, defense, forecasts: f, now });
     expect(run(new Map([[1, forecast(22)]]))).toEqual([]);
     expect(run(new Map())).toEqual([]);
-    expect(run(new Map([[1, forecast(30)]]))[0].model).toMatchObject({ model: 'nba-props@1.0.0', mean: 30 });
+    expect(run(new Map([[1, forecast(30)]]))[0].model).toMatchObject({ model: 'nba-props@1.1.0', mean: 30 });
   });
 
   it('orders by model probability', () => {

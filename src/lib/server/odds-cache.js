@@ -121,6 +121,14 @@ const EVENT_URL = id => `https://api.the-odds-api.com/v4/sports/basketball_nba/e
 export { playerKey } from '$lib/product/teams.js';
 import { playerKey } from '$lib/product/teams.js';
 
+/** Below this price a side is a heavy favourite: the book is offering an alternate line, not its main one. */
+export const MIN_MAIN_PRICE = 1.6;
+/** Median of the books' main lines; every book when none looks like a main line. */
+export function consensusLine(books) {
+  const main = books.filter(b => Math.min(b.over, b.under) >= MIN_MAIN_PRICE);
+  return median((main.length ? main : books).map(b => b.point));
+}
+
 /** Consensus over/under line per player from one event's bookmakers. */
 export function normalizePlayerPoints(eventPayload) {
   const byPlayer = new Map();
@@ -143,7 +151,7 @@ export function normalizePlayerPoints(eventPayload) {
     }
   }
   const out = {};
-  for (const [k, v] of byPlayer) out[k] = { name: v.name, books: v.books, consensus: median(v.books.map(b => b.point)) };
+  for (const [k, v] of byPlayer) out[k] = { name: v.name, books: v.books, consensus: consensusLine(v.books) };
   return out;
 }
 

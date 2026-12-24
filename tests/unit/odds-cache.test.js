@@ -115,7 +115,7 @@ describe('NBA totals cache', () => {
   });
 });
 
-import { playerKey, normalizePlayerPoints, getNbaPlayerPoints, PROPS_KEY } from '../../src/lib/server/odds-cache.js';
+import { consensusLine, playerKey, normalizePlayerPoints, getNbaPlayerPoints, PROPS_KEY } from '../../src/lib/server/odds-cache.js';
 describe('player points lines', () => {
   const ev = { bookmakers: [
     { key: 'a', title: 'A', markets: [{ key: 'player_points', outcomes: [{ name: 'Over', description: 'Luka Dončić', point: 33.5, price: 1.9 }, { name: 'Under', description: 'Luka Dončić', point: 33.5, price: 1.9 }, { name: 'Over', description: 'Jaren Jackson Jr.', point: 18.5, price: 1.8 }, { name: 'Under', description: 'Jaren Jackson Jr.', point: 19.5, price: 1.9 }] }] },
@@ -124,6 +124,8 @@ describe('player points lines', () => {
   it('matches names regardless of accents and suffixes', () => {
     expect(playerKey('Luka Dončić')).toBe(playerKey('LUKA DONCIC'));
     expect(playerKey('Jaren Jackson Jr.')).toBe('jaren jackson');
+    expect(playerKey('R.J. Barrett')).toBe(playerKey('RJ Barrett'));
+    expect(playerKey('Herb Jones')).toBe(playerKey('Herbert Jones'));
   });
   it('builds a consensus per player and drops inconsistent sides', () => {
     const out = normalizePlayerPoints(ev);
@@ -143,6 +145,11 @@ describe('player points lines', () => {
     expect(String(fetchImpl.mock.calls[0][0])).toContain('markets=player_points');
     expect(r).toMatchObject({ ok: true, quotaRemaining: 480, creditsPerGame: 1, games: 1 });
     expect(s.m.get(PROPS_KEY).players['luka doncic'].eventId).toBe('e1');
+  });
+  it('leaves alternate long-shot lines out of the consensus', () => {
+    const book = (point, over, under) => ({ point, over, under });
+    expect(consensusLine([book(20.5, 1.84, 1.92), book(20.5, 1.88, 1.88), book(21.5, 1.93, 1.8), book(21.5, 1.98, 1.8), book(20.5, 1.8, 1.95), book(24.5, 3, 1.36)])).toBe(20.5);
+    expect(consensusLine([book(24.5, 3, 1.36)])).toBe(24.5);
   });
   it('archives only what was just bought, and an archive failure does not hide the lines', async () => {
     const saved = [];
