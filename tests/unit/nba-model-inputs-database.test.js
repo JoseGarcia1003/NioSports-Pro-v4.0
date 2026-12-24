@@ -12,7 +12,7 @@ beforeAll(async () => {
   await db.query('insert into provider_cache(key, payload) values($1, $2)', ['niosports:odds:nba:player-points:v1', JSON.stringify({
     events: { e1: { fetchedAt: '2026-12-20T19:00:00Z', commenceTime: '2026-12-21T00:00:00Z' } },
     players: { 'luka doncic': { name: 'Luka Dončić', eventId: 'e1', consensus: 33.5, books: [{ key: 'a' }] }, ghost: { name: 'Ghost', eventId: 'gone', consensus: 9.5, books: [{ key: 'a' }] } } })]);
-  await migrate('20261224040000_nba_model_inputs.sql');
+  await migrate('20261224030635_nba_model_inputs.sql');
   const add = (game, player, date, team, opp, minutes = 30, season = '2026-27') => db.query(
     `insert into nba_player_games(game_id,player_id,season,season_type,game_date,player_name,team,opponent,is_home,won,minutes,pts,reb,ast,fg3m,fg3a,fgm,fga,ftm,fta,oreb,dreb,stl,blk,tov,pf,plus_minus)
      values($1,$2,$3,'Regular Season',$4,'P',$5,$6,true,true,$7,21,5,4,3,7,8,15,2,5,1,4,1,0,2,2,0)`, [game, player, season, date, team, opp, minutes]);
