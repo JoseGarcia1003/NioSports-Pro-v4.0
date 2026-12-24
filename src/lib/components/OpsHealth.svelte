@@ -1,4 +1,5 @@
 <script>
+  import { tr, intlTag } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
   import { healthChecks, vitalStatus, VITAL_LIMITS } from '$lib/product/ops-health.js';
@@ -20,15 +21,18 @@
     try {
       const res = await authenticatedFetch('/api/ops/sync', { method: 'POST' });
       const body = await res.json().catch(() => ({}));
-      if (res.status === 409) syncError = 'Ya hay una sincronización en curso. Espera un minuto.';
-      else if (!res.ok) syncError = 'No se pudo ejecutar la sincronización.';
+      if (res.status === 409) syncError = tr('Ya hay una sincronización en curso. Espera un minuto.');
+      else if (!res.ok) syncError = tr('No se pudo ejecutar la sincronización.');
       else { syncResult = body.steps; const again = await authenticatedFetch('/api/ops/health'); if (again.ok) data = await again.json(); }
-    } catch { syncError = 'No se pudo ejecutar la sincronización.'; }
+    } catch { syncError = tr('No se pudo ejecutar la sincronización.'); }
     finally { syncing = false; }
   }
-  const EDITION_REASON = { lines_unavailable: 'sin líneas de las casas todavía', no_upcoming_games: 'sin partidos por empezar', data_stale: 'estadísticas desactualizadas', unavailable: 'no disponible' };
+  const EDITION_REASON = { lines_unavailable: tr('sin líneas de las casas todavía'), no_upcoming_games: tr('sin partidos por empezar'), data_stale: tr('estadísticas desactualizadas'), unavailable: tr('no disponible') };
 
-  const when = iso => (iso ? new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : '—');
+  const boxText = b => b?.error !== 'no_server_provider' ? tr('Box scores: {games} partidos, {rows} filas', { games: b?.games ?? 0, rows: b?.rows ?? 0 })
+    : tr(b.fresh ? 'Box scores: hasta {day}' : 'Box scores: hasta {day} (desactualizados: ejecuta la tarea de tu PC)', { day: b.through ?? '—' });
+  const editionText = e => e?.sealed ? tr(e.created ? 'Edición: {n} señales (recién sellada)' : 'Edición: {n} señales', { n: e.entries }) : tr('Edición: {reason}', { reason: EDITION_REASON[e?.reason] ?? tr('sin edición') });
+  const when = iso => (iso ? new Intl.DateTimeFormat(intlTag(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : '—');
   const fmtVital = (metric, v) => (metric === 'CLS' ? v.toFixed(3) : `${Math.round(v)} ms`);
   $: checks = data ? healthChecks(data, Date.now()) : [];
 </script>
@@ -36,8 +40,8 @@
 {#if data}
   <section class="ops" aria-labelledby="ops-title">
     <div class="head">
-      <h2 id="ops-title">Estado del sistema</h2>
-      <small>Solo visible para el propietario · {when(data.checkedAt)}</small>
+      <h2 id="ops-title">{tr('Estado del sistema')}</h2>
+      <small>{tr('Solo visible para el propietario · {checkedAt}', { checkedAt: when(data.checkedAt) })}</small>
     </div>
     <ul class="checks">
       {#each checks as c}
@@ -45,37 +49,35 @@
       {/each}
     </ul>
     <div class="sync">
-      <button type="button" on:click={syncNow} disabled={syncing}>{syncing ? 'Sincronizando… (hasta 1 min)' : 'Sincronizar ahora'}</button>
-      <span class="muted">Actualiza calendarios, sella la edición del día si hay datos al día y completa anclajes. También se ejecuta sola dos veces al día.</span>
+      <button type="button" on:click={syncNow} disabled={syncing}>{syncing ? tr('Sincronizando… (hasta 1 min)') : tr('Sincronizar ahora')}</button>
+      <span class="muted">{tr('Actualiza calendarios, sella la edición del día si hay datos al día y completa anclajes. También se ejecuta sola dos veces al día.')}</span>
     </div>
     {#if syncError}<p class="muted" role="alert">{syncError}</p>{/if}
     {#if syncResult}
       <p class="muted" role="status">
-        Box scores: {syncResult.boxScores?.error === 'no_server_provider' ? `hasta ${syncResult.boxScores.through ?? '—'}${syncResult.boxScores.fresh ? '' : ' (desactualizados: ejecuta la tarea de tu PC)'}` : `${syncResult.boxScores?.games ?? 0} partidos, ${syncResult.boxScores?.rows ?? 0} filas`} ·
-        Edición: {syncResult.edition?.sealed ? `${syncResult.edition.entries} señales${syncResult.edition.created ? ' (recién sellada)' : ''}` : (EDITION_REASON[syncResult.edition?.reason] ?? 'sin edición')} ·
-        Anclajes nuevos: {syncResult.anchors?.stored ?? 0}
+        {boxText(syncResult.boxScores)} · {editionText(syncResult.edition)} · {tr('Anclajes nuevos: {n}', { n: syncResult.anchors?.stored ?? 0 })}
       </p>
     {/if}
-    <h3>Rendimiento real (p75, 7 días)</h3>
+    <h3>{tr('Rendimiento real (p75, 7 días)')}</h3>
     {#if data.vitals?.length}
-      <div class="vitals" role="table" aria-label="Web Vitals de usuarios reales">
-        <div class="row th" role="row"><span role="columnheader">Métrica</span><span role="columnheader">Dispositivo</span><span role="columnheader">p75</span><span role="columnheader">Muestras</span></div>
+      <div class="vitals" role="table" aria-label={tr('Web Vitals de usuarios reales')}>
+        <div class="row th" role="row"><span role="columnheader">{tr('Métrica')}</span><span role="columnheader">{tr('Dispositivo')}</span><span role="columnheader">p75</span><span role="columnheader">{tr('Muestras')}</span></div>
         {#each data.vitals as v}
           {@const st = vitalStatus(v.metric, Number(v.p75))}
-          <div class="row" role="row"><span role="cell">{v.metric}</span><span role="cell">{v.device === 'mobile' ? 'Móvil' : 'Escritorio'}</span><span role="cell" class={st}>{fmtVital(v.metric, Number(v.p75))}</span><span role="cell">{v.n}</span></div>
+          <div class="row" role="row"><span role="cell">{v.metric}</span><span role="cell">{v.device === 'mobile' ? tr('Móvil') : tr('Escritorio')}</span><span role="cell" class={st}>{fmtVital(v.metric, Number(v.p75))}</span><span role="cell">{v.n}</span></div>
         {/each}
       </div>
-      <p class="muted">Objetivo «bueno» de Google: LCP ≤ {VITAL_LIMITS.LCP} ms, INP ≤ {VITAL_LIMITS.INP} ms, CLS ≤ {VITAL_LIMITS.CLS}. Con menos de 50 muestras la cifra es orientativa.</p>
+      <p class="muted">{tr('Objetivo «bueno» de Google: LCP ≤ {LCP} ms, INP ≤ {INP} ms, CLS ≤ {CLS}. Con menos de 50 muestras la cifra es orientativa.', { LCP: VITAL_LIMITS.LCP, INP: VITAL_LIMITS.INP, CLS: VITAL_LIMITS.CLS })}</p>
     {:else}
-      <p class="muted">Aún no hay mediciones de visitas reales.</p>
+      <p class="muted">{tr('Aún no hay mediciones de visitas reales.')}</p>
     {/if}
-    <h3>Errores recientes</h3>
+    <h3>{tr('Errores recientes')}</h3>
     {#if data.topErrors?.length}
       <ul class="errors">
-        {#each data.topErrors as e}<li><b>{e.n}×</b> {e.source === 'server' ? 'Servidor' : 'Navegador'} · <code>{e.route}</code> · {e.message} <small>({when(e.last)})</small></li>{/each}
+        {#each data.topErrors as e}<li><b>{e.n}×</b> {e.source === 'server' ? tr('Servidor') : tr('Navegador')} · <code>{e.route}</code> · {e.message} <small>({when(e.last)})</small></li>{/each}
       </ul>
     {:else}
-      <p class="muted">Sin errores registrados en 7 días.</p>
+      <p class="muted">{tr('Sin errores registrados en 7 días.')}</p>
     {/if}
   </section>
 {/if}

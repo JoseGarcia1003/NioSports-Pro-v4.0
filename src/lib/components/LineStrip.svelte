@@ -1,4 +1,5 @@
 <script>
+  import { tr, num } from '$lib/i18n';
   /** Distance of each game to the line, oldest first: up = above, down = below. */
   export let values = [];
   export let line = 0;
@@ -10,7 +11,7 @@
 
 <span class="strip" role="img" aria-label={`${label}: ${values.join(', ')}`}>
   {#each values as v}
-    <i class:up={v > line} class:hit={good(v)} class:even={v === line} style={`--n:${Math.max(.08, Math.abs(v - line) / reach)}`} title={`${v} (línea ${line.toLocaleString('es')})`}></i>
+    <i class:up={v > line} class:hit={good(v)} class:even={v === line} style={`--n:${Math.max(.08, Math.abs(v - line) / reach)}`} title={tr('{v} (línea {line})', { v, line: num(line) })}></i>
   {/each}
 </span>
 

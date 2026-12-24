@@ -1,6 +1,7 @@
+import { tr } from '$lib/i18n';
 import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
 import { ARCHITECTURE_VERSION } from '$lib/prediction/contracts.js';
-const abortIfNeeded=signal=>{if(signal?.aborted)throw new DOMException('Carga cancelada.','AbortError');};
+const abortIfNeeded=signal=>{if(signal?.aborted)throw new DOMException(tr('Carga cancelada.'),'AbortError');};
 
 // F3: request server-owned snapshots; never derive probabilities, EV or selections in the browser.
 export async function generateAIPicks(games, _teamStats, options={}) {
@@ -19,20 +20,20 @@ export async function generateAIPicks(games, _teamStats, options={}) {
        (game.startAt!=null&&(!Number.isFinite(Date.parse(game.startAt))||Date.parse(game.startAt)<=now))||
        !Number.isFinite(game.lines?.FULL)||game.lines.FULL<=0)continue;
     seen.add(String(game.id));
-    if(typeof game.snapshotId!=='string'||!game.snapshotId)throw new Error('No hay una instantánea verificada para generar este análisis. El modelo NBA todavía no está habilitado.');
+    if(typeof game.snapshotId!=='string'||!game.snapshotId)throw new Error(tr('No hay una instantánea verificada para generar este análisis. El modelo NBA todavía no está habilitado.'));
     const response=await authenticatedFetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},
       signal:signal?AbortSignal.any([signal,AbortSignal.timeout(20000)]):AbortSignal.timeout(20000),
       body:JSON.stringify({version:ARCHITECTURE_VERSION,snapshotId:game.snapshotId,
         market:{eventId:String(game.id),period:'FULL',line:game.lines.FULL}})});
     abortIfNeeded(signal);
-    if(!response.ok)throw new Error(response.status===429?'Alcanzaste el límite de análisis.':
-      [401,403].includes(response.status)?'Inicia sesión de nuevo.':'El servicio de análisis no está disponible.');
+    if(!response.ok)throw new Error(response.status===429?tr('Alcanzaste el límite de análisis.'):
+      [401,403].includes(response.status)?tr('Inicia sesión de nuevo.'):tr('El servicio de análisis no está disponible.'));
     const result=await response.json();
     abortIfNeeded(signal);
     if(result?.version!==ARCHITECTURE_VERSION || !['abstained','experimental'].includes(result.status) || result.recommendation!==null)
-      throw new Error('El servicio devolvió un análisis inconsistente. No se publicaron resultados.');
+      throw new Error(tr('El servicio devolvió un análisis inconsistente. No se publicaron resultados.'));
     // No commercial policy is enabled in F3. A projection never becomes a pick via UI thresholds.
-    throw new Error(typeof result.message==='string'?result.message:'No hay recomendaciones habilitadas.');
+    throw new Error(typeof result.message==='string'?result.message:tr('No hay recomendaciones habilitadas.'));
   }
   return [];
 }

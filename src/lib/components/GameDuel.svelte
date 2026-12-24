@@ -1,4 +1,5 @@
 <script>
+  import { tr, intlTag, trn } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { gameStatus } from '$lib/product/teams.js';
   import { countdown, duelStyle, periodsOf } from '$lib/product/duel.js';
@@ -15,7 +16,7 @@
   /** Heading level of the team names. */
   export let level = 2;
 
-  const clock = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
+  const clock = new Intl.DateTimeFormat(intlTag(), { hour: '2-digit', minute: '2-digit' });
   let now = Date.now();
   onMount(() => { const t = setInterval(() => { now = Date.now(); }, 30000); return () => clearInterval(t); });
 
@@ -25,8 +26,8 @@
   $: top = Math.max(1, ...periods.flatMap(([, a, b]) => [a, b]));
   $: until = scored ? null : countdown(game.datetime, now);
   $: sides = [
-    { key: 'v', role: 'Visitante', team: game.visitor_team, pts: game.visitor_team_score, won: scored && game.visitor_team_score > game.home_team_score, form: preview?.visitor },
-    { key: 'h', role: 'Local', team: game.home_team, pts: game.home_team_score, won: scored && game.home_team_score > game.visitor_team_score, form: preview?.home }
+    { key: 'v', role: tr('Visitante'), team: game.visitor_team, pts: game.visitor_team_score, won: scored && game.visitor_team_score > game.home_team_score, form: preview?.visitor },
+    { key: 'h', role: tr('Local'), team: game.home_team, pts: game.home_team_score, won: scored && game.home_team_score > game.visitor_team_score, form: preview?.home }
   ];
   const wl = r => `${r.w}-${r.l}`;
 </script>
@@ -37,7 +38,7 @@
 
   <div class="top">
     <span class="label">{label}</span>
-    {#if line && !st.score}<span class="line">O/U {line.point.toLocaleString('es', { maximumFractionDigits: 1 })}<small> · {line.books} {line.books === 1 ? 'casa' : 'casas'}</small></span>{/if}
+    {#if line && !st.score}<span class="line">O/U {line.point.toLocaleString(intlTag(), { maximumFractionDigits: 1 })}<small> · {trn(line.books, '{n} casa', '{n} casas')}</small></span>{/if}
   </div>
 
   <div class="face">
@@ -49,7 +50,7 @@
           <svelte:element this={`h${level}`} class="name">{s.team.full_name}</svelte:element>
           <span class="role">{s.role}{#if s.form}{' · '}{wl(s.form.record)}{/if}</span>
           {#if s.form?.recent?.length}
-            <span class="form" role="img" aria-label={`Últimos ${s.form.recent.length}: ${s.form.recent.filter(g => g.pts > g.oppPts).length} ganados`}>{#each [...s.form.recent].reverse() as g}<i class:w={g.pts > g.oppPts}></i>{/each}</span>
+            <span class="form" role="img" aria-label={tr('Últimos {length}: {length2} ganados', { length: s.form.recent.length, length2: s.form.recent.filter(g => g.pts > g.oppPts).length })}>{#each [...s.form.recent].reverse() as g}<i class:w={g.pts > g.oppPts}></i>{/each}</span>
           {/if}
         </div>
       </div>
@@ -62,8 +63,8 @@
 
   {#if periods.length}
     <table class="periods">
-      <caption class="sr">Puntos por periodo</caption>
-      <thead class="sr"><tr><th scope="col">Periodo</th><th scope="col">{game.visitor_team.abbreviation}</th><th scope="col">{game.home_team.abbreviation}</th></tr></thead>
+      <caption class="sr">{tr('Puntos por periodo')}</caption>
+      <thead class="sr"><tr><th scope="col">{tr('Periodo')}</th><th scope="col">{game.visitor_team.abbreviation}</th><th scope="col">{game.home_team.abbreviation}</th></tr></thead>
       <tbody>
         {#each periods as [name, a, b]}
           <tr><th scope="row">{name}</th>

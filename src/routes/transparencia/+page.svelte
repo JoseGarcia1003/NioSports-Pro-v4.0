@@ -1,4 +1,5 @@
 <script>
+  import { tr, trn, pct, num as fmtNum, day, percentSign, link } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { MIN_SAMPLE } from '$lib/stats/calibration.js';
   import { STATS } from '$lib/nba/props.js';
@@ -11,121 +12,120 @@
     try { const res = await fetch('/api/public/transparency'); data = await res.json(); state = res.ok ? 'ready' : 'unavailable'; }
     catch { state = 'unavailable'; }
   });
-  const pct = v => (v == null ? '—' : `${(v * 100).toLocaleString('es', { maximumFractionDigits: 1 })} %`);
-  const num = (v, d = 3) => (v == null ? '—' : v.toLocaleString('es', { minimumFractionDigits: d, maximumFractionDigits: d }));
+    const num = (v, d = 3) => fmtNum(v, d, d);
   const ci = c => (c ? `${pct(c.low)} – ${pct(c.high)}` : '—');
   $: r = data?.record;
   $: m = data?.models?.[0];
   $: bt = m?.backtest;
-  $: tests = bt ? [{ title: 'Periodo de prueba', ...bt.test }] : [];
-  const date = d => d.split('-').reverse().join('/');
+  $: tests = bt ? [{ title: tr('Periodo de prueba'), ...bt.test }] : [];
+  const date = d => day(d, { dateStyle: 'medium' });
   // Reliability chart geometry (0..1 on both axes).
   const W = 340, P = 44;
   const x = v => P + v * (W - 2 * P), y = v => W - P - v * (W - 2 * P);
 </script>
 
-<svelte:head><title>Transparencia · NioSports Pro</title></svelte:head>
+<svelte:head><title>{tr('Transparencia · NioSports Pro')}</title></svelte:head>
 
 <div class="page">
   <header class="head">
-    <p class="eyebrow">Transparencia · Rendimiento real</p>
-    <h1>Lo que de verdad acertamos</h1>
-    <p class="lead">Calculado solo con los pronósticos del <a href="/verificar">registro sellado</a>: no se pueden quitar los fallos porque el cálculo recorre la cadena completa. Con menos de {MIN_SAMPLE} pronósticos decididos, ninguna cifra es concluyente.</p>
+    <p class="eyebrow">{tr('Transparencia · Rendimiento real')}</p>
+    <h1>{tr('Lo que de verdad acertamos')}</h1>
+    <p class="lead">{tr('Calculado solo con los pronósticos del')} <a href={link('/verificar')}>{tr('registro sellado')}</a>{tr(': no se pueden quitar los fallos porque el cálculo recorre la cadena completa. Con menos de {MIN_SAMPLE} pronósticos decididos, ninguna cifra es concluyente.', { MIN_SAMPLE })}</p>
   </header>
 
   {#if state === 'loading'}
-    <p class="state" role="status">Calculando…</p>
+    <p class="state" role="status">{tr('Calculando…')}</p>
   {:else if state === 'unavailable'}
-    <p class="state">No pudimos calcular el historial ahora mismo. No mostramos cifras sin fuente.</p>
+    <p class="state">{tr('No pudimos calcular el historial ahora mismo. No mostramos cifras sin fuente.')}</p>
   {:else}
     {#if !r.overall.conclusive}
-      <p class="warn" role="note"><b>Muestra insuficiente.</b> Hay {r.overall.decided} pronósticos decididos de los {MIN_SAMPLE} mínimos. Las cifras se muestran para que puedas auditarlas, no como prueba de acierto.</p>
+      <p class="warn" role="note"><b>{tr('Muestra insuficiente.')}</b> {tr('Hay {decided} pronósticos decididos de los {MIN_SAMPLE} mínimos. Las cifras se muestran para que puedas auditarlas, no como prueba de acierto.', { decided: r.overall.decided, MIN_SAMPLE })}</p>
     {/if}
-    <section class="tiles" aria-label="Resumen">
-      <div class="tile"><small>Publicados</small><b>{r.overall.total}</b><em>{r.seals} ediciones · {r.hiddenSeals} aún ocultas</em></div>
-      <div class="tile"><small>Acertados</small><b class="hit">{r.overall.hit}</b><em>Fallados {r.overall.miss}</em></div>
-      <div class="tile"><small>Anulados / empate</small><b>{r.overall.void + r.overall.push}</b><em>Pendientes {r.overall.pending}</em></div>
-      <div class="tile"><small>Tasa de acierto</small><b>{pct(r.overall.hitRate)}</b><em>IC 95 %: {ci(r.overall.hitRateCI)}</em></div>
+    <section class="tiles" aria-label={tr('Resumen')}>
+      <div class="tile"><small>{tr('Publicados')}</small><b>{r.overall.total}</b><em>{tr('{seals} ediciones · {hiddenSeals} aún ocultas', { seals: r.seals, hiddenSeals: r.hiddenSeals })}</em></div>
+      <div class="tile"><small>{tr('Acertados')}</small><b class="hit">{r.overall.hit}</b><em>{tr('Fallados {miss}', { miss: r.overall.miss })}</em></div>
+      <div class="tile"><small>{tr('Anulados / empate')}</small><b>{r.overall.void + r.overall.push}</b><em>{tr('Pendientes {pending}', { pending: r.overall.pending })}</em></div>
+      <div class="tile"><small>{tr('Tasa de acierto')}</small><b>{pct(r.overall.hitRate)}</b><em>{tr('IC 95 %: {hitRateCI}', { hitRateCI: ci(r.overall.hitRateCI) })}</em></div>
     </section>
 
     <section class="block" aria-labelledby="cal-title">
-      <h2 id="cal-title">Calibración</h2>
-      <p class="muted">Solo cuentan los pronósticos que llevaban una probabilidad del modelo ({r.probabilistic.scored} decididos). Si el modelo dice 60 %, debería acertar cerca del 60 % de esas veces.</p>
+      <h2 id="cal-title">{tr('Calibración')}</h2>
+      <p class="muted">{tr('Solo cuentan los pronósticos que llevaban una probabilidad del modelo ({scored} decididos). Si el modelo dice 60 %, debería acertar cerca del 60 % de esas veces.', { scored: r.probabilistic.scored })}</p>
       <dl class="metrics">
-        <div><dt>Brier (menor es mejor)</dt><dd>{num(r.probabilistic.brier)}</dd></div>
-        <div><dt>Log loss</dt><dd>{num(r.probabilistic.logLoss)}</dd></div>
-        <div><dt>Prob. media / frecuencia real</dt><dd>{pct(r.probabilistic.meanP)} / {pct(r.probabilistic.scoredHitRate)}</dd></div>
+        <div><dt>{tr('Brier (menor es mejor)')}</dt><dd>{num(r.probabilistic.brier)}</dd></div>
+        <div><dt>{tr('Log loss')}</dt><dd>{num(r.probabilistic.logLoss)}</dd></div>
+        <div><dt>{tr('Prob. media / frecuencia real')}</dt><dd>{pct(r.probabilistic.meanP)} / {pct(r.probabilistic.scoredHitRate)}</dd></div>
       </dl>
-      {#if !r.probabilistic.scored}<p class="state">Aún no hay pronósticos probabilísticos liquidados. Aparecerán cuando terminen los partidos de las ediciones selladas con el {modelLabel(`${m?.id}@${m?.version}`)}.</p>{/if}
+      {#if !r.probabilistic.scored}<p class="state">{tr('Aún no hay pronósticos probabilísticos liquidados. Aparecerán cuando terminen los partidos de las ediciones selladas con el {v}.', { v: modelLabel(`${m?.id}@${m?.version}`) })}</p>{/if}
     </section>
 
     {#if r.byMonth.length}
       <section class="block" aria-labelledby="month-title">
-        <h2 id="month-title">Evolución mensual</h2>
+        <h2 id="month-title">{tr('Evolución mensual')}</h2>
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-        <div class="scroller" tabindex="0" role="region" aria-label="Rendimiento por mes">
+        <div class="scroller" tabindex="0" role="region" aria-label={tr('Rendimiento por mes')}>
           <table>
-            <thead><tr><th scope="col">Mes</th><th scope="col">Publicados</th><th scope="col">Decididos</th><th scope="col">Acierto</th><th scope="col">IC 95 %</th><th scope="col">Brier</th></tr></thead>
+            <thead><tr><th scope="col">{tr('Mes')}</th><th scope="col">{tr('Publicados')}</th><th scope="col">{tr('Decididos')}</th><th scope="col">{tr('Acierto')}</th><th scope="col">{tr('IC 95 %')}</th><th scope="col">Brier</th></tr></thead>
             <tbody>{#each r.byMonth as g}<tr><th scope="row">{g.key}</th><td>{g.total}</td><td>{g.decided}</td><td>{pct(g.hitRate)}</td><td>{ci(g.hitRateCI)}</td><td>{num(g.brier)}</td></tr>{/each}</tbody>
           </table>
         </div>
       </section>
       <section class="block" aria-labelledby="model-title">
-        <h2 id="model-title">Por deporte, mercado y modelo</h2>
+        <h2 id="model-title">{tr('Por deporte, mercado y modelo')}</h2>
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-        <div class="scroller" tabindex="0" role="region" aria-label="Rendimiento por grupo">
+        <div class="scroller" tabindex="0" role="region" aria-label={tr('Rendimiento por grupo')}>
           <table>
-            <thead><tr><th scope="col">Grupo</th><th scope="col">Decididos</th><th scope="col">Acierto</th><th scope="col">IC 95 %</th></tr></thead>
+            <thead><tr><th scope="col">{tr('Grupo')}</th><th scope="col">{tr('Decididos')}</th><th scope="col">{tr('Acierto')}</th><th scope="col">{tr('IC 95 %')}</th></tr></thead>
             <tbody>{#each [...r.byMarket, ...r.byModel] as g}<tr><th scope="row" title={g.key}>{groupLabel(g.key)}</th><td>{g.decided}</td><td>{pct(g.hitRate)}</td><td>{ci(g.hitRateCI)}</td></tr>{/each}</tbody>
           </table>
         </div>
-        {#if r.retroactive.total}<p class="muted small">{r.retroactive.total} pronósticos proceden de una edición sellada retroactivamente (2/11/2026) y se identifican como tales en el registro.</p>{/if}
+        {#if r.retroactive.total}<p class="muted small">{tr('{total} pronósticos proceden de una edición sellada retroactivamente (2/11/2026) y se identifican como tales en el registro.', { total: r.retroactive.total })}</p>{/if}
       </section>
     {/if}
 
     {#if m && bt}
       <section class="block model" aria-labelledby="bt-title">
         <h2 id="bt-title">{modelLabel(`${m.id}@${m.version}`)}</h2>
-        <p class="warn" role="note"><b>Esto es una prueba histórica, no resultados publicados.</b> {bt.protocol} {bt.line}</p>
+        <p class="warn" role="note"><b>{tr('Esto es una prueba histórica, no resultados publicados.')}</b> {tr(bt.protocol)} {tr(bt.line)}</p>
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-        <div class="scroller results" tabindex="0" role="region" aria-label="Resultados de la prueba histórica por estadística">
+        <div class="scroller results" tabindex="0" role="region" aria-label={tr('Resultados de la prueba histórica por estadística')}>
           <table>
-            <thead><tr><th scope="col">Estadística</th><th scope="col">Casos</th><th scope="col">Brier modelo</th><th scope="col">Brier regla L10</th><th scope="col">Mejora sobre tasa base</th><th scope="col">Error medio</th><th scope="col">Cobertura 80 %</th></tr></thead>
+            <thead><tr><th scope="col">{tr('Estadística')}</th><th scope="col">{tr('Casos')}</th><th scope="col">{tr('Brier modelo')}</th><th scope="col">{tr('Brier regla L10')}</th><th scope="col">{tr('Mejora sobre tasa base')}</th><th scope="col">{tr('Error medio')}</th><th scope="col">{tr('Cobertura 80 %')}</th></tr></thead>
             <tbody>
               {#each tests as t}
                 <tr class="group"><th scope="rowgroup" colspan="7">{t.title}: {date(t.from)} – {date(t.to)}</th></tr>
-                {#each Object.entries(t.stats) as [stat, v]}<tr><th scope="row">{STATS[stat].label}</th><td>{v.n.toLocaleString('es')}</td><td>{num(v.brier)}</td><td>{num(v.l10.brier)}</td><td>{pct(v.skillVsBaseRate)}</td><td>{num(v.mae, 2)}</td><td>{pct(v.coverage80)}</td></tr>{/each}
+                {#each Object.entries(t.stats) as [stat, v]}<tr><th scope="row">{tr(STATS[stat].label)}</th><td>{fmtNum(v.n, 0)}</td><td>{num(v.brier)}</td><td>{num(v.l10.brier)}</td><td>{pct(v.skillVsBaseRate)}</td><td>{num(v.mae, 2)}</td><td>{pct(v.coverage80)}</td></tr>{/each}
               {/each}
             </tbody>
           </table>
         </div>
-        <p class="muted small">En puntos, el modelo anterior obtuvo un Brier de {num(bt.test.stats.pts.previous.brier)} en el mismo periodo y el actual, {num(bt.test.stats.pts.brier)}.</p>
+        <p class="muted small">{tr('En puntos, el modelo anterior obtuvo un Brier de {brier} en el mismo periodo y el actual, {brier2}.', { brier: num(bt.test.stats.pts.previous.brier), brier2: num(bt.test.stats.pts.brier) })}</p>
         {#each bt.market as k}
-          <p class="warn" role="note"><b>Frente a las casas, el modelo todavía pierde.</b> En {k.days} {k.days === 1 ? 'día' : 'días'} con líneas guardadas ({k.n} jugadores), el Brier de las casas fue {num(k.brierBooks)} y el del modelo, {num(k.brierModel)} (menor es mejor). Es una muestra muy corta; la ampliaremos con cada jornada.</p>
+          <p class="warn" role="note"><b>{tr('Frente a las casas, el modelo todavía pierde.')}</b> {tr('En {days} {v} con líneas guardadas ({n} jugadores), el Brier de las casas fue {brierBooks} y el del modelo, {brierModel} (menor es mejor). Es una muestra muy corta; la ampliaremos con cada jornada.', { days: k.days, v: k.days === 1 ? tr('día') : tr('días'), n: k.n, brierBooks: num(k.brierBooks), brierModel: num(k.brierModel) })}</p>
         {/each}
         <figure class="chart">
           <svg viewBox={`0 0 ${W} ${W}`} role="img" aria-labelledby="rel-cap">
             <line x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} class="diag" />
             <line x1={x(0)} y1={y(0)} x2={x(1)} y2={y(0)} class="axis" /><line x1={x(0)} y1={y(0)} x2={x(0)} y2={y(1)} class="axis" />
-            {#each [0, 0.25, 0.5, 0.75, 1] as t}<line class="grid" x1={x(t)} y1={y(0)} x2={x(t)} y2={y(1)} /><line class="grid" x1={x(0)} y1={y(t)} x2={x(1)} y2={y(t)} /><text x={x(t)} y={y(0) + 16} text-anchor="middle">{t * 100} %</text><text x={x(0) - 8} y={y(t) + 4} text-anchor="end">{t * 100} %</text>{/each}
-            <text class="title" x={(x(0) + x(1)) / 2} y={W - 4} text-anchor="middle">Probabilidad estimada</text>
-            <text class="title" transform={`translate(12 ${(y(0) + y(1)) / 2}) rotate(-90)`} text-anchor="middle">Frecuencia real</text>
+            {#each [0, 0.25, 0.5, 0.75, 1] as t}<line class="grid" x1={x(t)} y1={y(0)} x2={x(t)} y2={y(1)} /><line class="grid" x1={x(0)} y1={y(t)} x2={x(1)} y2={y(t)} /><text x={x(t)} y={y(0) + 16} text-anchor="middle">{t * 100}{percentSign()}</text><text x={x(0) - 8} y={y(t) + 4} text-anchor="end">{t * 100}{percentSign()}</text>{/each}
+            <text class="title" x={(x(0) + x(1)) / 2} y={W - 4} text-anchor="middle">{tr('Probabilidad estimada')}</text>
+            <text class="title" transform={`translate(12 ${(y(0) + y(1)) / 2}) rotate(-90)`} text-anchor="middle">{tr('Frecuencia real')}</text>
             <polyline class="curve" points={bt.test.stats.pts.reliability.map(b => `${x(b.meanP)},${y(b.observed)}`).join(' ')} />
-            {#each bt.test.stats.pts.reliability as b}<circle class:thin={b.n < 30} cx={x(b.meanP)} cy={y(b.observed)} r={Math.max(3, Math.min(8, Math.sqrt(b.n) / 2.6))}><title>{b.bin}: prob. media {pct(b.meanP)}, real {pct(b.observed)} (n={b.n})</title></circle>{/each}
+            {#each bt.test.stats.pts.reliability as b}<circle class:thin={b.n < 30} cx={x(b.meanP)} cy={y(b.observed)} r={Math.max(3, Math.min(8, Math.sqrt(b.n) / 2.6))}><title>{tr('{bin}: prob. media {meanP}, real {observed} (n={n})', { bin: b.bin, meanP: pct(b.meanP), observed: pct(b.observed), n: b.n })}</title></circle>{/each}
           </svg>
-          <figcaption id="rel-cap">Curva de calibración de puntos (prueba histórica): eje horizontal, probabilidad estimada; vertical, frecuencia observada. La diagonal es la calibración perfecta; el tamaño del punto refleja el número de casos; los puntos atenuados tienen menos de 30 casos y son poco fiables.</figcaption>
+          <figcaption id="rel-cap">{tr('Curva de calibración de puntos (prueba histórica): eje horizontal, probabilidad estimada; vertical, frecuencia observada. La diagonal es la calibración perfecta; el tamaño del punto refleja el número de casos; los puntos atenuados tienen menos de 30 casos y son poco fiables.')}</figcaption>
         </figure>
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-        <div class="scroller" tabindex="0" role="region" aria-label="Tabla de calibración">
+        <div class="scroller" tabindex="0" role="region" aria-label={tr('Tabla de calibración')}>
           <table>
-            <thead><tr><th scope="col">Tramo</th><th scope="col">Casos</th><th scope="col">Prob. media</th><th scope="col">Frecuencia real</th></tr></thead>
+            <thead><tr><th scope="col">{tr('Tramo')}</th><th scope="col">{tr('Casos')}</th><th scope="col">{tr('Prob. media')}</th><th scope="col">{tr('Frecuencia real')}</th></tr></thead>
             <tbody>{#each bt.test.stats.pts.reliability as b}<tr><th scope="row">{b.bin}</th><td>{b.n}</td><td>{pct(b.meanP)}</td><td>{pct(b.observed)}</td></tr>{/each}</tbody>
           </table>
         </div>
-        <h3>Limitaciones</h3>
-        <ul>{#each bt.limitations as l}<li>{l}</li>{/each}</ul>
-        <h3>Registro de cambios</h3>
-        <ul>{#each m.changelog as c}<li>{c}</li>{/each}</ul>
+        <h3>{tr('Limitaciones')}</h3>
+        <ul>{#each bt.limitations as l}<li>{tr(l)}</li>{/each}</ul>
+        <h3>{tr('Registro de cambios')}</h3>
+        <ul>{#each m.changelog as c}<li>{tr(c)}</li>{/each}</ul>
       </section>
     {/if}
   {/if}

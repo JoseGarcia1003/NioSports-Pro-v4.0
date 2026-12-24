@@ -1,10 +1,11 @@
 // Rule-based reading of a player prop. Every sentence is computed from stored box
 // scores; nothing is estimated beyond what the sample shows. It is a structured
 // summary of evidence, not a probability and not a recommendation.
+import { tr, trn, num, percentSign } from '$lib/i18n';
 import { STATS, statValue, hitRate, average, sided, seasonGames, defenseFor } from './props.js';
 
-const fmt = n => n.toLocaleString('es', { maximumFractionDigits: 1 });
-const pct = r => `${Math.round(r * 100)} %`;
+const fmt = n => num(n);
+const pct = r => `${Math.round(r * 100)}${percentSign()}`;
 
 /** +1 favours the chosen side, -1 goes against it, 0 is context only. */
 function finding(weight, title, text, caution = false) {
@@ -16,8 +17,8 @@ function finding(weight, title, text, caution = false) {
  *           opponent: string, home: boolean, defense?: Record<string, any> | null }} input
  */
 export function analyseProp({ games, history, stat, side, line, opponent, home, defense }) {
-  const label = STATS[stat].label.toLowerCase();
-  const verb = side === 'over' ? 'supera' : 'queda por debajo de';
+  const label = tr(STATS[stat].label).toLowerCase();
+  const over = side === 'over';
   const towards = side === 'over' ? 1 : -1;
   const all = Array.isArray(history) && history.length ? history : games;
   const out = [];
@@ -26,7 +27,7 @@ export function analyseProp({ games, history, stat, side, line, opponent, home, 
   const l10 = sided(hitRate(games, stat, line, 10), side);
   if (l10.over + l10.under >= 5) {
     const w = l10.rate >= 0.6 ? 1 : l10.rate <= 0.4 ? -1 : 0;
-    out.push(finding(w, 'Forma reciente', `${capital(verb)} ${fmt(line)} en ${l10.hits} de sus últimos ${l10.over + l10.under} partidos (${pct(l10.rate)}).`));
+    out.push(finding(w, tr('Forma reciente'), tr(over ? 'Supera {line} en {hits} de sus últimos {n} partidos ({rate}).' : 'Queda por debajo de {line} en {hits} de sus últimos {n} partidos ({rate}).', { line: fmt(line), hits: l10.hits, n: l10.over + l10.under, rate: pct(l10.rate) })));
   }
 
   // 2. Margin of the recent average against the line.
@@ -35,7 +36,7 @@ export function analyseProp({ games, history, stat, side, line, opponent, home, 
     const diff = avg10 - line;
     const rel = line > 0 ? Math.abs(diff) / line : 0;
     const w = rel < 0.05 ? 0 : Math.sign(diff) === towards ? 1 : -1;
-    out.push(finding(w, 'Promedio frente a la línea', `Promedia ${fmt(avg10)} ${label} en L10, ${fmt(Math.abs(diff))} ${diff >= 0 ? 'por encima' : 'por debajo'} de la línea.`));
+    out.push(finding(w, tr('Promedio frente a la línea'), tr('Promedia {avg10} {label} en L10, {v} {v2} de la línea.', { avg10: fmt(avg10), label, v: fmt(Math.abs(diff)), v2: diff >= 0 ? tr('por encima') : tr('por debajo') })));
   }
 
   // 3. Trend: last 5 against last 20.
@@ -44,7 +45,7 @@ export function analyseProp({ games, history, stat, side, line, opponent, home, 
     const ratio = avg5 / avg20;
     if (ratio >= 1.1 || ratio <= 0.9) {
       const up = ratio > 1;
-      out.push(finding(up === (side === 'over') ? 1 : -1, up ? 'Tendencia al alza' : 'Tendencia a la baja', `Promedia ${fmt(avg5)} en sus últimos 5 frente a ${fmt(avg20)} en los últimos 20.`));
+      out.push(finding(up === (side === 'over') ? 1 : -1, up ? tr('Tendencia al alza') : tr('Tendencia a la baja'), tr('Promedia {avg5} en sus últimos 5 frente a {avg20} en los últimos 20.', { avg5: fmt(avg5), avg20: fmt(avg20) })));
     }
   }
 
@@ -53,7 +54,7 @@ export function analyseProp({ games, history, stat, side, line, opponent, home, 
   const venueN = venue.over + venue.under;
   if (venueN >= 5) {
     const w = venue.rate >= 0.6 ? 1 : venue.rate <= 0.4 ? -1 : 0;
-    out.push(finding(w, home ? 'Como local' : 'Como visitante', `${capital(verb)} la línea en ${venue.hits} de ${venueN} partidos ${home ? 'en casa' : 'fuera'} (${pct(venue.rate)}).`));
+    out.push(finding(w, home ? tr('Como local') : tr('Como visitante'), tr(over ? 'Supera la línea en {hits} de {venueN} partidos {v} ({rate}).' : 'Queda por debajo de la línea en {hits} de {venueN} partidos {v} ({rate}).', { hits: venue.hits, venueN, v: home ? tr('en casa') : tr('fuera'), rate: pct(venue.rate) })));
   }
 
   // 5. Head-to-head against tonight's opponent.
@@ -62,7 +63,7 @@ export function analyseProp({ games, history, stat, side, line, opponent, home, 
   if (h2hN >= 2) {
     const small = h2hN < 4;
     const w = small ? 0 : h2h.rate >= 0.6 ? 1 : h2h.rate <= 0.4 ? -1 : 0;
-    out.push(finding(w, `Contra ${opponent}`, `${capital(verb)} la línea en ${h2h.hits} de ${h2hN} enfrentamientos guardados${small ? '; muestra demasiado pequeña para pesar' : ''}.`, small));
+    out.push(finding(w, tr('Contra {opponent}', { opponent }), tr(over ? 'Supera la línea en {hits} de {h2hN} enfrentamientos guardados{v}.' : 'Queda por debajo de la línea en {hits} de {h2hN} enfrentamientos guardados{v}.', { hits: h2h.hits, h2hN, v: small ? tr('; muestra demasiado pequeña para pesar') : '' }), small));
   }
 
   // 6. Opponent defence for this stat.
@@ -71,7 +72,7 @@ export function analyseProp({ games, history, stat, side, line, opponent, home, 
     const few = def.games < 8;
     const lenient = def.rank <= 10, strict = def.rank > def.of - 10;
     const w = few ? 0 : lenient ? towards : strict ? -towards : 0;
-    out.push(finding(w, 'Defensa del rival', `${opponent} permite ${fmt(def.value)} ${label} por partido (puesto ${def.rank} de ${def.of}; 1 = el que más permite) en ${def.games} partidos${few ? ', una muestra aún corta' : ''}.`, few));
+    out.push(finding(w, tr('Defensa del rival'), tr('{opponent} permite {value} {label} por partido (puesto {rank} de {of}; 1 = el que más permite) en {games} partidos{v}.', { opponent, value: fmt(def.value), label, rank: def.rank, of: def.of, games: def.games, v: few ? tr(', una muestra aún corta') : '' }), few));
   }
 
   // 7. Minutes trend: fewer minutes undermine overs.
@@ -81,7 +82,7 @@ export function analyseProp({ games, history, stat, side, line, opponent, home, 
     const r = min5 / minSeason;
     if (r <= 0.85 || r >= 1.15) {
       const more = r > 1;
-      out.push(finding(more === (side === 'over') ? 1 : -1, more ? 'Más minutos' : 'Menos minutos', `Juega ${fmt(min5)} min en sus últimos 5 frente a ${fmt(minSeason)} de media en la temporada.`));
+      out.push(finding(more === (side === 'over') ? 1 : -1, more ? tr('Más minutos') : tr('Menos minutos'), tr('Juega {min5} min en sus últimos 5 frente a {minSeason} de media en la temporada.', { min5: fmt(min5), minSeason: fmt(minSeason) })));
     }
   }
 
@@ -90,12 +91,12 @@ export function analyseProp({ games, history, stat, side, line, opponent, home, 
   const m = mean(values);
   if (m && values.length >= 8) {
     const cv = Math.sqrt(mean(values.map(v => (v - m) ** 2))) / m;
-    if (cv >= 0.4) out.push(finding(0, 'Rendimiento irregular', `Sus últimos ${values.length} partidos varían mucho (desviación de ${Math.round(cv * 100)} % sobre su media): cualquier lectura es menos fiable.`, true));
+    if (cv >= 0.4) out.push(finding(0, tr('Rendimiento irregular'), tr('Sus últimos {length} partidos varían mucho (desviación de {v} % sobre su media): cualquier lectura es menos fiable.', { length: values.length, v: Math.round(cv * 100) }), true));
   }
 
   // 9. Current-season sample size.
   const seasonN = seasonGames(games).length;
-  if (seasonN < 5) out.push(finding(0, 'Temporada corta', `Solo ${seasonN} partido${seasonN === 1 ? '' : 's'} esta temporada; parte de la muestra viene de la anterior, con posibles cambios de equipo o rol.`, true));
+  if (seasonN < 5) out.push(finding(0, tr('Temporada corta'), trn(seasonN, 'Solo {n} partido esta temporada; parte de la muestra viene de la anterior, con posibles cambios de equipo o rol.', 'Solo {n} partidos esta temporada; parte de la muestra viene de la anterior, con posibles cambios de equipo o rol.'), true));
 
   const favour = out.filter(f => f.weight > 0).length;
   const against = out.filter(f => f.weight < 0).length;
@@ -108,8 +109,4 @@ export function analyseProp({ games, history, stat, side, line, opponent, home, 
 function mean(values) {
   const v = values.filter(Number.isFinite);
   return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null;
-}
-
-function capital(text) {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }

@@ -1,10 +1,12 @@
 <script>
+  import { tr, appPath } from '$lib/i18n';
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
   import { theme } from '$lib/stores/ui';
   import { currentUser, authLoading } from '$lib/stores/auth';
   import { browser } from '$app/environment';
   import { onMount, onDestroy } from 'svelte';
+  import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
   import Logo from '$lib/components/Logo.svelte';
   import { Home, Wallet, User, Sun, Moon, LogOut, Dribbble, Volleyball, Signal } from 'lucide-svelte';
 
@@ -46,43 +48,44 @@
     goto('/');
   }
 
-  $: userName = $currentUser?.displayName ?? $currentUser?.email?.split('@')[0] ?? 'Usuario';
+  $: userName = $currentUser?.displayName ?? $currentUser?.email?.split('@')[0] ?? tr('Usuario');
   $: userInitial = (userName[0] ?? 'U').toUpperCase();
 
 </script>
 
-<a href="#main-content" class="skip-link">Saltar al contenido principal</a>
+<a href="#main-content" class="skip-link">{tr('Saltar al contenido principal')}</a>
 
-<nav class="nav" class:nav--scrolled={scrolled} aria-label="Navegación principal">
+<nav class="nav" class:nav--scrolled={scrolled} aria-label={tr('Navegación principal')}>
   <div class="nav__inner">
-    <a href="/today" class="nav__brand" aria-label="NioSports Pro — Ir al inicio">
+    <a href="/today" class="nav__brand" aria-label={tr('NioSports Pro — Ir al inicio')}>
       <Logo size={32} showText={true} />
     </a>
 
     <!-- Desktop nav links - hidden on mobile (BottomNav handles it) -->
     <ul class="nav__links" role="list">
       {#each NAV_LINKS as link}
-        {@const active = navActive(link,$page.url.pathname)}
+        {@const active = navActive(link,appPath($page.url.pathname))}
         <li>
           <a href={link.href} class="nav__link" class:nav__link--active={active}
              aria-current={active ? 'page' : undefined}>
             <svelte:component this={link.icon} size={16} strokeWidth={2} />
-            <span>{link.label}</span>
+            <span>{tr(link.label)}</span>
           </a>
         </li>
       {/each}
     </ul>
 
     <div class="nav__controls">
+      <LanguageSwitch compact />
       <button class="nav__icon-btn" on:click={theme.toggle}
-              aria-label="Cambiar tema">
+              aria-label={tr('Cambiar tema')}>
         {#if $theme === 'dark'}<Sun size={18} />{:else}<Moon size={18} />{/if}
       </button>
 
       {#if $currentUser}
       <div class="nav__user">
         <button class="nav__avatar" on:click|stopPropagation={toggleUserMenu}
-                aria-label={`Opciones de ${userName}`} aria-expanded={userMenuOpen}>
+                aria-label={tr('Opciones de {userName}', { userName })} aria-expanded={userMenuOpen}>
           {userInitial}
         </button>
 
@@ -94,15 +97,15 @@
                 <span class="nav__user-email">{$currentUser.email}</span>
               {/if}
             </div>
-            <a href="/account" class="nav__user-item" role="menuitem" on:click={closeUserMenu}>Mi cuenta y suscripción</a><hr class="nav__user-divider" />
+            <a href="/account" class="nav__user-item" role="menuitem" on:click={closeUserMenu}>{tr('Mi cuenta y suscripción')}</a><hr class="nav__user-divider" />
             <button class="nav__user-item" role="menuitem" on:click={handleLogout}>
-              <LogOut size={14} /> Cerrar sesión
+              <LogOut size={14} /> {tr('Cerrar sesión')}
             </button>
           </div>
         {/if}
       </div>
       {:else}
-        <a class="nav__login" class:pending={$authLoading} href="/login">Iniciar sesión</a>
+        <a class="nav__login" class:pending={$authLoading} href="/login">{tr('Iniciar sesión')}</a>
       {/if}
     </div>
   </div>

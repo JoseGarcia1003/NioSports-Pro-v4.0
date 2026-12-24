@@ -1,4 +1,5 @@
 <script>
+  import { tr, intlTag, trn, pct, link } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { ShieldCheck, ShieldAlert, Download, Lock, Clock } from 'lucide-svelte';
   import { verifyChain, sha256Hex, GENESIS } from '$lib/integrity/seal.js';
@@ -9,12 +10,12 @@
   let state = 'loading', seals = [], verdicts = new Map(), chainOk = null, open = null;
   let pasted = '', pastedHash = '', pastedResult = null;
 
-  const dt = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
+  const dt = new Intl.DateTimeFormat(intlTag(), { dateStyle: 'medium', timeStyle: 'short' });
   const when = v => (v ? dt.format(new Date(v)) : '—');
   const short = h => `${h.slice(0, 10)}…${h.slice(-6)}`;
-  const MARKET = { points: 'Puntos de jugador', team_points: 'Puntos de equipo', game_total: 'Total del partido' };
-  const SPORT = { nba: 'NBA', football: 'Fútbol', tennis: 'Tenis', mlb: 'MLB' };
-  const num = v => (typeof v === 'number' ? v.toLocaleString('es', { maximumFractionDigits: 1 }) : v);
+  const MARKET = { points: tr('Puntos de jugador'), team_points: tr('Puntos de equipo'), game_total: tr('Total del partido') };
+  const SPORT = { nba: 'NBA', football: tr('Fútbol'), tennis: tr('Tenis'), mlb: 'MLB' };
+  const num = v => (typeof v === 'number' ? v.toLocaleString(intlTag(), { maximumFractionDigits: 1 }) : v);
 
   onMount(async () => {
     try {
@@ -46,27 +47,27 @@
   };
 </script>
 
-<svelte:head><title>Verificar pronósticos · NioSports Pro</title></svelte:head>
+<svelte:head><title>{tr('Verificar pronósticos · NioSports Pro')}</title></svelte:head>
 
 <div class="page">
   <header class="head">
-    <p class="eyebrow">Transparencia · Registro sellado</p>
-    <h1>Verifica cada pronóstico</h1>
-    <p class="lead">Cada edición se guarda como un texto exacto y se resume con una huella SHA-256 antes del primer partido. Cada huella incluye la anterior, formando una cadena: cambiar cualquier registro pasado rompería todos los siguientes. Tu navegador recalcula aquí todas las huellas; no tienes que confiar en nosotros.</p>
+    <p class="eyebrow">{tr('Transparencia · Registro sellado')}</p>
+    <h1>{tr('Verifica cada pronóstico')}</h1>
+    <p class="lead">{tr('Cada edición se guarda como un texto exacto y se resume con una huella SHA-256 antes del primer partido. Cada huella incluye la anterior, formando una cadena: cambiar cualquier registro pasado rompería todos los siguientes. Tu navegador recalcula aquí todas las huellas; no tienes que confiar en nosotros.')}</p>
   </header>
 
   {#if state === 'loading'}
-    <p class="state" role="status">Cargando el registro y verificando en tu navegador…</p>
+    <p class="state" role="status">{tr('Cargando el registro y verificando en tu navegador…')}</p>
   {:else if state === 'unavailable'}
-    <p class="state">No pudimos cargar el registro. Inténtalo más tarde.</p>
+    <p class="state">{tr('No pudimos cargar el registro. Inténtalo más tarde.')}</p>
   {:else}
     <div class="summary" class:bad={!chainOk} role="status">
       {#if chainOk}<ShieldCheck size={22} aria-hidden="true" />{:else}<ShieldAlert size={22} aria-hidden="true" />{/if}
-      <p><b>{chainOk ? 'Cadena íntegra' : 'Se detectó una inconsistencia'}</b> · {seals.length} {seals.length === 1 ? 'registro' : 'registros'} verificados en este navegador con Web Crypto (SHA-256).</p>
+      <p><b>{chainOk ? tr('Cadena íntegra') : tr('Se detectó una inconsistencia')}</b> {trn(seals.length, '· {n} registro verificado en este navegador con Web Crypto (SHA-256).', '· {n} registros verificados en este navegador con Web Crypto (SHA-256).')}</p>
     </div>
 
     {#if !seals.length}
-      <p class="state">Todavía no hay ediciones selladas.</p>
+      <p class="state">{tr('Todavía no hay ediciones selladas.')}</p>
     {:else}
       <ol class="ledger">
         {#each seals as s (s.seq)}
@@ -76,35 +77,35 @@
               <span class="seq">#{s.seq}</span>
               <div class="what">
                 <strong>{SPORT[s.sport] ?? s.sport} · {MARKET[s.market] ?? s.market} · {s.day}</strong>
-                <small>{s.entryCount} {s.entryCount === 1 ? 'pronóstico' : 'pronósticos'} · <span title={s.model}>{modelLabel(s.model)}</span></small>
+                <small>{trn(s.entryCount, '{n} pronóstico', '{n} pronósticos')} · <span title={s.model}>{modelLabel(s.model)}</span></small>
               </div>
-              <span class="badge" class:ok={v?.ok} class:fail={!v?.ok}>{v?.ok ? (v.content === 'verified' ? 'Verificado' : 'Huella encadenada') : 'Error'}</span>
+              <span class="badge" class:ok={v?.ok} class:fail={!v?.ok}>{v?.ok ? (v.content === 'verified' ? tr('Verificado') : tr('Huella encadenada')) : 'Error'}</span>
             </div>
             <dl class="meta">
-              <div><dt>Huella</dt><dd><code title={s.hash}>{short(s.hash)}</code></dd></div>
-              <div><dt>Sellado</dt><dd>{when(s.sealedAt)}</dd></div>
-              <div><dt>Primer partido</dt><dd>{when(s.firstEventAt)}</dd></div>
-              <div><dt>Anclaje externo</dt><dd>{s.anchors.length ? `OpenTimestamps (${s.anchors.length})` : 'Pendiente'}</dd></div>
+              <div><dt>{tr('Huella')}</dt><dd><code title={s.hash}>{short(s.hash)}</code></dd></div>
+              <div><dt>{tr('Sellado')}</dt><dd>{when(s.sealedAt)}</dd></div>
+              <div><dt>{tr('Primer partido')}</dt><dd>{when(s.firstEventAt)}</dd></div>
+              <div><dt>{tr('Anclaje externo')}</dt><dd>{s.anchors.length ? `OpenTimestamps (${s.anchors.length})` : tr('Pendiente')}</dd></div>
             </dl>
-            {#if s.backfilled}<p class="note"><Clock size={14} aria-hidden="true" /> Sellado retroactivamente desde una tabla inmutable: no prueba por sí solo que el contenido existiera antes del partido.</p>{/if}
-            {#if v && !v.ok}<p class="note fail">Problemas: {v.problems.join(', ')}</p>{/if}
+            {#if s.backfilled}<p class="note"><Clock size={14} aria-hidden="true" /> {tr('Sellado retroactivamente desde una tabla inmutable: no prueba por sí solo que el contenido existiera antes del partido.')}</p>{/if}
+            {#if v && !v.ok}<p class="note fail">{tr('Problemas: {v}', { v: v.problems.join(', ') })}</p>{/if}
             {#if s.revealed && s.text}
               <div class="actions">
-                <button type="button" on:click={() => (open = open === s.seq ? null : s.seq)} aria-expanded={open === s.seq}>{open === s.seq ? 'Ocultar contenido' : 'Ver contenido sellado'}</button>
-                <button type="button" on:click={() => download(s)}><Download size={14} aria-hidden="true" /> Texto exacto (.json)</button>
-                {#each s.anchors as a}<a href={`/api/public/seals/${s.hash}/ots?calendar=${encodeURIComponent(a.calendar)}`}><Download size={14} aria-hidden="true" /> Prueba .ots</a>{/each}
+                <button type="button" on:click={() => (open = open === s.seq ? null : s.seq)} aria-expanded={open === s.seq}>{open === s.seq ? tr('Ocultar contenido') : tr('Ver contenido sellado')}</button>
+                <button type="button" on:click={() => download(s)}><Download size={14} aria-hidden="true" /> {tr('Texto exacto (.json)')}</button>
+                {#each s.anchors as a}<a href={`/api/public/seals/${s.hash}/ots?calendar=${encodeURIComponent(a.calendar)}`}><Download size={14} aria-hidden="true" /> {tr('Prueba .ots')}</a>{/each}
               </div>
               {#if open === s.seq}
                 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-                <div class="scroller" tabindex="0" role="region" aria-label={`Contenido sellado del registro ${s.seq}`}>
+                <div class="scroller" tabindex="0" role="region" aria-label={tr('Contenido sellado del registro {seq}', { seq: s.seq })}>
                   <table>
-                    <thead><tr><th scope="col">Jugador</th><th scope="col">Lado</th><th scope="col">Línea</th><th scope="col">Prob. modelo</th></tr></thead>
-                    <tbody>{#each entries(s) as e}<tr><th scope="row">{e.name}</th><td>{e.side === 'over' ? 'Más de' : 'Menos de'}</td><td>{num(e.line)}</td><td>{e.model?.p != null ? `${Math.round(e.model.p * 100)} %` : '—'}</td></tr>{/each}</tbody>
+                    <thead><tr><th scope="col">{tr('Jugador')}</th><th scope="col">{tr('Lado')}</th><th scope="col">{tr('Línea')}</th><th scope="col">{tr('Prob. modelo')}</th></tr></thead>
+                    <tbody>{#each entries(s) as e}<tr><th scope="row">{e.name}</th><td>{e.side === 'over' ? tr('Más de') : tr('Menos de')}</td><td>{num(e.line)}</td><td>{e.model?.p != null ? pct(e.model.p, 0) : '—'}</td></tr>{/each}</tbody>
                   </table>
                 </div>
               {/if}
             {:else}
-              <p class="note"><Lock size={14} aria-hidden="true" /> Contenido oculto hasta {when(s.revealAfter)}. La huella ya es pública: cuando se revele, cualquiera podrá comprobar que coincide.</p>
+              <p class="note"><Lock size={14} aria-hidden="true" /> {tr('Contenido oculto hasta {revealAfter}. La huella ya es pública: cuando se revele, cualquiera podrá comprobar que coincide.', { revealAfter: when(s.revealAfter) })}</p>
             {/if}
           </li>
         {/each}
@@ -112,29 +113,29 @@
     {/if}
 
     <section class="check" aria-labelledby="check-title">
-      <h2 id="check-title">Comprueba un texto tú mismo</h2>
-      <p class="muted">Pega el texto exacto de una edición (el archivo .json descargado) y, si quieres, la huella publicada. Calculamos el SHA-256 en tu navegador.</p>
-      <label for="pasted">Texto sellado</label>
+      <h2 id="check-title">{tr('Comprueba un texto tú mismo')}</h2>
+      <p class="muted">{tr('Pega el texto exacto de una edición (el archivo .json descargado) y, si quieres, la huella publicada. Calculamos el SHA-256 en tu navegador.')}</p>
+      <label for="pasted">{tr('Texto sellado')}</label>
       <textarea id="pasted" bind:value={pasted} rows="4" spellcheck="false"></textarea>
-      <label for="pasted-hash">Huella publicada (opcional)</label>
+      <label for="pasted-hash">{tr('Huella publicada (opcional)')}</label>
       <input id="pasted-hash" bind:value={pastedHash} autocomplete="off" spellcheck="false" />
-      <button type="button" class="primary" on:click={checkPasted}>Calcular SHA-256</button>
+      <button type="button" class="primary" on:click={checkPasted}>{tr('Calcular SHA-256')}</button>
       {#if pastedResult}
         <p class="result" role="status"><code>{pastedResult.hash}</code><br />
-          {#if pastedResult.matches === true}Coincide con la huella indicada.{:else if pastedResult.matches === false}No coincide con la huella indicada: el texto no es el sellado.{/if}
-          {pastedResult.known ? ` Es el registro #${pastedResult.known.seq} del libro.` : ' No corresponde a ningún registro listado.'}</p>
+          {#if pastedResult.matches === true}{tr('Coincide con la huella indicada.')}{:else if pastedResult.matches === false}{tr('No coincide con la huella indicada: el texto no es el sellado.')}{/if}
+          {pastedResult.known ? tr(' Es el registro #{seq} del libro.', { seq: pastedResult.known.seq }) : tr(' No corresponde a ningún registro listado.')}</p>
       {/if}
     </section>
   {/if}
 
   <section class="limits" aria-labelledby="limits-title">
-    <h2 id="limits-title">Qué demuestra y qué no</h2>
+    <h2 id="limits-title">{tr('Qué demuestra y qué no')}</h2>
     <ul>
-      <li><b>Demuestra integridad:</b> si alguien cambiara una coma de un registro, su huella y toda la cadena posterior dejarían de cuadrar en tu navegador.</li>
-      <li><b>La base de datos rechaza cambios:</b> verifica cada huella al guardarla, exige el orden de la cadena y que el sellado sea anterior al primer partido, y no permite editar ni borrar.</li>
-      <li><b>Anclaje independiente:</b> cada huella se envía a calendarios públicos de OpenTimestamps, que la anclan en la cadena de bloques de Bitcoin (en horas). La prueba .ots se verifica con la herramienta oficial <code>ots verify</code> sin depender de NioSports.</li>
-      <li><b>Límite:</b> mientras una huella no está anclada, la prueba de fecha depende de nuestra base de datos. Quien administre el servidor podría, en teoría, reescribir la cadena entera antes del anclaje; el anclaje externo es lo que lo impide.</li>
-      <li><b>Límite:</b> el sello prueba qué se publicó y cuándo, no que el pronóstico sea bueno. Para eso está la <a href="/transparencia">calibración pública</a>.</li>
+      <li><b>{tr('Demuestra integridad:')}</b> {tr('si alguien cambiara una coma de un registro, su huella y toda la cadena posterior dejarían de cuadrar en tu navegador.')}</li>
+      <li><b>{tr('La base de datos rechaza cambios:')}</b> {tr('verifica cada huella al guardarla, exige el orden de la cadena y que el sellado sea anterior al primer partido, y no permite editar ni borrar.')}</li>
+      <li><b>{tr('Anclaje independiente:')}</b> {tr('cada huella se envía a calendarios públicos de OpenTimestamps, que la anclan en la cadena de bloques de Bitcoin (en horas). La prueba .ots se verifica con la herramienta oficial')} <code>{tr('ots verify')}</code> {tr('sin depender de NioSports.')}</li>
+      <li><b>{tr('Límite:')}</b> {tr('mientras una huella no está anclada, la prueba de fecha depende de nuestra base de datos. Quien administre el servidor podría, en teoría, reescribir la cadena entera antes del anclaje; el anclaje externo es lo que lo impide.')}</li>
+      <li><b>{tr('Límite:')}</b> {tr('el sello prueba qué se publicó y cuándo, no que el pronóstico sea bueno. Para eso está la')} <a href={link('/transparencia')}>{tr('calibración pública')}</a>.</li>
     </ul>
   </section>
 </div>

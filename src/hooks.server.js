@@ -3,6 +3,9 @@
 import * as Sentry from '@sentry/sveltekit';
 import { adminDatabase } from '$lib/server/entitlements.js';
 import { recordServerError } from '$lib/server/telemetry.js';
+import { redirect } from '@sveltejs/kit';
+import { requestLocale, withLocale } from '$lib/i18n/server.js';
+import { appPath, isEnPath, isPublicEnPath, LOCALE_COOKIE } from '$lib/i18n/locale.js';
 
 const DSN = process.env.VITE_SENTRY_DSN || process.env.SENTRY_DSN;
 
@@ -42,7 +45,14 @@ export const handleError = Sentry.handleErrorWithSentry(
 const PUBLIC_API = ['/api/public/', '/api/sports/', '/api/nba/schedule', '/api/odds/nba-totals'];
 
 export async function handle({ event, resolve }) {
-  const response = await resolve(event);
+  const i18n = requestLocale(event);
+  if (event.locals) event.locals.i18n = i18n;
+  // Only public pages have an English address; the rest share one address.
+  if (isEnPath(event.url.pathname)) {
+    if (!event.cookies.get(LOCALE_COOKIE)) event.cookies.set(LOCALE_COOKIE, 'en', { path: '/', maxAge: 31536000, sameSite: 'lax', httpOnly: false });
+    if (!isPublicEnPath(event.url.pathname)) redirect(307, appPath(event.url.pathname) + event.url.search);
+  }
+  const response = await withLocale(i18n, () => resolve(event, { transformPageChunk: ({ html }) => html.replace('%nio.lang%', i18n.locale) }));
 
   // SvelteKit owns CSP and its per-response nonces (see svelte.config.js).
   // API responses can depend on identity even when their URL stays the same.

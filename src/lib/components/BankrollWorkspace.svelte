@@ -1,4 +1,5 @@
 <script>
+  import { tr, intlTag, usd as fmtUsd, num, pct, percentSign } from '$lib/i18n';
   import BankrollLimits from './BankrollLimits.svelte';
   import { onMount, onDestroy } from 'svelte';
   import { userId, authLoading } from '$lib/stores/auth.js';
@@ -8,12 +9,12 @@
   import BalanceChart from './BalanceChart.svelte';
   import { createBankrollWorkspace } from '$lib/bankroll/workspace.js';
   let type='deposit', amount='', odds='1.91', note='', draftVersion, prefilled=false, shown=12;
-  const money=v=>new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD'}).format(Number(v||0)/100);
+  const money=v=>fmtUsd(Number(v||0)/100);
   const signed=v=>`${v>0?'+':v<0?'−':''}${money(Math.abs(v))}`;
-  const labels={deposit:'Capital añadido',withdraw:'Capital retirado',stake:'Ticket registrado',settle:'Ticket liquidado'};
+  const labels={deposit:tr('Capital añadido'),withdraw:tr('Capital retirado'),stake:tr('Ticket registrado'),settle:tr('Ticket liquidado')};
   const example={wallet:{available_minor:128450,reserved_minor:7500,deposited_minor:120000,withdrawn_minor:0,profit_minor:15950,settled_stake_minor:17500},entryCount:6,
-    entries:[['stake',-7500,128450,'Lakers · Total del partido'],['settle',19100,135950,'Celtics · Ticket ganado'],['stake',-10000,116850,'Celtics · Total del partido'],['settle',14350,126850,'Nuggets · Ticket ganado'],['stake',-7500,112500,'Nuggets · Total del partido'],['deposit',120000,120000,'Capital de ejemplo']].map((e,i)=>({id:6-i,kind:e[0],delta_minor:e[1],balance_minor:e[2],note:e[3],created_at:`2026-09-${String(10-i).padStart(2,'0')}T12:00:00Z`})),
-    tickets:[{id:'demo',stake_minor:7500,odds:1.91,note:'Lakers · Total del partido'}]};
+    entries:[['stake',-7500,128450,tr('Lakers · Total del partido')],['settle',19100,135950,tr('Celtics · Ticket ganado')],['stake',-10000,116850,tr('Celtics · Total del partido')],['settle',14350,126850,tr('Nuggets · Ticket ganado')],['stake',-7500,112500,tr('Nuggets · Total del partido')],['deposit',120000,120000,tr('Capital de ejemplo')]].map((e,i)=>({id:6-i,kind:e[0],delta_minor:e[1],balance_minor:e[2],note:e[3],created_at:`2026-09-${String(10-i).padStart(2,'0')}T12:00:00Z`})),
+    tickets:[{id:'demo',stake_minor:7500,odds:1.91,note:tr('Lakers · Total del partido')}]};
   const workspace=createBankrollWorkspace({session:userId,request:authenticatedFetch,example});
   const {load,showDemo,transact}=workspace;
   let start='';
@@ -26,92 +27,92 @@
   $: reserved=Number(w.reserved_minor||0);
   $: profit=Number(w.profit_minor||0);
   $: capital=Number(w.deposited_minor||0)-Number(w.withdrawn_minor||0);
-  $: roi=Number(w.settled_stake_minor)>0?(profit/Number(w.settled_stake_minor)*100).toLocaleString('es',{minimumFractionDigits:1,maximumFractionDigits:1})+' %':'—';
+  $: roi=Number(w.settled_stake_minor)>0?(profit/Number(w.settled_stake_minor)*100).toLocaleString(intlTag(),{minimumFractionDigits:1,maximumFractionDigits:1})+percentSign():'—';
   // Server-computed metrics (real stake and odds of every settled ticket); the demo falls back to its example wallet.
   $: metrics=data?.metrics;
-  $: yieldText=metrics?.yield!=null?(metrics.yield*100).toLocaleString('es',{minimumFractionDigits:1,maximumFractionDigits:1})+' %':roi;
+  $: yieldText=metrics?.yield!=null?(metrics.yield*100).toLocaleString(intlTag(),{minimumFractionDigits:1,maximumFractionDigits:1})+percentSign():roi;
   $: exposure=available+reserved>0?Math.round(reserved/(available+reserved)*100):0;
-  $: series=[...(data?.entries||[])].reverse().map(e=>({value:Number(e.balance_minor),label:`${labels[e.kind]||e.kind}, ${new Date(e.created_at).toLocaleDateString('es',{day:'numeric',month:'short'})}`}));
+  $: series=[...(data?.entries||[])].reverse().map(e=>({value:Number(e.balance_minor),label:`${labels[e.kind]||e.kind}, ${new Date(e.created_at).toLocaleDateString(intlTag(),{day:'numeric',month:'short'})}`}));
   // First time with data: a new member starts by adding capital, the rest by a ticket.
   $: if(data&&!prefilled){prefilled=true;type=available>0?'stake':'deposit';if(!data.wallet&&start)amount=start;}
   $: amountMinor=/^\d+([.,]\d{1,2})?$/.test(amount.trim())?Math.round(Number(amount.replace(',','.'))*100):0;
   $: price=Number(String(odds).replace(',','.'));
   $: plan=type==='stake'&&amountMinor<=available?stakePlan(available,amountMinor/available*100,price):null;
-  const percent=(v,d=1)=>`${(v*100).toLocaleString('es',{maximumFractionDigits:d})} %`;
+  const percent=(v,d=1)=>pct(v,d);
   const share=p=>{amount=(Math.floor(available*p/100)/100).toFixed(2);};
-  const TYPES=[['stake','Ticket'],['deposit','Aportar'],['withdraw','Retirar']];
-  function submit(){if(!amountMinor){workspace.setFailure('Introduce un importe positivo con máximo dos decimales.');return;}transact({type,amountMinor,odds:type==='stake'?price:null,note});}
+  const TYPES=[['stake',tr('Ticket')],['deposit',tr('Aportar')],['withdraw',tr('Retirar')]];
+  function submit(){if(!amountMinor){workspace.setFailure(tr('Introduce un importe positivo con máximo dos decimales.'));return;}transact({type,amountMinor,odds:type==='stake'?price:null,note});}
 </script>
 
 <div class="workspace">
   <header>
-    <div><h1>Bankroll</h1><p>Tu registro personal en dólares. NioSports no mueve dinero ni envía apuestas.</p></div>
-    <button type="button" class="round" on:click={()=>demo?showDemo():load()} disabled={loading||saving} aria-label="Actualizar bankroll" title="Actualizar"><RotateCw size={18} aria-hidden="true"/></button>
+    <div><h1>Bankroll</h1><p>{tr('Tu registro personal en dólares. NioSports no mueve dinero ni envía apuestas.')}</p></div>
+    <button type="button" class="round" on:click={()=>demo?showDemo():load()} disabled={loading||saving} aria-label={tr('Actualizar bankroll')} title={tr('Actualizar')}><RotateCw size={18} aria-hidden="true"/></button>
   </header>
-  {#if demo}<aside class="note"><p><strong>Estás viendo un ejemplo.</strong> Los datos son simulados y no representan rendimiento real.</p><button type="button" on:click={load}>Volver a mi cuenta</button></aside>{/if}
-  {#if failure}<div class="note bad" role="alert"><p>{failure}</p><button type="button" on:click={load} disabled={saving}>Reintentar carga</button></div>{/if}
+  {#if demo}<aside class="note"><p><strong>{tr('Estás viendo un ejemplo.')}</strong> {tr('Los datos son simulados y no representan rendimiento real.')}</p><button type="button" on:click={load}>{tr('Volver a mi cuenta')}</button></aside>{/if}
+  {#if failure}<div class="note bad" role="alert"><p>{failure}</p><button type="button" on:click={load} disabled={saving}>{tr('Reintentar carga')}</button></div>{/if}
   {#if success}<div class="note good" role="status"><Check size={18} aria-hidden="true"/><p>{success}</p></div>{/if}
 
-  {#if loading || ($authLoading && !demo)}<div role="status"><span class="sr">Consultando tu registro…</span><div class="skeleton hero-wait"></div><div class="skeleton strip-wait"></div></div>
-  {:else if !data}<div class="panel empty"><h2>{$userId?'Tu registro todavía no está disponible':'Un lugar para cada movimiento'}</h2><p>{$userId?'No mostramos un saldo inventado cuando no podemos verificar los datos.':'Inicia sesión para consultar tu capital y registrar tus tickets.'}</p><div class="row">{#if !$userId}<a class="primary" href="/login">Iniciar sesión</a>{/if}<button type="button" on:click={showDemo}>Ver un ejemplo</button></div></div>
+  {#if loading || ($authLoading && !demo)}<div role="status"><span class="sr">{tr('Consultando tu registro…')}</span><div class="skeleton hero-wait"></div><div class="skeleton strip-wait"></div></div>
+  {:else if !data}<div class="panel empty"><h2>{$userId?tr('Tu registro todavía no está disponible'):tr('Un lugar para cada movimiento')}</h2><p>{$userId?tr('No mostramos un saldo inventado cuando no podemos verificar los datos.'):tr('Inicia sesión para consultar tu capital y registrar tus tickets.')}</p><div class="row">{#if !$userId}<a class="primary" href="/login">{tr('Iniciar sesión')}</a>{/if}<button type="button" on:click={showDemo}>{tr('Ver un ejemplo')}</button></div></div>
   {:else}
-    <section class="hero" aria-label="Resumen de capital">
+    <section class="hero" aria-label={tr('Resumen de capital')}>
       <div class="worth">
-        <span class="label">Patrimonio</span>
+        <span class="label">{tr('Patrimonio')}</span>
         <span class="figure">{money(available+reserved)}</span>
-        <div class="split" role="img" aria-label={`${money(available)} disponible y ${money(reserved)} en juego, ${exposure} % del patrimonio`}>{#if available>0}<i style={`flex:${available}`}></i>{/if}{#if reserved>0}<i class="play" style={`flex:${reserved}`}></i>{/if}</div>
-        <div class="legend"><span><b>{money(available)}</b> disponible</span><span class="play"><b>{money(reserved)}</b> en juego{#if reserved>0}, {exposure} %{/if}</span></div>
+        <div class="split" role="img" aria-label={tr('{available} disponible y {reserved} en juego, {exposure} % del patrimonio', { available: money(available), reserved: money(reserved), exposure })}>{#if available>0}<i style={`flex:${available}`}></i>{/if}{#if reserved>0}<i class="play" style={`flex:${reserved}`}></i>{/if}</div>
+        <div class="legend"><span><b>{money(available)}</b> {tr('disponible')}</span><span class="play"><b>{money(reserved)}</b> {tr('en juego')}{#if reserved>0}, {exposure}{percentSign()}{/if}</span></div>
       </div>
       <div class="trend">
-        {#if series.length>1}<BalanceChart points={series} height={190} format={money} label="Saldo disponible"/><small>Saldo disponible, con aportaciones y retiros. No es una curva de rentabilidad.</small>
-        {:else}<div class="blank"><svg viewBox="0 0 300 90" aria-hidden="true"><path d="M0 74H70V56H140V62H200V34H300"/></svg><p>{data.wallet?'Tu evolución aparece con el segundo movimiento.':'Añade tu capital inicial y aquí verás cada paso.'}</p></div>{/if}
+        {#if series.length>1}<BalanceChart points={series} height={190} format={money} label={tr('Saldo disponible')}/><small>{tr('Saldo disponible, con aportaciones y retiros. No es una curva de rentabilidad.')}</small>
+        {:else}<div class="blank"><svg viewBox="0 0 300 90" aria-hidden="true"><path d="M0 74H70V56H140V62H200V34H300"/></svg><p>{data.wallet?tr('Tu evolución aparece con el segundo movimiento.'):tr('Añade tu capital inicial y aquí verás cada paso.')}</p></div>{/if}
       </div>
     </section>
 
     <dl class="strip">
-      <div><dt>Beneficio neto</dt><dd class:negative={profit<0} class:positive={profit>0}>{signed(profit)}</dd></div>
-      <div><dt>Yield, beneficio por dólar apostado</dt><dd>{yieldText}</dd></div>
-      <div><dt>Tickets acertados</dt><dd>{metrics?.decided?`${metrics.won} de ${metrics.decided}`:'—'}</dd></div>
-      <div><dt>Cuota media</dt><dd>{metrics?.averageOdds?metrics.averageOdds.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</dd></div>
-      <div><dt>Capital aportado</dt><dd>{money(capital)}</dd></div>
+      <div><dt>{tr('Beneficio neto')}</dt><dd class:negative={profit<0} class:positive={profit>0}>{signed(profit)}</dd></div>
+      <div><dt>{tr('Yield, beneficio por dólar apostado')}</dt><dd>{yieldText}</dd></div>
+      <div><dt>{tr('Tickets acertados')}</dt><dd>{metrics?.decided?tr('{won} de {decided}', { won: metrics.won, decided: metrics.decided }):'—'}</dd></div>
+      <div><dt>{tr('Cuota media')}</dt><dd>{metrics?.averageOdds?metrics.averageOdds.toLocaleString(intlTag(),{minimumFractionDigits:2,maximumFractionDigits:2}):'—'}</dd></div>
+      <div><dt>{tr('Capital aportado')}</dt><dd>{money(capital)}</dd></div>
     </dl>
-    {#if metrics?.decided&&!metrics.conclusive}<p class="small">Con menos de 30 tickets liquidados, estas cifras son orientativas.</p>{/if}
+    {#if metrics?.decided&&!metrics.conclusive}<p class="small">{tr('Con menos de 30 tickets liquidados, estas cifras son orientativas.')}</p>{/if}
 
     <div class="grid">
       <section class="panel form-panel" aria-labelledby="move-title">
-        <h2 id="move-title" class="slash">Nuevo movimiento</h2>
-        <div class="tabs" role="group" aria-label="Tipo de movimiento">{#each TYPES as [id,name]}<button type="button" class:on={type===id} aria-pressed={type===id} on:click={()=>type=id} disabled={demo||saving}>{name}</button>{/each}</div>
+        <h2 id="move-title" class="slash">{tr('Nuevo movimiento')}</h2>
+        <div class="tabs" role="group" aria-label={tr('Tipo de movimiento')}>{#each TYPES as [id,name]}<button type="button" class:on={type===id} aria-pressed={type===id} on:click={()=>type=id} disabled={demo||saving}>{name}</button>{/each}</div>
         <form on:submit|preventDefault={submit}>
-          <label for="bank-amount">{type==='stake'?'Cuánto apuestas':'Importe'}</label>
+          <label for="bank-amount">{type==='stake'?tr('Cuánto apuestas'):tr('Importe')}</label>
           <div class="money"><span aria-hidden="true">$</span><input id="bank-amount" bind:value={amount} inputmode="decimal" autocomplete="off" placeholder="0" required disabled={demo||saving}/></div>
-          {#if type==='stake'&&available>0}<div class="quick" role="group" aria-label="Porcentaje del saldo">{#each [1,2,3,5] as p}<button type="button" on:click={()=>share(p)} disabled={demo||saving}>{p} %</button>{/each}</div>{/if}
-          {#if type==='stake'}<label for="bank-odds">Cuota decimal aceptada</label><input id="bank-odds" inputmode="decimal" autocomplete="off" bind:value={odds} required disabled={demo||saving}/>{/if}
-          <label for="bank-note">Nota, opcional</label><input id="bank-note" bind:value={note} maxlength="500" placeholder={type==='stake'?'Lakers, total del partido':'Referencia del movimiento'} disabled={demo||saving}/>
+          {#if type==='stake'&&available>0}<div class="quick" role="group" aria-label={tr('Porcentaje del saldo')}>{#each [1,2,3,5] as p}<button type="button" on:click={()=>share(p)} disabled={demo||saving}>{p}{percentSign()}</button>{/each}</div>{/if}
+          {#if type==='stake'}<label for="bank-odds">{tr('Cuota decimal aceptada')}</label><input id="bank-odds" inputmode="decimal" autocomplete="off" bind:value={odds} required disabled={demo||saving}/>{/if}
+          <label for="bank-note">{tr('Nota, opcional')}</label><input id="bank-note" bind:value={note} maxlength="500" placeholder={type==='stake'?tr('Lakers, total del partido'):tr('Referencia del movimiento')} disabled={demo||saving}/>
           {#if type==='stake'}
             {#if plan}
               <dl class="plan" aria-live="polite">
-                <div><dt>Si aciertas</dt><dd class="positive">+{money(plan.profitMinor)}</dd></div>
-                <div><dt>Debe acertar más del</dt><dd>{percent(plan.breakEven)}</dd></div>
-                <div><dt>Parte de tu saldo</dt><dd class:warn={amountMinor/available>.05}>{percent(amountMinor/available)}</dd></div>
+                <div><dt>{tr('Si aciertas')}</dt><dd class="positive">+{money(plan.profitMinor)}</dd></div>
+                <div><dt>{tr('Debe acertar más del')}</dt><dd>{percent(plan.breakEven)}</dd></div>
+                <div><dt>{tr('Parte de tu saldo')}</dt><dd class:warn={amountMinor/available>.05}>{percent(amountMinor/available)}</dd></div>
               </dl>
-              <p class="small">Con ese tamaño, 5 fallos seguidos te dejarían en {money(plan.losingRun[0].balanceMinor)} y 10 en {money(plan.losingRun[1].balanceMinor)}.</p>
-            {:else if amountMinor>available}<p class="small warn">Supera tu saldo disponible de {money(available)}.</p>
-            {:else}<p class="small">Escribe un importe y verás qué implica para tu saldo antes de registrarlo.</p>{/if}
+              <p class="small">{tr('Con ese tamaño, 5 fallos seguidos te dejarían en {balanceMinor} y 10 en {balanceMinor2}.', { balanceMinor: money(plan.losingRun[0].balanceMinor), balanceMinor2: money(plan.losingRun[1].balanceMinor) })}</p>
+            {:else if amountMinor>available}<p class="small warn">{tr('Supera tu saldo disponible de {available}.', { available: money(available) })}</p>
+            {:else}<p class="small">{tr('Escribe un importe y verás qué implica para tu saldo antes de registrarlo.')}</p>{/if}
           {/if}
-          <button class="primary" type="submit" disabled={demo||saving}>{saving?'Registrando…':type==='stake'?'Registrar ticket':type==='deposit'?'Añadir capital':'Registrar retiro'}</button>
+          <button class="primary" type="submit" disabled={demo||saving}>{saving?tr('Registrando…'):type==='stake'?tr('Registrar ticket'):type==='deposit'?tr('Añadir capital'):tr('Registrar retiro')}</button>
         </form>
       </section>
 
       <div class="col">
-        <section class="panel" aria-labelledby="open-title"><h2 id="open-title" class="slash">En juego <span class="count">{data.tickets.length}</span></h2>
-          {#each data.tickets as ticket(ticket.id)}<div class="ticket"><div><strong>{ticket.note||'Ticket manual'}</strong><p>{money(ticket.stake_minor)} a cuota {Number(ticket.odds).toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})}, paga {money(Math.round(ticket.stake_minor*ticket.odds))}</p></div><div class="ticket-actions" role="group" aria-label={`Resultado de ${ticket.note||'ticket manual'}`}>{#each [['win','Ganado'],['loss','Perdido'],['push','Empate'],['void','Anulado']] as outcome}<button type="button" class={outcome[0]} disabled={demo||saving} on:click={()=>transact({type:'settle',amountMinor:0,ticketId:ticket.id,outcome:outcome[0],note:`Resultado manual: ${outcome[1]}`})}>{outcome[1]}</button>{/each}</div></div>
-          {:else}<p class="quiet">No tienes capital comprometido. Los tickets que registres aparecen aquí hasta que marques su resultado.</p>{/each}
+        <section class="panel" aria-labelledby="open-title"><h2 id="open-title" class="slash">{tr('En juego')} <span class="count">{data.tickets.length}</span></h2>
+          {#each data.tickets as ticket(ticket.id)}<div class="ticket"><div><strong>{ticket.note||tr('Ticket manual')}</strong><p>{tr('{stake} a cuota {odds}, paga {pays}',{stake:money(ticket.stake_minor),odds:num(ticket.odds,2,2),pays:money(Math.round(ticket.stake_minor*ticket.odds))})}</p></div><div class="ticket-actions" role="group" aria-label={tr('Resultado de {ticket}',{ticket:ticket.note||tr('ticket manual')})}>{#each [['win',tr('Ganado')],['loss',tr('Perdido')],['push',tr('Empate')],['void',tr('Anulado')]] as outcome}<button type="button" class={outcome[0]} disabled={demo||saving} on:click={()=>transact({type:'settle',amountMinor:0,ticketId:ticket.id,outcome:outcome[0],note:tr('Resultado manual: {result}',{result:outcome[1]})})}>{outcome[1]}</button>{/each}</div></div>
+          {:else}<p class="quiet">{tr('No tienes capital comprometido. Los tickets que registres aparecen aquí hasta que marques su resultado.')}</p>{/each}
         </section>
 
-        <section class="panel" aria-labelledby="log-title"><div class="panel-head"><h2 id="log-title" class="slash">Movimientos</h2>{#if data.entryCount}<small>{data.entryCount} en total</small>{/if}</div>
-          {#if data.entries.length}<ul class="log">{#each data.entries.slice(0,shown) as entry(entry.id)}<li><i class={entry.kind} aria-hidden="true">{#if entry.kind==='stake'}<Ticket size={17}/>{:else if entry.kind==='withdraw'}<ArrowUpRight size={17}/>{:else if entry.kind==='settle'}<Check size={17}/>{:else}<ArrowDownLeft size={17}/>{/if}</i><span class="what"><strong>{labels[entry.kind]||entry.kind}</strong><small>{entry.note||'Sin nota'} · {new Date(entry.created_at).toLocaleDateString('es',{day:'numeric',month:'short'})}</small></span><span class="sum"><b class:positive={entry.kind==='settle'&&entry.delta_minor>0}>{signed(entry.delta_minor)}</b><small>saldo {money(entry.balance_minor)}</small></span></li>{/each}</ul>
-          {#if data.entries.length>shown}<button type="button" on:click={()=>shown+=20}>Ver más movimientos</button>{/if}
-          {:else}<p class="quiet">Tu registro comienza con la primera aportación.</p>{/if}
+        <section class="panel" aria-labelledby="log-title"><div class="panel-head"><h2 id="log-title" class="slash">{tr('Movimientos')}</h2>{#if data.entryCount}<small>{tr('{entryCount} en total', { entryCount: data.entryCount })}</small>{/if}</div>
+          {#if data.entries.length}<ul class="log">{#each data.entries.slice(0,shown) as entry(entry.id)}<li><i class={entry.kind} aria-hidden="true">{#if entry.kind==='stake'}<Ticket size={17}/>{:else if entry.kind==='withdraw'}<ArrowUpRight size={17}/>{:else if entry.kind==='settle'}<Check size={17}/>{:else}<ArrowDownLeft size={17}/>{/if}</i><span class="what"><strong>{labels[entry.kind]||entry.kind}</strong><small>{entry.note||tr('Sin nota')} · {new Date(entry.created_at).toLocaleDateString(intlTag(),{day:'numeric',month:'short'})}</small></span><span class="sum"><b class:positive={entry.kind==='settle'&&entry.delta_minor>0}>{signed(entry.delta_minor)}</b><small>{tr('saldo {balance_minor}', { balance_minor: money(entry.balance_minor) })}</small></span></li>{/each}</ul>
+          {#if data.entries.length>shown}<button type="button" on:click={()=>shown+=20}>{tr('Ver más movimientos')}</button>{/if}
+          {:else}<p class="quiet">{tr('Tu registro comienza con la primera aportación.')}</p>{/if}
         </section>
       </div>
     </div>

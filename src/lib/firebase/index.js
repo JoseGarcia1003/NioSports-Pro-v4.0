@@ -1,6 +1,7 @@
 // Firebase Authentication only (email/password and Google). Loaded after first
 // paint by the layout. The Realtime Database SDK is not used: every piece of
 // user data lives behind the server APIs, which verify the ID token.
+import { tr } from '$lib/i18n';
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, sendPasswordResetEmail } from 'firebase/auth';
 import { env } from '$env/dynamic/public';
@@ -19,7 +20,7 @@ export function initFirebase() {
   };
   if (!config.apiKey) {
     authStore.setUser(null);
-    authStore.setError('Autenticación no configurada');
+    authStore.setError(tr('Autenticación no configurada'));
     firebaseStatus.set('error');
     return;
   }
@@ -31,7 +32,7 @@ export function initFirebase() {
 }
 
 function requireAuth() {
-  if (!_auth) throw new Error('La autenticación todavía no está lista. Inténtalo de nuevo en un momento.');
+  if (!_auth) throw new Error(tr('La autenticación todavía no está lista. Inténtalo de nuevo en un momento.'));
   return _auth;
 }
 

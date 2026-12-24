@@ -1,53 +1,57 @@
+<script>
+  import { tr, link } from '$lib/i18n';
+</script>
+
 <svelte:head>
-  <title>Juego responsable · NioSports Pro</title>
+  <title>{tr('Juego responsable · NioSports Pro')}</title>
 </svelte:head>
 
 <div class="legal-page">
   <div class="legal-header">
-    <a href="/" class="back">← Volver</a>
-    <div class="warning-banner">⚠️ Advertencia Importante sobre Apuestas</div>
-    <h1>Juego <span class="accent">Responsable</span></h1>
+    <a href={link('/')} class="back">{tr('← Volver')}</a>
+    <div class="warning-banner">{tr('⚠️ Advertencia Importante sobre Apuestas')}</div>
+    <h1>{tr('Juego')} <span class="accent">{tr('Responsable')}</span></h1>
   </div>
 
   <div class="legal-body">
     <div class="highlight-box">
-      <p><strong>NioSports Pro es una herramienta de análisis estadístico, NO un sistema garantizado de ganancias.</strong> Las apuestas deportivas conllevan riesgo real de pérdida financiera. Nunca apuestes dinero que no puedas permitirte perder.</p>
+      <p><strong>{tr('NioSports Pro es una herramienta de análisis estadístico, NO un sistema garantizado de ganancias.')}</strong> {tr('Las apuestas deportivas conllevan riesgo real de pérdida financiera. Nunca apuestes dinero que no puedas permitirte perder.')}</p>
     </div>
 
     <section>
-      <h2>Sobre las Predicciones</h2>
-      <p>NioSports Pro no tiene hoy una tasa de acierto validada que publicar. Cuando exista, se mostrará junto con su tamaño de muestra y su periodo. Incluso un buen análisis falla con frecuencia: <strong>ningún pronóstico es seguro</strong> y el rendimiento pasado no garantiza resultados futuros.</p>
-      <p>Las casas de apuestas incluyen un margen en sus cuotas, lo que hace difícil obtener beneficios de forma sostenida.</p>
+      <h2>{tr('Sobre las Predicciones')}</h2>
+      <p>{tr('NioSports Pro no tiene hoy una tasa de acierto validada que publicar. Cuando exista, se mostrará junto con su tamaño de muestra y su periodo. Incluso un buen análisis falla con frecuencia:')} <strong>{tr('ningún pronóstico es seguro')}</strong> {tr('y el rendimiento pasado no garantiza resultados futuros.')}</p>
+      <p>{tr('Las casas de apuestas incluyen un margen en sus cuotas, lo que hace difícil obtener beneficios de forma sostenida.')}</p>
     </section>
 
     <section>
-      <h2>Señales de Problema</h2>
-      <p>Considera buscar ayuda si:</p>
+      <h2>{tr('Señales de Problema')}</h2>
+      <p>{tr('Considera buscar ayuda si:')}</p>
       <ul>
-        <li>Apuestas más de lo que puedes permitirte perder</li>
-        <li>Persigues pérdidas con más apuestas</li>
-        <li>Las apuestas afectan tus relaciones o trabajo</li>
-        <li>Ocultas tus apuestas a familiares</li>
-        <li>Usas crédito o préstamos para apostar</li>
+        <li>{tr('Apuestas más de lo que puedes permitirte perder')}</li>
+        <li>{tr('Persigues pérdidas con más apuestas')}</li>
+        <li>{tr('Las apuestas afectan tus relaciones o trabajo')}</li>
+        <li>{tr('Ocultas tus apuestas a familiares')}</li>
+        <li>{tr('Usas crédito o préstamos para apostar')}</li>
       </ul>
     </section>
 
     <section>
-      <h2>Recursos de Ayuda</h2>
+      <h2>{tr('Recursos de Ayuda')}</h2>
       <ul>
-        <li><strong>Ecuador:</strong> Ministerio de Salud Pública — 171</li>
-        <li><strong>Internacional:</strong> Gamblers Anonymous — <a href="https://www.gamblersanonymous.org" target="_blank" rel="noopener">gamblersanonymous.org</a></li>
-        <li><strong>Nacional Problem Gambling Helpline (EEUU):</strong> 1-800-522-4700</li>
+        <li><strong>{tr('Ecuador:')}</strong> {tr('Ministerio de Salud Pública — 171')}</li>
+        <li><strong>{tr('Internacional:')}</strong> {tr('Gamblers Anonymous —')} <a href="https://www.gamblersanonymous.org" target="_blank" rel="noopener">{tr('gamblersanonymous.org')}</a></li>
+        <li><strong>{tr('Nacional Problem Gambling Helpline (EEUU):')}</strong> 1-800-522-4700</li>
       </ul>
     </section>
 
     <section>
-      <h2>Nuestro Compromiso</h2>
+      <h2>{tr('Nuestro Compromiso')}</h2>
       <ul>
-        <li>Cuando publiquemos resultados, incluirán todas las pérdidas, sin seleccionar solo los aciertos</li>
-        <li>No prometemos ganancias ni "sistemas infalibles"</li>
-        <li>El bankroll tracker está diseñado para promover gestión responsable</li>
-        <li>Usuarios menores de 18 años no pueden usar el Servicio</li>
+        <li>{tr('Cuando publiquemos resultados, incluirán todas las pérdidas, sin seleccionar solo los aciertos')}</li>
+        <li>{tr('No prometemos ganancias ni "sistemas infalibles"')}</li>
+        <li>{tr('El bankroll tracker está diseñado para promover gestión responsable')}</li>
+        <li>{tr('Usuarios menores de 18 años no pueden usar el Servicio')}</li>
       </ul>
     </section>
   </div>

@@ -1,4 +1,5 @@
 <script>
+  import { tr, intlTag } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { startLabel } from '$lib/product/teams.js';
   import { duelStyle } from '$lib/product/duel.js';
@@ -18,8 +19,9 @@
   let period = 'game';
   $: hasPeriods = Object.values(teams || {}).some(list => list.some(t => t[6] != null));
   $: if (!hasPeriods) period = 'game';
-  const PERIOD_TEXT = { game: 'del partido', h1: 'de la 1.ª mitad', q1: 'del 1.er cuarto' };
-  const longDate = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'long' });
+  const POINTS_TEXT = { game: tr('Puntos de cada equipo y total del partido'), h1: tr('Puntos de cada equipo y total de la 1.ª mitad'), q1: tr('Puntos de cada equipo y total del 1.er cuarto') };
+  const TOTAL_TEXT = { game: tr('Total del partido'), h1: tr('Total de la 1.ª mitad'), q1: tr('Total del 1.er cuarto') };
+  const longDate = d => new Date(`${d}T12:00:00Z`).toLocaleDateString(intlTag(), { day: 'numeric', month: 'long' });
 
   // Market game totals (cached server-side; no credits per visit).
   let totals = null;
@@ -35,11 +37,11 @@
   const nudge = (key, current, delta) => { overrides = { ...overrides, [key]: Math.max(0.5, Math.round((current + delta) * 2) / 2) }; };
   const reset = key => { const { [key]: _, ...rest } = overrides; overrides = rest; };
 
-  const fmt = n => (n == null ? '—' : n.toLocaleString('es', { maximumFractionDigits: 1 }));
+  const fmt = n => (n == null ? '—' : n.toLocaleString(intlTag(), { maximumFractionDigits: 1 }));
   const pct = r => (r.rate == null ? '—' : `${Math.round((side === 'under' ? 1 - r.rate : r.rate) * 100)}%`);
   const hits = r => (side === 'under' ? r.under : r.over);
   const tone = r => { if (r.rate == null) return ''; const v = side === 'under' ? 1 - r.rate : r.rate; return v >= 0.6 ? 'hit' : v <= 0.4 ? 'miss' : ''; };
-  const timeFormat = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
+  const timeFormat = new Intl.DateTimeFormat(intlTag(), { hour: '2-digit', minute: '2-digit' });
   const WINDOWS = [['L5', 5], ['L10', 10], ['L20', 20]];
 
   function teamSample(code, p) { return Array.isArray(teams?.[code]) ? forPeriod(teams[code].map(toTeamGame), p) : []; }
@@ -66,83 +68,83 @@
     });
 </script>
 
-<section class="teams" aria-label="Props de equipo">
+<section class="teams" aria-label={tr('Props de equipo')}>
   <div class="bar">
   {#if hasPeriods}
-    <div class="segment" role="group" aria-label="Periodo">
-      {#each PERIODS as [id, label]}<button type="button" class:on={period === id} aria-pressed={period === id} on:click={() => (period = id)}>{label}</button>{/each}
+    <div class="segment" role="group" aria-label={tr('Periodo')}>
+      {#each PERIODS as [id, label]}<button type="button" class:on={period === id} aria-pressed={period === id} on:click={() => (period = id)}>{tr(label)}</button>{/each}
     </div>
   {/if}
-  <div class="segment" role="group" aria-label="Lado de la línea">
-    <button type="button" class:on={side === 'over'} aria-pressed={side === 'over'} on:click={() => (side = 'over')}>Más de</button>
-    <button type="button" class:on={side === 'under'} aria-pressed={side === 'under'} on:click={() => (side = 'under')}>Menos de</button>
+  <div class="segment" role="group" aria-label={tr('Lado de la línea')}>
+    <button type="button" class:on={side === 'over'} aria-pressed={side === 'over'} on:click={() => (side = 'over')}>{tr('Más de')}</button>
+    <button type="button" class:on={side === 'under'} aria-pressed={side === 'under'} on:click={() => (side = 'under')}>{tr('Menos de')}</button>
   </div>
   </div>
   <p class="notice">
-    Puntos de cada equipo y total {PERIOD_TEXT[period]}{#if through}, con resultados hasta el {longDate(through)}{/if}{#if source}{' '}({source}){/if}. {#if period === 'game'}<b>«Casa»</b>: total real del partido, mediana entre casas{#if totals}{' '}({totals.source}, {timeFormat.format(new Date(totals.fetchedAt))}){/if}.{:else}No consultamos líneas de casas para este periodo.{/if} <b>«Ref.»</b>: mediana de sus últimos 10 partidos ajustada a ,5, <b>no es una línea de casa</b>.
+    {POINTS_TEXT[period]}{#if through}{tr(', con resultados hasta el {through}', { through: longDate(through) })}{/if}{#if source}{' '}({source}){/if}. {#if period === 'game'}<b>{tr('«Casa»')}</b>{tr(': total real del partido, mediana entre casas')}{#if totals}{' '}({totals.source}, {timeFormat.format(new Date(totals.fetchedAt))}){/if}.{:else}{tr('No consultamos líneas de casas para este periodo.')}{/if} <b>{tr('«Ref.»')}</b>{tr(': mediana de sus últimos 10 partidos ajustada a ,5,')} <b>{tr('no es una línea de casa')}</b>.
   </p>
   {#if !teams}
-    <p class="state">No pudimos cargar los partidos por equipo. No mostramos cifras sin fuente.</p>
+    <p class="state">{tr('No pudimos cargar los partidos por equipo. No mostramos cifras sin fuente.')}</p>
   {:else}
     <div class="cards">
       {#each cards as c (c.g.id)}
         <article class="card">
           <header style={duelStyle({ visitor_team: { abbreviation: c.g.visitor }, home_team: { abbreviation: c.g.home } })}>
-            <h2><span>{c.g.visitor}</span><span class="sr-only"> en </span><span>{c.g.home}</span></h2>
+            <h2><span>{c.g.visitor}</span><span class="sr-only"> {tr('en')} </span><span>{c.g.home}</span></h2>
             <small>{startLabel(c.g, timeFormat)}</small>
           </header>
 
           <div class="block">
             <div class="block-head">
-              <h3>Total {PERIOD_TEXT[period]}</h3>
+              <h3>{TOTAL_TEXT[period]}</h3>
               {#if c.totalLine != null}
                 <span class="line">
-                  <button type="button" aria-label="Bajar línea del total" on:click={() => nudge(c.totalKey, c.totalLine, -0.5)}>−</button>
-                  <b title={c.totalCustom ? 'Línea ajustada por ti' : c.market ? `Mediana de ${c.market.books} casas` : 'Línea de referencia'}>{fmt(c.totalLine)}</b>
-                  <button type="button" aria-label="Subir línea del total" on:click={() => nudge(c.totalKey, c.totalLine, 0.5)}>+</button>
-                  <em>{c.totalCustom ? 'Tuya' : c.market ? 'Casa' : 'Ref.'}</em>
-                  {#if c.totalCustom}<button type="button" class="reset" on:click={() => reset(c.totalKey)}>Restablecer</button>{/if}
+                  <button type="button" aria-label={tr('Bajar línea del total')} on:click={() => nudge(c.totalKey, c.totalLine, -0.5)}>−</button>
+                  <b title={c.totalCustom ? tr('Línea ajustada por ti') : c.market ? tr('Mediana de {books} casas', { books: c.market.books }) : tr('Línea de referencia')}>{fmt(c.totalLine)}</b>
+                  <button type="button" aria-label={tr('Subir línea del total')} on:click={() => nudge(c.totalKey, c.totalLine, 0.5)}>+</button>
+                  <em>{c.totalCustom ? tr('Tuya') : c.market ? tr('Casa') : tr('Ref.')}</em>
+                  {#if c.totalCustom}<button type="button" class="reset" on:click={() => reset(c.totalKey)}>{tr('Restablecer')}</button>{/if}
                 </span>
               {/if}
             </div>
             {#each c.rows as r}
               <div class="rates">
                 <span class="who">{r.code}</span>
-                {#if c.totalLine != null}<LineStrip values={r.tot} line={c.totalLine} {side} label={`Totales de los últimos ${r.tot.length} partidos de ${r.code}`} />{/if}
+                {#if c.totalLine != null}<LineStrip values={r.tot} line={c.totalLine} {side} label={tr('Totales de los últimos {length} partidos de {code}', { length: r.tot.length, code: r.code })} />{/if}
                 {#each r.totals as [label, h]}<span class={`rate ${tone(h)}`}><small>{label}</small><b>{pct(h)}</b><em>{hits(h)}/{h.over + h.under}</em></span>{/each}
               </div>
             {/each}
-            <p class="hint">Partidos de cada equipo cuyo total {period === 'game' ? '' : PERIOD_TEXT[period] + ' '}quedó {side === 'over' ? 'por encima' : 'por debajo'} de la línea.</p>
+            <p class="hint">{side === 'over' ? tr('Partidos de cada equipo con ese total por encima de la línea.') : tr('Partidos de cada equipo con ese total por debajo de la línea.')}</p>
           </div>
 
           {#each c.rows as r}
             <div class="block">
               <div class="block-head">
-                <h3>Puntos de {r.code}{period === 'game' ? '' : period === 'h1' ? ' · 1.ª mitad' : ' · 1.er cuarto'}</h3>
+                <h3>{tr('Puntos de {code}', { code: r.code })}{period === 'game' ? '' : ` · ${tr(PERIODS.find(([id]) => id === period)[1])}`}</h3>
                 {#if r.line != null}
                   <span class="line">
-                    <button type="button" aria-label={`Bajar línea de ${r.code}`} on:click={() => nudge(r.key, r.line, -0.5)}>−</button>
+                    <button type="button" aria-label={tr('Bajar línea de {code}', { code: r.code })} on:click={() => nudge(r.key, r.line, -0.5)}>−</button>
                     <b>{fmt(r.line)}</b>
-                    <button type="button" aria-label={`Subir línea de ${r.code}`} on:click={() => nudge(r.key, r.line, 0.5)}>+</button>
-                    <em>{r.custom ? 'Tuya' : 'Ref.'}</em>
-                    {#if r.custom}<button type="button" class="reset" on:click={() => reset(r.key)}>Restablecer</button>{/if}
+                    <button type="button" aria-label={tr('Subir línea de {code}', { code: r.code })} on:click={() => nudge(r.key, r.line, 0.5)}>+</button>
+                    <em>{r.custom ? tr('Tuya') : tr('Ref.')}</em>
+                    {#if r.custom}<button type="button" class="reset" on:click={() => reset(r.key)}>{tr('Restablecer')}</button>{/if}
                   </span>
                 {/if}
               </div>
               {#if r.n}
                 <div class="rates solo">
-                  <LineStrip values={r.pts} line={r.line} {side} label={`Puntos de ${r.code} en sus últimos ${r.pts.length} partidos`} />
+                  <LineStrip values={r.pts} line={r.line} {side} label={tr('Puntos de {code} en sus últimos {length} partidos', { code: r.code, length: r.pts.length })} />
                   {#each r.windows as [label, h]}<span class={`rate ${tone(h)}`}><small>{label}</small><b>{pct(h)}</b><em>{hits(h)}/{h.over + h.under}</em></span>{/each}
                 </div>
-                <p class="hint">Promedia {fmt(r.avg)} en L10{#if r.oppAllows != null}; su rival de hoy permite {fmt(r.oppAllows)} en sus últimos 10{/if}.</p>
+                <p class="hint">{tr('Promedia {avg} en L10', { avg: fmt(r.avg) })}{#if r.oppAllows != null}{tr('; su rival de hoy permite {oppAllows} en sus últimos 10', { oppAllows: fmt(r.oppAllows) })}{/if}.</p>
               {:else}
-                <p class="hint">Sin partidos guardados de este equipo.</p>
+                <p class="hint">{tr('Sin partidos guardados de este equipo.')}</p>
               {/if}
             </div>
           {/each}
         </article>
       {:else}
-        <p class="state">No hay partidos para este filtro.</p>
+        <p class="state">{tr('No hay partidos para este filtro.')}</p>
       {/each}
     </div>
   {/if}

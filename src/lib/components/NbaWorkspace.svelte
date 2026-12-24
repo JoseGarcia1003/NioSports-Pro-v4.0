@@ -1,4 +1,5 @@
 <script>
+  import { tr, clock } from '$lib/i18n';
   import { onMount, onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import { RotateCw, Search } from 'lucide-svelte';
@@ -15,7 +16,7 @@
   $: filtered=games.filter(game=>`${game.home_team.full_name} ${game.visitor_team.full_name}`.toLocaleLowerCase('es').includes(search.trim().toLocaleLowerCase('es')));
   $: selected=filtered.find(game=>game.id===selectedId)||featuredGame(filtered);
   $: if(mounted && signature!==dayIndex){signature=dayIndex;load();loadPreviews(dayIndex);}
-  const DAYS=[[-1,'Ayer'],[0,'Hoy'],[1,'Mañana']];
+  const DAYS=[[-1,tr('Ayer')],[0,tr('Hoy')],[1,tr('Mañana')]];
   // Form, rest and meetings per game; optional context that never blocks the calendar.
   let previews={};
   async function loadPreviews(day){
@@ -44,26 +45,26 @@
 
 <div class="nba">
   <header class="page-head">
-    <div><h1>Partidos</h1><p>Ayer, hoy y mañana. Elige un partido para ver cómo llegan los equipos.</p></div>
+    <div><h1>{tr('Partidos')}</h1><p>{tr('Ayer, hoy y mañana. Elige un partido para ver cómo llegan los equipos.')}</p></div>
     <div class="toolbar">
-      <div class="days" role="group" aria-label="Día NBA">{#each DAYS as [id,label]}<button type="button" class:active={dayIndex===id} aria-pressed={dayIndex===id} on:click={()=>{selectedId=null;dayIndex=id;}}>{label}</button>{/each}</div>
-      <label class="search" class:few={games.length<7&&!search}><Search size={18} aria-hidden="true"/><span class="sr">Buscar equipo</span><input type="search" bind:value={search} placeholder="Buscar equipo"/></label>
-      <button type="button" class="refresh" on:click={()=>load()} disabled={loading} aria-label="Actualizar calendario" title="Actualizar calendario"><RotateCw size={18} aria-hidden="true"/></button>
+      <div class="days" role="group" aria-label={tr('Día NBA')}>{#each DAYS as [id,label]}<button type="button" class:active={dayIndex===id} aria-pressed={dayIndex===id} on:click={()=>{selectedId=null;dayIndex=id;}}>{label}</button>{/each}</div>
+      <label class="search" class:few={games.length<7&&!search}><Search size={18} aria-hidden="true"/><span class="sr">{tr('Buscar equipo')}</span><input type="search" bind:value={search} placeholder={tr('Buscar equipo')}/></label>
+      <button type="button" class="refresh" on:click={()=>load()} disabled={loading} aria-label={tr('Actualizar calendario')} title={tr('Actualizar calendario')}><RotateCw size={18} aria-hidden="true"/></button>
     </div>
   </header>
 
-  {#if loading}<div role="status" class="wait"><span class="sr">Consultando la jornada.</span><div class="skeleton rail-wait"></div><div class="skeleton duel-wait"></div></div>
-  {:else if unavailable}<div class="empty" role="alert"><h2>La jornada necesita una fuente disponible.</h2><p>No pudimos confirmar los partidos. Puedes reintentar o ver cómo se construye el análisis mientras se restablece la información.</p><div class="empty-actions"><button type="button" class="act main" on:click={()=>load()}>Reintentar consulta</button><a class="act" href="/methodology">Conocer la metodología</a></div></div>
-  {:else if filtered.length===0}<div class="empty"><h2>{search?'Ningún equipo coincide con tu búsqueda.':'No hay NBA este día.'}</h2><p>{search?'Prueba con otro equipo o limpia la búsqueda.':'El calendario recibido no tiene partidos para esta fecha. Mira otro día.'}</p>{#if search}<button type="button" class="act" on:click={()=>search=''}>Limpiar búsqueda</button>{:else}<div class="empty-actions">{#each DAYS.filter(([id])=>id!==dayIndex) as [id,label]}<button type="button" class="act" on:click={()=>{selectedId=null;dayIndex=id;}}>Ver {label.toLowerCase()}</button>{/each}</div>{/if}</div>
+  {#if loading}<div role="status" class="wait"><span class="sr">{tr('Consultando la jornada.')}</span><div class="skeleton rail-wait"></div><div class="skeleton duel-wait"></div></div>
+  {:else if unavailable}<div class="empty" role="alert"><h2>{tr('La jornada necesita una fuente disponible.')}</h2><p>{tr('No pudimos confirmar los partidos. Puedes reintentar o ver cómo se construye el análisis mientras se restablece la información.')}</p><div class="empty-actions"><button type="button" class="act main" on:click={()=>load()}>{tr('Reintentar consulta')}</button><a class="act" href="/methodology">{tr('Conocer la metodología')}</a></div></div>
+  {:else if filtered.length===0}<div class="empty"><h2>{search?tr('Ningún equipo coincide con tu búsqueda.'):tr('No hay NBA este día.')}</h2><p>{search?tr('Prueba con otro equipo o limpia la búsqueda.'):tr('El calendario recibido no tiene partidos para esta fecha. Mira otro día.')}</p>{#if search}<button type="button" class="act" on:click={()=>search=''}>{tr('Limpiar búsqueda')}</button>{:else}<div class="empty-actions">{#each DAYS.filter(([id])=>id!==dayIndex) as [id,label]}<button type="button" class="act" on:click={()=>{selectedId=null;dayIndex=id;}}>{tr('Ver {v}', { v: label.toLowerCase() })}</button>{/each}</div>{/if}</div>
   {:else}
     <GameRail games={filtered} {lines} selectedId={selected?.id} onSelect={id=>selectedId=id}/>
-    <section class="report" aria-label="Contexto del partido">
+    <section class="report" aria-label={tr('Contexto del partido')}>
       <GameDuel game={selected} line={totalLineFor(selected,lines)} {preview} label={`NBA ${DAYS.find(([id])=>id===dayIndex)[1].toLowerCase()}`}>
-        {#if dayIndex>=0}<a class="act main" href={`/sports/nba/props?game=${selected.id}`}>Props de jugadores</a><a class="act" href={`/sports/nba/puntos?game=${selected.id}`}>Mercado de puntos</a>{/if}
+        {#if dayIndex>=0}<a class="act main" href={`/sports/nba/props?game=${selected.id}`}>{tr('Props de jugadores')}</a><a class="act" href={`/sports/nba/puntos?game=${selected.id}`}>{tr('Mercado de puntos')}</a>{/if}
       </GameDuel>
-      <p class="source">Partidos: balldontlie, {fetchedAt?.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}{#if lines}. Líneas de total: {lines.source}, mediana entre casas{/if}. Hora local.</p>
+      <p class="source">{tr('Partidos: balldontlie, {fetchedAt}', { fetchedAt: clock(fetchedAt) })}{#if lines}{tr('. Líneas de total: {source}, mediana entre casas', { source: lines.source })}{/if}{tr('. Hora local.')}</p>
       {#if preview}{#key selected.id}<div class="context"><MatchPreview {preview} through={previews[dayIndex].through}/></div>{/key}
-      {:else if dayIndex>=0}<p class="source">La comparación de los equipos aparece cuando hay resultados recientes guardados. Lesiones y descansos requieren confirmación aparte.</p>{/if}
+      {:else if dayIndex>=0}<p class="source">{tr('La comparación de los equipos aparece cuando hay resultados recientes guardados. Lesiones y descansos requieren confirmación aparte.')}</p>{/if}
     </section>
   {/if}
 </div>

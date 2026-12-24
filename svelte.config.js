@@ -12,6 +12,10 @@ const config = {
     adapter: adapter({
       // Node LTS alineado con CI; Node 20 ya no admite nuevos despliegues.
       runtime: 'nodejs24.x',
+      // The daily job and the owner's sync need up to 60 s. It is set here and not
+      // per route: with a different config in any route, Vercel splits the app and
+      // the /en/… addresses (src/hooks.js) reach a function without those pages.
+      maxDuration: 60,
     }),
 
     // Detects a new deployment so an open tab never keeps running old code:

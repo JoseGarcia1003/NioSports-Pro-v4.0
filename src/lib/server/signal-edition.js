@@ -7,6 +7,7 @@ import { getNbaTotals, getNbaPlayerPoints, supabaseStore } from './odds-cache.js
 import { buildSignals, SIGNAL_METHOD } from '$lib/nba/signals.js';
 import { MODEL } from '$lib/models/nba-props-model.js';
 import { loadForecasts } from './nba-forecast.js';
+import { withLocale } from '$lib/i18n/server.js';
 import { appendSeal, anchorSeal } from './seals.js';
 import { freshness } from '$lib/sports/core/freshness.js';
 import { SPORTS_CONFIG } from '$lib/sports/config.js';
@@ -34,7 +35,8 @@ export async function ensureEdition(db, env, { now = Date.now() } = {}) {
     const totals = await getNbaTotals({ store, apiKey });
     const market = totals.ok ? await getNbaPlayerPoints({ store, apiKey, events: totals.events, quotaHint: totals.quotaRemaining }) : totals;
     if (!market.ok || !market.players || !Object.keys(market.players).length) return { day, edition: null, reason: 'lines_unavailable', created: false };
-    const entries = buildSignals({ players: board.players, market: market.players, games: board.games, defense: board.defense, forecasts, now });
+    // The sealed record has one language (Spanish) whoever triggers it; the page translates it when shown.
+    const entries = withLocale({ locale: 'es', tag: 'es' }, () => buildSignals({ players: board.players, market: market.players, games: board.games, defense: board.defense, forecasts, now }));
     await db.from('nba_signal_editions').upsert({ day, method: SIGNAL_METHOD, entries }, { onConflict: 'day', ignoreDuplicates: true });
     edition = await readEdition(db, day);
     if (edition) await sealEdition(db, edition, board.games, { boxScoresThrough, linesFetchedAt: market.fetchedAt ?? null }, now);
