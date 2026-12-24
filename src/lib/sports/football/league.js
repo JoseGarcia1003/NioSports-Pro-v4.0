@@ -7,19 +7,28 @@ const iso = n => { const s = String(n); return `${s.slice(0, 4)}-${s.slice(4, 6)
 export function unpack(file) {
   const [ids, names] = [file.clubs.map(c => c[0]), Object.fromEntries(file.clubs)];
   const matches = file.matches.map(([d, h, a, hg, ag, hh, ha, season], i) => ({ i, date: iso(d), h: ids[h], a: ids[a], hg, ag, half: hh == null ? null : [hh, ha], season }));
-  const fixtures = file.fixtures.map(([d, time, h, a, round]) => ({ date: iso(d), time, h: ids[h], a: ids[a], round, season: file.season }));
+  const fixtures = file.fixtures.map(([d, time, h, a, round]) => ({ date: d ? iso(d) : null, time, h: ids[h], a: ids[a], round, season: file.season }));
   return { ...file, names, matches, fixtures };
 }
 
-/** Joins the stored history with fresher results of the current season. */
-export function withFresh(data, fresh) {
-  if (!fresh?.matches?.length) return data;
-  const season = fresh.season, names = { ...data.names };
-  for (const m of fresh.matches) { names[m.h] ??= m.home; names[m.a] ??= m.away; }
-  const played = fresh.matches.filter(m => Number.isInteger(m.hg) && Number.isInteger(m.ag)).map(m => ({ date: m.date, h: m.h, a: m.a, hg: m.hg, ag: m.ag, half: m.half ?? null, season }));
-  const matches = [...data.matches.filter(m => m.season < season), ...played].sort((x, y) => x.date.localeCompare(y.date)).map((m, i) => ({ ...m, i }));
-  const fixtures = fresh.matches.filter(m => !Number.isInteger(m.hg) && m.open).map(m => ({ date: m.date, time: m.time, startsAt: m.startsAt, h: m.h, a: m.a, round: m.round, season }));
-  return { ...data, names, matches, fixtures, season, asOf: matches.at(-1)?.date ?? data.asOf, source: fresh.source, fetchedAt: fresh.fetchedAt };
+/**
+ * Adds newer results of the current season to the stored calendar. The results
+ * grid has no dates: each match keeps the day it was scheduled for, and never
+ * a day later than the grid itself.
+ */
+export function withResults(data, fresh) {
+  if (!fresh?.results?.length || fresh.season !== data.season) return data;
+  // A finished season says «complete» instead of a date: its calendar gives the last day.
+  const last = fresh.update === 'complete' ? data.fixtures.reduce((d, f) => (f.date > d ? f.date : d), data.asOf) : fresh.update;
+  const pair = m => `${m.h}|${m.a}`, score = new Map(fresh.results.map(([h, a, hg, ag]) => [`${h}|${a}`, [hg, ag]]));
+  const known = new Set(data.matches.filter(m => m.season === data.season).map(pair)), added = [];
+  const fixtures = data.fixtures.filter(f => {
+    const s = score.get(pair(f)); if (!s || known.has(pair(f))) return !s;
+    known.add(pair(f)); added.push({ date: f.date < last ? f.date : last, h: f.h, a: f.a, hg: s[0], ag: s[1], half: null, season: data.season });
+    return false;
+  });
+  const matches = [...data.matches, ...added].sort((x, y) => x.date.localeCompare(y.date)).map((m, i) => ({ ...m, i }));
+  return { ...data, matches, fixtures, scorers: fresh.scorers ?? data.scorers, asOf: last, source: 'Wikipedia', fetchedAt: fresh.fetchedAt ?? null, unmatched: score.size - fresh.results.filter(([h, a]) => known.has(`${h}|${a}`)).length };
 }
 
 /** Ratings after the last match; each match keeps what was expected before it. */

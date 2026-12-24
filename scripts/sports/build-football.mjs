@@ -1,16 +1,19 @@
 // Builds the football data the site serves, evaluates the goals model and
 // measures which kinds of trend last. Sources: openfootball (public domain).
 //   node scripts/sports/build-football.mjs <folder with england, espana, italy,
-//        deutschland, europe, south-america and football.json checkouts>
+//        deutschland, europe, south-america and football.json checkouts> <folder with
+//        the Wikipedia pages of the season, as fetch-wikipedia.mjs saves them>
 import { writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { readLeague } from './football-source.mjs';
 import { group, kept, mean, rounded, seasonPairs } from './repeatability.mjs';
 import { LEAGUES, shortClub } from '../../src/lib/sports/football/leagues.js';
 import { FOOTBALL_MODEL, createFootballState, ensureSeason, applyFootballMatch, predictFootball } from '../../src/lib/models/football-goals.js';
-import { unpack, replay, clubMatches } from '../../src/lib/sports/football/league.js';
+import { unpack, withResults, replay, clubMatches } from '../../src/lib/sports/football/league.js';
+import { leaguePages, parseResults, parseScorers } from '../../src/lib/sports/football/wikipedia.js';
+import { readPages } from './wikipedia-pages.mjs';
 import { scoreForecasts } from '../../src/lib/stats/calibration.js';
 
-const root = process.argv[2], CURRENT = 2026, SQUADS = 2025; // SQUADS: last season with line-ups
+const root = process.argv[2], pages = readPages(process.argv[3]), CURRENT = 2026, SQUADS = 2025; // SQUADS: last season with line-ups
 const out = new URL('../../src/lib/server/sports-data/football/', import.meta.url);
 mkdirSync(out, { recursive: true });
 const day = d => Number(d.replaceAll('-', ''));
@@ -20,9 +23,15 @@ for (const league of LEAGUES) {
   const all = readLeague(root, league.id), written = new Map();
   for (const m of all) for (const [k, n] of [[m.h, m.home], [m.a, m.away]]) { if (!written.has(k)) written.set(k, new Set()); written.get(k).add(n); }
   const ids = [...written.keys()], at = new Map(ids.map((k, i) => [k, i])), played = all.filter(m => m.ft);
-  const file = { league: league.id, season: CURRENT, asOf: played.at(-1).date, source: 'openfootball', clubs: ids.map(k => [k, shortClub(written.get(k), k)]),
+  const base = { league: league.id, season: CURRENT, asOf: played.at(-1).date, source: 'openfootball', clubs: ids.map(k => [k, shortClub(written.get(k), k)]),
     matches: played.map(m => [day(m.date), at.get(m.h), at.get(m.a), ...m.ft, ...(m.ht ?? [null, null]), m.season]),
     fixtures: all.filter(m => !m.ft && m.season === CURRENT).map(m => [day(m.date), m.time, at.get(m.h), at.get(m.a), m.round]) };
+  // Results since the last openfootball update come from the league's Wikipedia page.
+  const names = leaguePages(league.id, CURRENT), fresh = { season: CURRENT, ...parseResults(pages.get(names.results).text), scorers: parseScorers(pages.get(names.page).text) };
+  const now = withResults(unpack(base), fresh);
+  if (now.unmatched || fresh.results.some(([h, a, hg, ag]) => now.matches.some(m => m.season === CURRENT && m.h === h && m.a === a && (m.hg !== hg || m.ag !== ag)))) throw new Error(`${league.id}: las dos fuentes no coinciden`);
+  const file = { ...base, asOf: now.asOf, source: now.source, scorers: now.scorers, codes: fresh.codes, matches: now.matches.map(m => [day(m.date), at.get(m.h), at.get(m.a), m.hg, m.ag, ...(m.half ?? [null, null]), m.season]),
+    fixtures: now.fixtures.map(f => [f.date && day(f.date), f.time, at.get(f.h), at.get(f.a), f.round]) };
   writeFileSync(new URL(`${league.id}.json`, out), JSON.stringify(file));
 
   // Line-ups: one row per player and match played.
@@ -69,7 +78,7 @@ const evaluation = { model: FOOTBALL_MODEL, settingsFrom: '2021–2023', tests: 
 writeFileSync(new URL('../../src/lib/models/evaluations/football-goals-1.0.0.json', import.meta.url), `${JSON.stringify(evaluation, null, 1)}\n`);
 
 // ── Which trends last ──
-const venue = [], h2h = [], form = [], goals = [], absence = [];
+const venue = [], h2h = [], form = [], goals = [], absence = [], absencePlayer = [];
 for (const { league, data, squads, withTeams } of leagues) {
   const { matches } = replay(data);
   for (const [id] of data.clubs) {
@@ -90,9 +99,17 @@ for (const { league, data, squads, withTeams } of leagues) {
       if (starts.size < 18 || cut < 2) continue;
       absence.push({ cluster: `${league.id}:${club}`, nFirst: cut, n: without.length - cut, first: mean(without.slice(0, cut).map(g => g.v)) - mean(withHim.filter((_, j) => j % 2 === 0).map(g => g.v)), later: mean(without.slice(cut).map(g => g.v)) - mean(withHim.filter((_, j) => j % 2).map(g => g.v)) });
     }
+    // Goals of the other two top scorers while one of them does not start.
+    const starters = Object.entries(players).map(([name, l]) => ({ name, goals: l.reduce((t, g) => t + g[3], 0), at: new Map(l.filter(g => g[1] === 0).map(g => [g[0], g[3]])) })).filter(p => p.at.size >= 12).sort((a, b) => b.goals - a.goals).slice(0, 3);
+    for (const star of starters) for (const mate of starters) {
+      if (star === mate) continue;
+      const list = [...mate.at].sort((a, b) => a[0] - b[0]), without = list.filter(([i]) => !star.at.has(i)), withHim = list.filter(([i]) => star.at.has(i)), cut = without.length >> 1, avg = l => mean(l.map(g => g[1]));
+      if (cut < 2 || withHim.length < 8) continue;
+      absencePlayer.push({ cluster: `${league.id}:${club}`, nFirst: cut, n: without.length - cut, first: avg(without.slice(0, cut)) - avg(withHim.filter((_, j) => j % 2 === 0)), later: avg(without.slice(cut)) - avg(withHim.filter((_, j) => j % 2)) });
+    }
   }
 }
 const evidence = { measuredAt: new Date().toISOString().slice(0, 10), from: leagues.map(l => l.data.matches[0].date).sort()[0], to: leagues.map(l => l.data.asOf).sort().at(-1), matches: leagues.reduce((s, l) => s + l.data.matches.length, 0),
-  kinds: { venue: kept(venue), h2h: kept(h2h), form: kept(form), goals: kept(goals), absence_team: kept(absence) } };
+  kinds: { venue: kept(venue), h2h: kept(h2h), form: kept(form), goals: kept(goals), absence_team: kept(absence), absence_player: kept(absencePlayer) } };
 writeFileSync(new URL('../../src/lib/sports/football/trend-evidence.json', import.meta.url), `${JSON.stringify(rounded(evidence), null, 1)}\n`);
 console.log(JSON.stringify(evaluation.tests, null, 0), '\n', Object.entries(evidence.kinds).map(([k, v]) => `${k}: ${(100 * v.share).toFixed(1)} % [${v.interval.map(x => (100 * x).toFixed(0))}] pares ${v.pairs} ${v.repeats}`).join('\n '), readdirSync(out).length);

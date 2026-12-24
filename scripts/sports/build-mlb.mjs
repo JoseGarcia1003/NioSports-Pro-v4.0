@@ -54,6 +54,18 @@ const absence = kept([...team].flatMap(([t, l]) => [...group(l, g => g.season)].
     return [{ cluster: t, nFirst: cut, n: without.length - cut, first: m(without.slice(0, cut)) - m(withHim.filter((_, i) => i % 2 === 0)), later: m(without.slice(cut)) - m(withHim.filter((_, i) => i % 2)) }];
   });
 })));
+// What the other two best hitters do while one of them is out.
+const absencePlayer = kept([...team].flatMap(([t, l]) => [...group(l, g => g.season)].flatMap(([season, x]) => {
+  const starts = new Map(); for (const g of x) for (const id of g.line) push(starts, id, g);
+  const lines = id => new Map(bat.get(id).filter(g => g.season === season && g.started).map(g => [g.i, g.tb]));
+  const top = [...starts].filter(([, v]) => v.length >= 70).map(([id]) => [id, lines(id)]).sort((a, b) => mean([...b[1].values()]) - mean([...a[1].values()])).slice(0, 3);
+  return top.flatMap(([id]) => top.filter(([m]) => m !== id).flatMap(([, own]) => {
+    const y = x.slice(x.findIndex(g => g.line.includes(id))).filter(g => own.has(g.i)), without = y.filter(g => !g.line.includes(id)), withHim = y.filter(g => g.line.includes(id)), cut = without.length >> 1;
+    if (cut < 4 || withHim.length < 20) return [];
+    const m = q => mean(q.map(g => own.get(g.i)));
+    return [{ cluster: t, nFirst: cut, n: without.length - cut, first: m(without.slice(0, cut)) - m(withHim.filter((_, i) => i % 2 === 0)), later: m(without.slice(cut)) - m(withHim.filter((_, i) => i % 2)) }];
+  }));
+})));
 // The left/right effect is a property of the group: measured per side of the bat.
 const METRICS = { hits: 'h', bases: 'tb', strikeouts: 'k' };
 const sides = Object.fromEntries(['L', 'R', 'B'].map(side => {
@@ -79,7 +91,7 @@ const evidence = {
     venue_player: measure(bat, () => [g => g.home], g => g.tb, { min: 15, reference: 15 }, regular),
     split: measure(bat, () => [g => g.hand === 'L'], g => g.tb, { min: 12, reference: 20 }, regular),
     h2h: measure(team, rivals, g => g.margin, { min: 3, reference: 40 }), venue: measure(team, () => [g => g.home], g => g.margin, { min: 30, reference: 30 }),
-    form, absence_team: absence, park: parkRuns
+    form, absence_team: absence, absence_player: absencePlayer, park: parkRuns
   }, sides
 };
 writeFileSync(new URL('../../src/lib/sports/mlb/trend-evidence.json', import.meta.url), `${JSON.stringify(rounded(evidence), null, 1)}\n`);

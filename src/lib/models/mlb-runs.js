@@ -7,7 +7,7 @@ import { applyPlatt } from '../stats/calibration.js';
 export const MLB_MODEL = 'mlb-runs@1.0.0';
 
 // Linear weights by plate-appearance result (public sabermetric values, rounded).
-const WEIGHT = { bb: 0.69, single: 0.88, double: 1.25, triple: 1.58, hr: 2.03 };
+const WEIGHT = { bb: 0.69, single: 0.88, extra: 1.35, hr: 2.03 };
 export const MLB_SPEC = Object.freeze({
   offence: { halfLife: 60, prior: 40 },   // games
   bullpen: { halfLife: 120, prior: 60 },
@@ -24,7 +24,7 @@ const mean = (c, prior) => (c ? c.x / (c.w + prior) : 0);
 
 export function createMlbState() { return { season: null, league: { woba: 0.31, kwera: 0, runs: 4.5, n: 0 }, bat: {}, pen: {}, arm: {}, park: {} }; }
 
-export const battingValue = l => (l.pa ? (WEIGHT.bb * l.bb + WEIGHT.single * (l.h - l.xb - l.hr) + 1.35 * l.xb + WEIGHT.hr * l.hr) / l.pa : 0);
+export const battingValue = l => (l.pa ? (WEIGHT.bb * l.bb + WEIGHT.single * (l.h - l.xb - l.hr) + WEIGHT.extra * l.xb + WEIGHT.hr * l.hr) / l.pa : 0);
 /** Runs per plate appearance a pitcher controls: home runs, walks and strikeouts. */
 export const pitchingValue = l => (l.bf ? (13 * l.hr + 3 * l.bb - 2 * l.k) / l.bf : 0);
 

@@ -1,49 +1,49 @@
 {
  "measuredAt": "2026-12-24",
  "from": "2016-08-12",
- "to": "2026-10-12",
- "matches": 30970,
+ "to": "2026-12-22",
+ "matches": 31880,
  "kinds": {
   "venue": {
    "pairs": 1223,
    "subjects": 245,
-   "share": -0.01714,
+   "share": -0.01792,
    "interval": [
-    -0.06626,
-    0.03253
+    -0.06631,
+    0.03151
    ],
    "repeats": false,
    "k": null
   },
   "h2h": {
-   "pairs": 4476,
-   "subjects": 4476,
-   "share": 0.0391,
+   "pairs": 4496,
+   "subjects": 4496,
+   "share": 0.03726,
    "interval": [
-    0.00879,
-    0.06565
+    0.009166,
+    0.06325
    ],
    "repeats": false,
-   "k": 160.5
+   "k": 170.3
   },
   "form": {
-   "pairs": 6300,
-   "subjects": 293,
-   "share": 0.06429,
+   "pairs": 6364,
+   "subjects": 296,
+   "share": 0.06376,
    "interval": [
-    0.03858,
-    0.09119
+    0.03749,
+    0.08856
    ],
    "repeats": false,
-   "k": 72.78
+   "k": 73.41
   },
   "goals": {
-   "pairs": 1576,
-   "subjects": 292,
-   "share": -0.07474,
+   "pairs": 1596,
+   "subjects": 293,
+   "share": -0.07352,
    "interval": [
-    -0.1237,
-    -0.02513
+    -0.1254,
+    -0.02517
    ],
    "repeats": false,
    "k": null
@@ -55,6 +55,17 @@
    "interval": [
     -0.01248,
     0.1172
+   ],
+   "repeats": false,
+   "k": null
+  },
+  "absence_player": {
+   "pairs": 412,
+   "subjects": 95,
+   "share": -0.01517,
+   "interval": [
+    -0.1206,
+    0.09211
    ],
    "repeats": false,
    "k": null

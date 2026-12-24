@@ -100,6 +100,17 @@
    "repeats": false,
    "k": null
   },
+  "absence_player": {
+   "pairs": 794,
+   "subjects": 30,
+   "share": 0.009757,
+   "interval": [
+    -0.04928,
+    0.06775
+   ],
+   "repeats": false,
+   "k": null
+  },
   "park": {
    "pairs": 150,
    "subjects": 30,

@@ -42,21 +42,21 @@
   },
   {
    "season": 2026,
-   "matches": 757,
+   "matches": 1667,
    "result": {
-    "logLoss": 1.0116,
-    "brier": 0.6065,
-    "referenceLogLoss": 1.0772,
-    "referenceBrier": 0.6519,
-    "favouriteWon": 0.4861
+    "logLoss": 0.9958,
+    "brier": 0.5944,
+    "referenceLogLoss": 1.0688,
+    "referenceBrier": 0.6463,
+    "favouriteWon": 0.5147
    },
    "over25": {
-    "brier": 0.242,
-    "referenceBrier": 0.2487
+    "brier": 0.2423,
+    "referenceBrier": 0.2477
    },
    "bothScore": {
-    "brier": 0.243,
-    "referenceBrier": 0.2493
+    "brier": 0.2433,
+    "referenceBrier": 0.2481
    }
   }
  ],

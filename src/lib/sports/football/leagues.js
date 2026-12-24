@@ -16,7 +16,7 @@ const STATE = /[\s-]+(PR|CE|GO|PE|MT|RS|MG|RJ|AL|SP|SC|BA)$/;
 const plain = s => s.replace(STATE, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ø/g, 'o').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
 // Same club under names the sources write differently.
 const ALIAS = {
-  'internazionale milano': 'inter', 'inter milano': 'inter', internazionale: 'inter', 'milan': 'milan', 'hellas verona': 'verona', 'bayern munchen': 'bayern', 'bayern munich': 'bayern',
+  'internazionale milano': 'inter', 'inter milan': 'inter', 'athletic bilbao': 'athletic', 'racing santander': 'real racing santander', 'deportivo a coruna': 'deportivo la coruna', 'sporting': 'sporting cp', 'inter milano': 'inter', internazionale: 'inter', 'milan': 'milan', 'hellas verona': 'verona', 'bayern munchen': 'bayern', 'bayern munich': 'bayern',
   'bayer leverkusen': 'leverkusen', 'borussia monchengladbach': 'gladbach', 'monchengladbach': 'gladbach', 'koln': 'koln', 'cologne': 'koln', 'mainz': 'mainz', 'hertha berlin': 'hertha', 'union berlin': 'union berlin',
   'atletico madrid': 'atletico madrid', 'real betis': 'betis', 'rayo vallecano madrid': 'rayo', 'rayo vallecano': 'rayo', 'espanyol barcelona': 'espanyol', 'real sociedad': 'real sociedad', 'celta vigo': 'celta', 'deportivo alaves': 'alaves',
   'sl benfica': 'benfica', 'lazio roma': 'lazio', 'uc sampdoria': 'sampdoria', 'bor monchengladbach': 'gladbach', 'greuther furth 1903': 'greuther furth', 'gremio porto alegre': 'gremio', 'sport recife': 'recife', 'america mineiro': 'america',
