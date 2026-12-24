@@ -2,7 +2,7 @@
 // short date windows from the last stored day, so it backfills a season by itself
 // and simply continues on the next run. The free tier allows 5 requests per
 // minute: every run is capped, and a database lock spaces out the on-demand ones.
-import { toResult } from '$lib/nba/results.js';
+import { seasonLabel, toResult } from '$lib/nba/results.js';
 import { seasonFor } from '$lib/nba/season.js';
 import { recordRun } from './sync.js';
 import { supabaseStore } from './odds-cache.js';
@@ -25,6 +25,27 @@ async function fetchWindow(from, to, cursor, { apiKey, fetchImpl, timeoutMs }) {
   const body = await res.json();
   if (!Array.isArray(body?.data)) throw Object.assign(new Error('provider'), { code: 'invalid_payload' });
   return { games: body.data, next: body.meta?.next_cursor ?? null };
+}
+
+/** Every game of a window, or null when the request budget ran out half way: a
+ *  window is stored whole, so a later day can never hide a gap behind it. */
+async function readWindow(from, to, { left, count, ...request }) {
+  const games = [];
+  let cursor = null;
+  while (left()) {
+    count();
+    const page = await fetchWindow(from, to, cursor, request);
+    games.push(...page.games);
+    cursor = page.next;
+    if (!cursor) return games;
+  }
+  return null;
+}
+
+async function saveResults(db, rows) {
+  const stamp = new Date().toISOString();
+  const { error } = await db.from('nba_results').upsert(rows.map(r => ({ ...r, updated_at: stamp })), { onConflict: 'game_id' });
+  if (error) throw Object.assign(new Error('db'), { code: 'database_write' });
 }
 
 export async function lastResultDay(db, season) {
@@ -53,25 +74,13 @@ export async function syncNbaResults(db, { today, apiKey, trigger = 'cron', maxR
     if (from < start) from = start;
     while (from <= today && requests < maxRequests) {
       const to = addDays(from, WINDOW_DAYS - 1) < today ? addDays(from, WINDOW_DAYS - 1) : today;
-      // A window is stored only when all its pages arrived: a later day can never
-      // hide a gap behind it.
-      const games = [];
-      let cursor = null, complete = false;
-      while (requests < maxRequests) {
-        requests++;
-        const page = await fetchWindow(from, to, cursor, { apiKey, fetchImpl, timeoutMs });
-        games.push(...page.games);
-        cursor = page.next;
-        if (!cursor) { complete = true; break; }
-      }
-      if (!complete) break;
+      const games = await readWindow(from, to, { left: () => requests < maxRequests, count: () => requests++, apiKey, fetchImpl, timeoutMs });
+      if (!games) break;
       const finals = games.filter(g => /^final/i.test(g?.status_state || g?.status || ''));
       const rows = finals.map(toResult).filter(r => r && r.season === season);
       received += finals.length; rejected += finals.length - rows.length;
       if (rows.length) {
-        const stamp = new Date().toISOString();
-        const { error } = await db.from('nba_results').upsert(rows.map(r => ({ ...r, updated_at: stamp })), { onConflict: 'game_id' });
-        if (error) throw Object.assign(new Error('db'), { code: 'database_write' });
+        await saveResults(db, rows);
         stored += rows.length;
         const last = rows.reduce((m, r) => (r.game_date > m ? r.game_date : m), '');
         if (!through || last > through) through = last;
@@ -98,6 +107,62 @@ export async function catchUpResults(db, { today, apiKey, store = supabaseStore(
     // "manual" is the ledger's word for anything that was not the schedule.
     return (await syncNbaResults(db, { today, apiKey, trigger: 'manual', maxRequests: behind ? 2 : 1, timeoutMs: 3500, fetchImpl })).stored > 0;
   } catch { return false; }
+}
+
+/** Past seasons kept so that two teams of different conferences reach ten meetings. */
+export const HISTORY_SEASONS = 5;
+export function pastSeasons(today, count = HISTORY_SEASONS) {
+  const start = Number(seasonFor(Date.parse(`${today}T12:00:00Z`)).slice(0, 4));
+  return Array.from({ length: count }, (_, i) => seasonLabel(start - 1 - i));
+}
+
+// From mid-May few games are left: one last window reaches the end of the Finals,
+// so a stored game in June proves that the whole season is in.
+const LAST_WINDOW = '05-15', SEASON_END = '07-05', CLOSED_FROM = '06-01';
+
+/**
+ * Fills past seasons, newest first, a few requests at a time; each call goes on
+ * where the last one stopped. Returns { complete, season, stored } and never throws.
+ */
+export async function syncPastResults(db, { today, apiKey, maxRequests = 2, timeoutMs = 6000, fetchImpl = fetch }) {
+  let requests = 0, stored = 0;
+  try {
+    for (const season of pastSeasons(today)) {
+      const year = Number(season.slice(0, 4)), end = `${year + 1}-${SEASON_END}`;
+      let last = await lastResultDay(db, season);
+      let from = last ? addDays(last, 1 - OVERLAP_DAYS) : `${year}-10-15`;
+      while (!last || last < `${year + 1}-${CLOSED_FROM}`) {
+        if (!apiKey || requests >= maxRequests || from > end) return { complete: false, season, stored };
+        const to = from >= `${year + 1}-${LAST_WINDOW}` ? end : addDays(from, WINDOW_DAYS - 1);
+        const games = await readWindow(from, to, { left: () => requests < maxRequests, count: () => requests++, apiKey, fetchImpl, timeoutMs });
+        if (!games) return { complete: false, season, stored };
+        const rows = games.map(toResult).filter(r => r && r.season === season);
+        if (rows.length) { await saveResults(db, rows); stored += rows.length; last = rows.reduce((m, r) => (r.game_date > m ? r.game_date : m), last || ''); }
+        from = addDays(to, 1);
+      }
+    }
+    return { complete: true, season: null, stored };
+  } catch { return { complete: false, season: null, stored, failed: true }; }
+}
+
+/** The same, on demand: two requests a minute at most for the whole site. */
+export async function catchUpHistory(db, { today, apiKey, locks = supabaseStore(db), fetchImpl = fetch }) {
+  try {
+    // Seasons fill newest first: the oldest one being closed means all are.
+    const oldest = pastSeasons(today).at(-1), last = await lastResultDay(db, oldest);
+    if (last && last >= `${Number(oldest.slice(0, 4)) + 1}-${CLOSED_FROM}`) return { complete: true, stored: 0 };
+    if (!apiKey || !(await locks.lock('nba:results:history', BACKFILL_EVERY_S))) return { complete: false, stored: 0 };
+    return await syncPastResults(db, { today, apiKey, maxRequests: 2, timeoutMs: 3500, fetchImpl });
+  } catch { return { complete: false, stored: 0 }; }
+}
+
+/** Every stored result of the given teams, newest first; empty while there is none. */
+export async function teamResults(db, teams) {
+  try {
+    const list = teams.filter(t => /^[A-Z]{3}$/.test(t)).join(',');
+    const { data, error } = await readAll(() => db.from('nba_results').select(COLUMNS).or(`home.in.(${list}),visitor.in.(${list})`).order('game_date', { ascending: false }).order('game_id'));
+    return error ? [] : data;
+  } catch { return []; }
 }
 
 const COLUMNS = 'game_id, season, game_date, home, visitor, home_pts, visitor_pts, home_periods, visitor_periods, overtime, counts';
