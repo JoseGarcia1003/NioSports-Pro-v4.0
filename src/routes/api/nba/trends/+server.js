@@ -15,9 +15,8 @@ export async function GET({ url, request }) {
   const db = adminDatabase(), today = dayFor(0), options = { today, apiKey: env.BALLDONTLIE_API_KEY };
   try {
     const [updated, history] = await Promise.all([catchUpResults(db, options), catchUpHistory(db, options)]);
-    if (updated || history?.stored) clearTrendsCache();
+    if (updated || history.stored) clearTrendsCache();
     const trends = await loadTrends(db, { home, visitor, day: dayFor(url.searchParams.get('day') === '0' ? 0 : 1) });
-    // null: another visit asked less than a minute ago, so its state is unknown here.
-    return json({ ...trends, historyComplete: history?.complete ?? null });
+    return json({ ...trends, historyComplete: history.complete });
   } catch { return json({ error: 'trends_unavailable' }, { status: 503 }); }
 }

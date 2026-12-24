@@ -55,7 +55,7 @@
       if (mine !== run) return;
       data = body; state = 'ready';
       // Past seasons arrive a few games per minute: keep going while the page is open.
-      if (body.historyComplete !== true && body.meetings.length < 10) timer = setTimeout(() => { if (!document.hidden) open(h, v, true); }, HISTORY_EVERY_MS);
+      if (!body.historyComplete && body.meetings.length < 10) timer = setTimeout(() => { if (!document.hidden) open(h, v, true); }, HISTORY_EVERY_MS);
     } catch { if (mine === run && !quiet) state = 'unavailable'; }
   }
   onMount(() => loadDay(0, true));
@@ -67,8 +67,11 @@
   $: mates = (star?.onMates ?? []).filter(t => t.metric === metric).sort((a, b) => (b.value - b.baseline.value) - (a.value - a.baseline.value));
   $: rivals = (data?.vsOpponent ?? []).filter(t => t.metric === vsMetric).sort((a, b) => (b.value - b.baseline.value) - (a.value - a.baseline.value));
   $: shownRivals = showAll ? rivals : rivals.slice(0, 6);
+  // Size of the change in ordinary game-to-game swings of that statistic; a leader who just missed a game counts more.
+  const SWING = { points: 6.2, rebounds: 2.5, assists: 1.9 };
+  const impact = ({ t, a }) => (Math.abs(t.adjusted - t.baseline.value) / SWING[t.metric]) * (a.missedLast ? 1.25 : 1);
   $: top = absences.flatMap(a => a.onMates.filter(t => t.strength === 'solid').map(t => ({ t, a })))
-    .sort((x, y) => Number(y.a.missedLast) - Number(x.a.missedLast) || x.t.q - y.t.q || Math.abs(y.t.value - y.t.baseline.value) - Math.abs(x.t.value - x.t.baseline.value))
+    .sort((x, y) => impact(y) - impact(x))
     .filter((x, i, all) => all.findIndex(z => z.t.subject.id === x.t.subject.id) === i).slice(0, 3);
   $: kinds = data?.evidence.kinds;
   $: clash = data?.venue.history;
@@ -158,7 +161,7 @@
           {/each}</ul>
           {#if data.h2h}<p class="muted">{tr('{team} gana el {share} de sus partidos contra los demás en ese periodo. La historia entre dos equipos aporta poco una vez descontado su nivel.', { team: data.h2h.subject.name, share: pct(data.h2h.baseline.value, 0) })}</p>{/if}
         {:else}<p class="muted">{tr('No hay enfrentamientos guardados.')}</p>{/if}
-        {#if data.meetings.length < 10 && data.historyComplete !== true}<p class="muted">{tr('Estamos completando temporadas anteriores; esta lista crecerá hasta 10.')}</p>{/if}
+        {#if data.meetings.length < 10 && !data.historyComplete}<p class="muted">{tr('Estamos completando temporadas anteriores; esta lista crecerá hasta 10.')}</p>{/if}
       </section>
 
       <section aria-labelledby="t-venue">

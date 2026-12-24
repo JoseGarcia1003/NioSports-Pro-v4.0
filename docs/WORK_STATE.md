@@ -15,6 +15,12 @@
 - Verificación tras unir `main` a84d9e0: 668 + 55 pruebas, 23 de Python, check 0/0 y build OK. Sin probar: inicio de sesión, pagos y datos reales.
 - Bloqueo del propietario: GitHub Actions no arranca (28/11 y 24/12: «account is locked due to a billing issue»).
 
+## VIGENTE — Tendencias NBA (24 de diciembre de 2026)
+
+- Nueva sección `/sports/nba/tendencias`. Método, medición y límites: `docs/ARCHITECTURE.md`, sección 4 bis.
+- Migración `20261224230612_nba_trend_inputs` aplicada en producción (dos funciones de solo lectura). No repetirla.
+- Pendiente: comprobar en producción la carga de temporadas anteriores y repetir la medición con ellas.
+
 ## VIGENTE — Modelo de predicción NBA (24 de diciembre de 2026)
 
 - Vigente `nba-props@1.1.0` (reentrenado hasta el 23/12) y EN PRUEBA: en la primera comparación con las casas (20/12) fue peor. Ver `docs/ARCHITECTURE.md`, sección 4. Repetir la comparación con cada jornada de `nba_player_lines`.
