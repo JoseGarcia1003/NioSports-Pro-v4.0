@@ -2,10 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, cleanup, waitFor, fireEvent, within } from '@testing-library/svelte';
 vi.mock('$lib/services/authenticated-fetch.js', () => ({ authenticatedFetch: (url, options) => fetch(url, options) }));
 import NbaPropsBoard from '../../src/lib/components/NbaPropsBoard.svelte';
+import { resetNbaBoard } from '../../src/lib/stores/nba-board.js';
 import NbaWorkspace from '../../src/lib/components/NbaWorkspace.svelte';
 import { pollLive } from '../../src/lib/stores/nba-today.js';
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); resetNbaBoard(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 const row = pts => ['2026-10-30', 'CHI', true, 34, pts, 6, 5, 2, '2026-27', 'BOS'];
 // [date, opp, home, for, against, season, q1For, q1Against, h1For, h1Against]
 const team = (pf, pa) => ['2026-12-22', 'CHI', true, pf, pa, '2026-27', 30, 20, 60, 45];

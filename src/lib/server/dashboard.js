@@ -41,6 +41,8 @@ async function bankrollBlock(db, uid) {
   const w = data.wallet;
   return { started: true, availableMinor: Number(w.available_minor || 0), reservedMinor: Number(w.reserved_minor || 0), profitMinor: Number(w.profit_minor || 0),
     pendingTickets: (data.tickets || []).length, metrics: bankrollMetrics(tickets || [], w),
+    // Balance after each of the latest movements, oldest first.
+    trend: (data.entries || []).slice(0, 30).reverse().map(e => ({ value: Number(e.balance_minor), at: e.created_at, kind: e.kind })),
     recent: (data.entries || []).slice(0, 4).map(e => ({ id: e.id, kind: e.kind, deltaMinor: Number(e.delta_minor), note: e.note, at: e.created_at })) };
 }
 

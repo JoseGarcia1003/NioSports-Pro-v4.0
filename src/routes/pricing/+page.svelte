@@ -101,7 +101,7 @@
 <style>
   .page { max-width: 1000px; margin: 0 auto; padding: 40px 24px 96px; color: var(--nio-ink); }
   .head { text-align: center; margin-bottom: 36px; }
-  .eyebrow { font-size: 12px; font-weight: 700; color: var(--nio-accent); text-transform: uppercase; letter-spacing: .15em; margin: 0; }
+  .eyebrow { font-size: 15px; font-weight: 600; color: var(--nio-accent); margin: 0; }
   h1 { font-family: var(--font-display); text-transform: uppercase; font-size: clamp(2.6rem, 5.4vw, 4.2rem); line-height: .98; font-weight: 800; margin: 12px 0 14px; }
   .lead { color: var(--nio-muted); max-width: 640px; margin: 0 auto; line-height: 1.6; }
   .banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-radius: 12px; margin-bottom: 24px; background: var(--nio-gold-soft); border: 1px solid var(--nio-gold-border); font-size: 14px; }

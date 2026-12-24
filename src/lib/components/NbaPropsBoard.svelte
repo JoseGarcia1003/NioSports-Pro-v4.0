@@ -2,8 +2,12 @@
   import { onMount, tick } from 'svelte';
   import { STATS, toGame, hitRate, average, referenceLine, seasonGames, statValue, defenseFor, splitRate, sided, sortRows, teammateSplit, defenseForPosition } from '$lib/nba/props.js';
   import { teamColor, teamStyle, playerKey, startLabel } from '$lib/product/teams.js';
+  import { duelStyle } from '$lib/product/duel.js';
   import { analyseProp } from '$lib/nba/analysis.js';
   import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
+  import { fetchBoard, keptBoard } from '$lib/stores/nba-board.js';
+  import { projectionLine } from '$lib/stats/calibration.js';
+  import ProjectionStrip from './ProjectionStrip.svelte';
   import { page } from '$app/stores';
   import NbaTeamsBoard from './NbaTeamsBoard.svelte';
   import StaleNotice from './StaleNotice.svelte';
@@ -41,11 +45,10 @@
     gameFilter = 'all';
     controller?.abort();
     controller = new AbortController();
-    state = 'loading';
+    const kept = keptBoard(day);
+    if (!kept) state = 'loading';
     try {
-      const res = await authenticatedFetch(`/api/nba/props${day ? '?day=1' : ''}`, { signal: controller.signal });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error);
+      const body = kept ?? await fetchBoard(day, controller.signal);
       payload = { ...body, players: body.players.map(p => ({ ...p, games: p.games.map(toGame) })) };
       state = payload.players.length ? 'ready' : 'empty';
     } catch (err) {
@@ -91,16 +94,18 @@
     } catch { history = { ...history, [id]: 'error' }; }
   }
 
+  // Desktop: a panel beside the table. Below 1100px: a sheet over it, so the
+  // reader never loses their place in a long list.
+  let opener = null;
+  const sheet = () => typeof window !== 'undefined' && window.innerWidth < 1100;
   async function select(id) {
     selected = selected === id ? null : id;
     mateId = '';
-    if (selected) loadHistory(selected);
-    if (selected && typeof window !== 'undefined' && window.innerWidth < 1100) {
-      await tick();
-      const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      detailEl?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-    }
+    if (!selected) return;
+    loadHistory(selected);
+    if (sheet()) { opener = document.activeElement; await tick(); detailEl?.querySelector('.close')?.focus({ preventScroll: true }); }
   }
+  function close() { selected = null; opener?.focus?.({ preventScroll: true }); opener = null; }
 
   const key = (p, s) => `${p.id}:${s}`;
   function lineOf(p, s, overrides, _market) { return overrides[key(p, s)] ?? marketLine(p, s)?.consensus ?? referenceLine(p.games, s); }
@@ -133,10 +138,10 @@
   $: detail = rows.find(r => r.p.id === selected);
 </script>
 
-<section class="props" aria-labelledby="props-title">
+<svelte:window on:keydown={e => { if (e.key === 'Escape' && selected) close(); }} />
+<section class="props" class:open={detail} aria-labelledby="props-title">
   <header class="head">
     <div>
-      <p class="eyebrow">NBA · {view === 'teams' ? 'Equipos y totales' : 'Props del día'}</p>
       <h1 id="props-title">{view === 'teams' ? 'Mercado de puntos' : 'Props de jugadores'}</h1>
       <p class="lead">{view === 'teams' ? 'Cuántas veces cada equipo y cada partido superaron la línea.' : 'Cuántas veces cada jugador superó la línea en sus últimos partidos.'}{#if view === 'players'}{' '}Datos oficiales de box score{#if payload?.statsThrough}{' '}hasta el {shortDate(payload.statsThrough)}{/if}.{/if}</p>
     </div>
@@ -153,11 +158,16 @@
     <StaleNotice through={payload.teamsThrough} what="Las cifras de equipos" detail="Los porcentajes describen esos partidos, no la forma actual." />
   {/if}
 
-  {#if view === 'players'}
-  <p class="notice">
-    {#if market}<b>«Casa»</b>: línea real de puntos, mediana entre casas de apuestas ({market.source}, actualizada {timeFormat.format(new Date(market.fetchedAt))}). {/if}<b>«Ref.»</b>: línea de referencia (mediana de sus últimos 10 partidos ajustada a ,5), <b>no es la línea de una casa</b>. Ajusta cualquiera con − / +.
-  </p>
+  {#if payload?.games?.length}
+    <div class="games" role="group" aria-label="Partido">
+      <button type="button" class:on={gameFilter === 'all'} aria-pressed={gameFilter === 'all'} on:click={() => (gameFilter = 'all')}><span>Todos los partidos</span><small>{payload.games.length}</small></button>
+      {#each payload.games as g (g.id)}
+        <button type="button" class:on={gameFilter === String(g.id)} aria-pressed={gameFilter === String(g.id)} style={duelStyle({ visitor_team: { abbreviation: g.visitor }, home_team: { abbreviation: g.home } })} on:click={() => (gameFilter = String(g.id))}><i aria-hidden="true"></i><span>{g.visitor} @ {g.home}</span><small>{startLabel(g, timeFormat)}</small></button>
+      {/each}
+    </div>
+  {/if}
 
+  {#if view === 'players'}
   <div class="controls">
     <div class="chips" role="group" aria-label="Estadística">
       {#each Object.entries(STATS) as [id, s]}
@@ -191,20 +201,13 @@
       </select>
     </label>
   </div>
-
-  {/if}
-
-  {#if payload?.games?.length}
-    <div class="games" role="group" aria-label="Partido">
-      <button type="button" class:on={gameFilter === 'all'} on:click={() => (gameFilter = 'all')}>Todos · {payload.games.length}</button>
-      {#each payload.games as g (g.id)}
-        <button type="button" class:on={gameFilter === String(g.id)} on:click={() => (gameFilter = String(g.id))}>{g.visitor} @ {g.home}<small>{startLabel(g, timeFormat)}</small></button>
-      {/each}
-    </div>
+  <p class="notice">
+    {#if market}<b>«Casa»</b>: línea real de puntos, mediana entre casas de apuestas ({market.source}, actualizada {timeFormat.format(new Date(market.fetchedAt))}). {/if}<b>«Ref.»</b>: línea de referencia (mediana de sus últimos 10 partidos ajustada a ,5), <b>no es la línea de una casa</b>. Ajusta cualquiera con − / +.
+  </p>
   {/if}
 
   {#if state === 'loading'}
-    <p class="state" role="status">Cargando jugadores y estadísticas…</p>
+    <div class="wait" role="status"><span class="sr">Cargando jugadores y estadísticas…</span>{#each Array(view === 'teams' ? 3 : 8) as _}<i class:tall={view === 'teams'}></i>{/each}</div>
   {:else if state === 'unavailable'}
     <div class="state"><p>No pudimos cargar las estadísticas ahora mismo. No mostramos cifras sin fuente.</p><button type="button" on:click={() => load()}>Reintentar</button></div>
   {:else if view === 'teams' && payload?.games?.length}
@@ -252,23 +255,28 @@
         {@const hist = Array.isArray(history[detail.p.id]) ? history[detail.p.id] : null}
         {@const reading = analyseProp({ games: detail.p.games, history: hist, stat, side, line: detail.line, opponent: detail.p.opp, home: detail.p.home, defense: payload?.defense })}
         {@const max = Math.max(detail.line * 1.6, ...games20.map(g => statValue(g, stat)), 1)}
-        <aside class="detail" bind:this={detailEl} aria-label={`Detalle de ${detail.p.name}`}>
+        <button type="button" class="veil" tabindex="-1" aria-label="Cerrar" on:click={close}></button>
+        <aside class="detail" style={teamStyle(detail.p.team)} bind:this={detailEl} aria-label={`Detalle de ${detail.p.name}`}>
           <div class="detail-head">
-            <i class="badge big" style={teamStyle(detail.p.team)}>{detail.p.team}</i>
+            <span class="mark-team" aria-hidden="true">{detail.p.team}</span>
             <div><h2>{detail.p.name}</h2><p>{STATS[stat].label} · {side === 'over' ? 'más de' : 'menos de'} {fmt(detail.line)} · {detail.p.home ? 'vs' : '@'} {detail.p.opp}</p></div>
-            <button type="button" class="close" aria-label="Cerrar detalle" on:click={() => (selected = null)}>✕</button>
+            <button type="button" class="close" aria-label="Cerrar detalle" on:click={close}>✕</button>
           </div>
           <div class="kpis">
             {#each [['L5', detail.l5], ['L10', detail.l10], ['L20', detail.l20], ['Temporada', detail.season]] as [label, h]}
               <div class={tone(h)}><span>{label}</span><b>{pct(h)}</b><small>{h.hits} de {h.over + h.under}</small></div>
             {/each}
           </div>
+          {#if !statsStale && detail.p.projections?.stats?.[stat]}
+            {@const projection = detail.p.projections.stats[stat]}
+            <ProjectionStrip {projection} line={detail.line} odds={projectionLine(projection, detail.line)} {side} unit={STATS[stat].label.toLowerCase()} />
+          {/if}
           <section class="reading" aria-labelledby="reading-title">
             <div class="reading-head">
               <h3 id="reading-title">Lectura de los datos</h3>
               {#if statsStale}<span class="verdict mixta">Sin veredicto</span>{:else}<span class={`verdict ${reading.reading}`}>{reading.reading === 'favorable' ? 'Favorable' : reading.reading === 'desfavorable' ? 'Desfavorable' : 'Mixta'}</span>{/if}
             </div>
-            <p class="tally">{#if statsStale}Datos hasta el {shortDate(payload.statsThrough)}: demasiado antiguos para un veredicto sobre el partido de hoy. {/if}{reading.favour} señal{reading.favour === 1 ? '' : 'es'} a favor · {reading.against} en contra · para «{side === 'over' ? 'más de' : 'menos de'} {fmt(detail.line)}»{#if !hist} · cargando historial…{/if}</p>
+            <p class="tally">{#if statsStale}Datos hasta el {shortDate(payload.statsThrough)}: demasiado antiguos para un veredicto sobre el partido de hoy.{' '}{/if}{reading.favour} señal{reading.favour === 1 ? '' : 'es'} a favor · {reading.against} en contra · para «{side === 'over' ? 'más de' : 'menos de'} {fmt(detail.line)}»{#if !hist} · cargando historial…{/if}</p>
             <ul>
               {#each reading.findings as f}
                 <li class:pro={f.weight > 0} class:con={f.weight < 0} class:caution={f.caution}>
@@ -345,20 +353,30 @@
   .splits.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .props { max-width: 1320px; margin: auto; padding: 8px 24px 100px; color: var(--nio-ink); font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
   .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
-  .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--nio-muted); margin: 0 0 8px; }
   h1 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(34px, 4.2vw, 52px); line-height: .95; margin: 0 0 10px; }
   .lead { color: var(--nio-muted); max-width: 640px; margin: 0; line-height: 1.6; }
-  .days, .chips, .games { display: flex; gap: 6px; flex-wrap: wrap; }
+  .days { display: flex; padding: 3px; border: 1px solid var(--nio-border); border-radius: 13px; background: var(--nio-surface); }
+  .chips, .games { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .chips::-webkit-scrollbar, .games::-webkit-scrollbar { display: none; }
   button { font: inherit; cursor: pointer; }
-  .days button, .chips button, .games button { min-height: var(--tap, 44px); padding: 0 14px; border-radius: 999px; border: 1px solid var(--nio-border); background: var(--nio-surface); color: var(--nio-muted); font-weight: 600; font-size: 13px; }
-  .days button.on, .chips button.on, .games button.on { background: var(--nio-action); color: var(--nio-action-ink); border-color: transparent; }
-  .games button { display: inline-flex; align-items: center; gap: 8px; border-radius: 10px; }
-  .games small { font-weight: 500; }
-  .notice { margin: 20px 0 16px; padding: 12px 14px; border-radius: 12px; background: var(--nio-gold-soft); border: 1px solid var(--nio-gold-border); color: var(--nio-ink); font-size: 13px; line-height: 1.55; }
-  .notice b { color: var(--nio-accent); }
+  .days button, .chips button, .games button { flex: none; min-height: var(--tap, 44px); padding: 0 14px; border-radius: 10px; border: 0; background: none; color: var(--nio-muted); font-weight: 600; font-size: 14px; transition: color .18s, background-color .18s; }
+  .days button { min-width: 84px; }
+  .days button.on { background: var(--nio-action); color: var(--nio-action-ink); }
+  /* The statistic is the main choice of the page: big, one gold mark. */
+  .chips { gap: 24px; }
+  .chips button { position: relative; padding: 0 1px; border-radius: 0; font-family: var(--font-display); font-weight: 700; font-size: 24px; letter-spacing: .01em; }
+  .chips button:hover, .games button:hover { color: var(--nio-ink); }
+  .chips button.on { color: var(--nio-ink); }
+  .chips button.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 3px; border-radius: 2px; background: var(--nio-gold); }
+  .games button { display: inline-flex; align-items: center; gap: 9px; border: 1px solid var(--nio-border); background: var(--nio-surface); border-radius: 12px; }
+  .games button.on { border-color: var(--nio-gold); color: var(--nio-ink); background: var(--nio-raised); }
+  .games i { width: 14px; height: 18px; background: linear-gradient(110deg, var(--vb) 46%, transparent 46% 54%, var(--hb) 54%); border-radius: 3px; }
+  .games small { font-weight: 500; font-size: 13px; color: var(--nio-muted); }
+  .notice { margin: 0 0 14px; max-width: 860px; color: var(--nio-muted); font-size: 13px; line-height: 1.6; }
+  .notice b { color: var(--nio-ink); font-weight: 600; }
   .controls { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
   input[type='search'] { min-height: var(--tap, 44px); min-width: 260px; flex: 0 1 320px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--nio-border); background: var(--nio-surface); color: var(--nio-ink); font: inherit; }
-  .games { margin-bottom: 16px; }
+  .games { margin-bottom: 20px; }
   .filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 4px 0 12px; }
   .filters-toggle { display: none; }
   .more { display: block; margin: 14px auto; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--nio-border); background: var(--nio-raised); color: var(--nio-ink); font-weight: 700; }
@@ -370,104 +388,134 @@
   }
   .segment { display: inline-flex; padding: 3px; border: 1px solid var(--nio-border); border-radius: 10px; background: var(--nio-surface); }
   .segment button { min-height: var(--tap, 44px); padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--nio-muted); font-weight: 600; font-size: 13px; }
-  .segment button.on { background: var(--nio-action); color: var(--nio-action-ink); }
+  .segment button.on { background: var(--nio-selection); color: var(--nio-ink); box-shadow: inset 0 0 0 1px var(--nio-gold-border); }
   .select { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--nio-muted); font-weight: 600; }
   .select select { min-height: var(--tap, 44px); padding: 0 10px; border-radius: 9px; border: 1px solid var(--nio-border); background: var(--nio-surface); color: var(--nio-ink); font: inherit; font-weight: 600; }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
-  .layout.with-detail { grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); }
-  .table { border: 1px solid var(--nio-border); border-radius: 16px; background: var(--nio-surface); overflow: hidden; }
-  .tr { display: grid; grid-template-columns: minmax(200px, 2.2fr) 176px repeat(4, 64px) 64px minmax(120px, 1.2fr); align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--nio-border); }
-  .tr.th { border-top: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--nio-muted); font-weight: 600; background: var(--nio-raised); }
-  .tr.active { background: var(--nio-selection); }
+  .layout.with-detail { grid-template-columns: minmax(0, 1fr) minmax(360px, 420px); grid-template-rows: auto 1fr; }
+  .with-detail :is(.table, .more) { grid-column: 1; }
+  .with-detail .detail { grid-column: 2; grid-row: 1 / span 2; }
+  @media (min-width: 1101px) { .with-detail .tr { grid-template-columns: minmax(170px, 1fr) 176px repeat(4, 58px) 58px; } .with-detail .spark, .with-detail .th span:last-child { display: none; } }
+  .table { border: 1px solid var(--nio-border); border-radius: 20px; background: var(--nio-surface); overflow: hidden; }
+  .tr { display: grid; grid-template-columns: minmax(200px, 2.2fr) 176px repeat(4, 64px) 64px minmax(120px, 1.2fr); align-items: center; gap: 10px; padding: 9px 18px; border-top: 1px solid var(--nio-border); }
+  .tr.th { border-top: 0; font-size: 13px; color: var(--nio-muted); font-weight: 500; }
+  .tr:not(.th) { transition: background-color .15s; }
+  .tr:not(.th):hover { background: var(--nio-raised); }
+  .tr.active, .tr.active:hover { background: var(--nio-selection); box-shadow: inset 3px 0 var(--nio-gold); }
   .player-cell { min-width: 0; }
   .player { display: flex; width: 100%; align-items: center; gap: 10px; min-width: 0; text-align: left; background: none; border: 0; color: inherit; padding: 4px 0; }
   .player span { display: grid; min-width: 0; }
-  .player b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .player small { font-size: 12px; color: var(--nio-muted); }
   .badge { flex: none; display: inline-grid; place-items: center; width: 38px; height: 24px; border-radius: 6px; background: var(--team); color: var(--team-ink, #fff); font-style: normal; font-family: var(--font-display); font-weight: 700; font-size: 13px; letter-spacing: .04em; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
   .badge.big { width: 52px; height: 34px; font-size: 17px; }
   .line { display: inline-flex; align-items: center; gap: 4px; }
-  .line button { width: var(--tap, 44px); height: var(--tap, 44px); flex: none; position: relative; border-radius: 7px; border: 1px solid var(--nio-border); background: var(--nio-raised); color: var(--nio-ink); line-height: 1; }
-  .line b { min-width: 40px; text-align: center; font-family: var(--font-display); font-size: 19px; }
+  .line button { width: var(--tap, 44px); height: var(--tap, 44px); flex: none; position: relative; border-radius: 50%; border: 1px solid transparent; background: none; color: var(--nio-muted); font-size: 20px; line-height: 1; transition: border-color .18s, color .18s; }
+  .line button:hover { border-color: var(--nio-gold); color: var(--nio-ink); }
+  .line b { min-width: 40px; text-align: center; font-family: var(--font-display); font-size: 24px; }
   .line b.custom { color: var(--nio-accent); }
-  .src { font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: .04em; color: var(--nio-muted); border: 1px solid var(--nio-border); border-radius: 999px; padding: 1px 5px; }
-  .src.mkt { color: var(--nio-accent); border-color: var(--nio-gold-border); }
+  .src { font-style: normal; font-size: 12px; font-weight: 500; color: var(--nio-muted); }
+  .src.mkt { color: var(--nio-accent); font-weight: 600; }
   .line .reset { border: 0; background: none; color: var(--nio-muted); width: 20px; }
-  .rate { display: grid; }
-  .rate b { font-family: var(--font-display); font-size: 19px; }
-  .rate small { font-size: 11px; color: var(--nio-muted); }
+  .rate { display: grid; justify-items: center; padding: 6px 0; border-radius: 10px; }
+  /* The table reads as a heat map: the tint finds the streaks before the figure is read. */
+  .rate.hit { background: color-mix(in srgb, var(--nio-hit) 11%, transparent); }
+  .rate.miss { background: color-mix(in srgb, var(--nio-miss) 11%, transparent); }
+  .rate b { font-family: var(--font-display); font-size: 22px; line-height: 1.1; }
+  .rate small { font-size: 12px; color: var(--nio-muted); }
   .rate.hit b, .kpis .hit b { color: var(--nio-hit); }
   .rate.miss b, .kpis .miss b { color: var(--nio-miss); }
-  .avg { font-family: var(--font-display); font-size: 18px; color: var(--nio-muted); }
-  .spark { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 34px; }
+  .avg { text-align: center; font-family: var(--font-display); font-size: 20px; color: var(--nio-muted); }
+  .spark { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 44px; }
   .spark i { flex: 1; border-radius: 2px 2px 0 0; background: var(--nio-border); min-width: 4px; }
   .spark i.over { background: var(--nio-hit); }
   .spark i.under { background: var(--nio-miss); }
   .spark em { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--nio-accent); }
   .state { padding: 22px 14px; color: var(--nio-muted); margin: 0; }
   .state button { margin-top: 10px; min-height: var(--tap, 44px); padding: 0 16px; border-radius: 10px; border: 1px solid var(--nio-border); background: var(--nio-raised); color: var(--nio-ink); font-weight: 600; }
-  .detail { position: sticky; top: 84px; scroll-margin-top: 140px; border: 1px solid var(--nio-border); border-radius: 16px; background: linear-gradient(180deg, var(--nio-raised), var(--nio-surface) 160px); padding: 18px; }
-  .detail-head { display: flex; align-items: center; gap: 12px; }
+  .detail { position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border: 1px solid var(--nio-border); border-radius: 20px; background: var(--nio-surface); padding: 0 20px 20px; animation: aside-in .28s var(--ease-out); }
+  @keyframes aside-in { from { opacity: 0; transform: translateX(16px); } }
+  .veil { display: none; }
+  .detail-head { position: sticky; top: 0; z-index: 3; isolation: isolate; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 34px; margin: 0 -20px 18px; padding: 18px 16px 18px 20px; background: var(--nio-raised); }
+  .detail-head::before { content: ''; position: absolute; z-index: -1; inset: 0 auto 0 0; width: 104px; background: var(--team); clip-path: polygon(0 0, 100% 0, 78% 100%, 0 100%); }
+  .mark-team { font-family: var(--font-display); font-weight: 800; font-size: 34px; line-height: 1; color: var(--team-ink); min-width: 56px; }
   .detail-head h2 { font-family: var(--font-display); text-transform: uppercase; font-size: 28px; line-height: 1; margin: 0; }
-  .detail-head p { margin: 4px 0 0; font-size: 13px; color: var(--nio-muted); }
-  .close { margin-left: auto; width: var(--tap, 44px); height: var(--tap, 44px); border-radius: 9px; border: 1px solid var(--nio-border); background: var(--nio-surface); color: var(--nio-ink); }
+  .detail-head p { margin: 4px 0 0; font-size: 14px; color: var(--nio-muted); }
+  .close { width: var(--tap, 44px); height: var(--tap, 44px); border-radius: 50%; border: 1px solid var(--nio-border); background: var(--nio-surface); color: var(--nio-ink); }
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0; }
-  .kpis div { display: grid; padding: 10px; border-radius: 10px; background: var(--nio-page); border: 1px solid var(--nio-border); }
-  .kpis span { font-size: 11px; color: var(--nio-muted); text-transform: uppercase; letter-spacing: .06em; }
-  .kpis b { font-family: var(--font-display); font-size: 26px; line-height: 1.1; }
-  .kpis small { font-size: 11px; color: var(--nio-muted); }
+  .kpis div { display: grid; justify-items: center; padding: 10px 4px; border-radius: 12px; background: var(--nio-raised); }
+  .kpis .hit, .splits .hit { background: color-mix(in srgb, var(--nio-hit) 11%, transparent); }
+  .kpis .miss, .splits .miss { background: color-mix(in srgb, var(--nio-miss) 11%, transparent); }
+  .kpis span { font-size: 13px; color: var(--nio-muted); }
+  .kpis b { font-family: var(--font-display); font-size: 30px; line-height: 1.1; }
+  .kpis small { font-size: 12px; color: var(--nio-muted); }
   .chart { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 200px; padding-top: 18px; margin-bottom: 26px; }
   .bar-col { position: relative; flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
   .bar-col i { width: 100%; border-radius: 3px 3px 0 0; background: var(--nio-border); }
   .bar-col i.over { background: var(--nio-hit); }
   .bar-col i.under { background: var(--nio-miss); }
-  .bar-col .val { font-size: 10px; font-weight: 700; margin-bottom: 2px; }
-  .bar-col small { position: absolute; bottom: -18px; font-size: 9px; color: var(--nio-muted); white-space: nowrap; }
+  .bar-col .val { font-size: 11px; font-weight: 700; margin-bottom: 2px; }
+  .bar-col small { position: absolute; bottom: -20px; font-size: 11px; color: var(--nio-muted); white-space: nowrap; }
   .ref { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--nio-accent); z-index: 1; }
   .ref span { position: absolute; right: 0; top: -18px; font-size: 11px; font-weight: 700; color: var(--nio-accent); background: var(--nio-surface); padding: 0 4px; border-radius: 4px; }
-  .def { white-space: nowrap; font-style: normal; font-weight: 700; font-size: 10px; letter-spacing: .04em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--nio-border); color: var(--nio-muted); }
-  .def.good { color: var(--nio-hit); border-color: color-mix(in srgb, var(--nio-hit) 45%, transparent); }
-  .def.bad { color: var(--nio-miss); border-color: color-mix(in srgb, var(--nio-miss) 45%, transparent); }
+  .def { white-space: nowrap; font-style: normal; font-weight: 600; font-size: 12px; color: var(--nio-muted); margin-left: 4px; }
+  .def.good { color: var(--nio-hit); }
+  .def.bad { color: var(--nio-miss); }
   .context { margin: 0 0 16px; display: grid; gap: 10px; }
   .def-line { margin: 0; font-size: 13px; line-height: 1.55; color: var(--nio-muted); }
   .def-line b { color: var(--nio-ink); }
   .def-line b.good { color: var(--nio-hit); }
   .def-line b.bad { color: var(--nio-miss); }
   .splits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .splits div { display: grid; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--nio-border); }
-  .splits span { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--nio-muted); white-space: nowrap; }
-  .splits b { font-family: var(--font-display); font-size: 20px; }
-  .splits small { font-size: 11px; color: var(--nio-muted); }
+  .splits div { display: grid; padding: 9px 10px; border-radius: 12px; background: var(--nio-raised); }
+  .splits span { overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--nio-muted); white-space: nowrap; }
+  .splits b { font-family: var(--font-display); font-size: 24px; line-height: 1.15; }
+  .splits small { font-size: 12px; color: var(--nio-muted); }
   .splits .hit b { color: var(--nio-hit); }
   .splits .miss b { color: var(--nio-miss); }
-  .muted { margin: 0; font-size: 12px; color: var(--nio-muted); }
-  .reading { margin: 0 0 16px; padding: 14px; border: 1px solid var(--nio-border); border-radius: 12px; background: var(--nio-page); }
+  .muted { margin: 0; font-size: 13px; line-height: 1.55; color: var(--nio-muted); }
+  .reading { margin: 0 0 20px; padding: 18px 0; border-block: 1px solid var(--nio-border); }
   .reading-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .reading h3 { font-family: var(--font-display); text-transform: uppercase; font-size: 20px; margin: 0; letter-spacing: .01em; }
-  .verdict { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--nio-border); color: var(--nio-muted); }
+  .reading h3 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 22px; margin: 0; letter-spacing: .01em; }
+  .verdict { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--nio-border); color: var(--nio-muted); }
   .verdict.favorable { color: var(--nio-hit); border-color: color-mix(in srgb, var(--nio-hit) 45%, transparent); }
   .verdict.desfavorable { color: var(--nio-miss); border-color: color-mix(in srgb, var(--nio-miss) 45%, transparent); }
-  .tally { margin: 6px 0 10px; font-size: 12px; color: var(--nio-muted); }
+  .tally { margin: 6px 0 12px; font-size: 13px; line-height: 1.5; color: var(--nio-muted); }
   .reading ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
-  .reading li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; font-size: 13px; line-height: 1.5; color: var(--nio-muted); }
+  .reading li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; font-size: 14px; line-height: 1.5; color: var(--nio-muted); }
   .reading li b { color: var(--nio-ink); }
   .reading .mark { font-size: 11px; line-height: 1.9; color: var(--nio-muted); text-align: center; }
   .reading li.pro .mark { color: var(--nio-hit); }
   .reading li.con .mark { color: var(--nio-miss); }
   .reading li.caution .mark { color: var(--nio-accent); font-weight: 800; }
-  .foot { font-size: 12px; color: var(--nio-muted); line-height: 1.55; margin: 0; }
+  .foot { font-size: 13px; color: var(--nio-muted); line-height: 1.55; margin: 0; }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 2px; }
-  @media (max-width: 1100px) { .layout.with-detail { grid-template-columns: 1fr; } .detail { position: static; } }
+  .wait { display: grid; gap: 8px; } .wait:has(.tall) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 20px; }
+  .wait i { height: 64px; border-radius: 14px; background: linear-gradient(100deg, var(--nio-surface) 30%, var(--nio-raised) 50%, var(--nio-surface) 70%) 0 0 / 220% 100%; animation: shimmer 1.4s linear infinite; }
+  .wait i.tall { height: 420px; border-radius: 20px; }
+  @keyframes shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (max-width: 1100px) {
+    .layout.with-detail { grid-template-columns: minmax(0, 1fr); }
+    .veil { display: block; position: fixed; inset: 0; z-index: 190; border: 0; background: rgba(5, 6, 9, .66); animation: fade .2s; }
+    .detail { position: fixed; z-index: 200; inset: auto 0 0; max-height: 88dvh; border-radius: 24px 24px 0 0; border-width: 1px 0 0; padding-bottom: max(24px, env(safe-area-inset-bottom)); animation: sheet-in .32s var(--ease-out); }
+    :global(body:has(.props.open)) { overflow: hidden; }
+    @keyframes sheet-in { from { transform: translateY(100%); } }
+    @keyframes fade { from { opacity: 0; } }
+  }
+  @media (prefers-reduced-motion: reduce) { .detail, .veil, .wait i { animation: none; } }
   @media (max-width: 860px) {
-    .props { padding: 20px 14px 110px; }
+    .props { padding: 10px 16px 110px; } .lead { display: none; } h1 { margin: 0; }
+    .chips { margin-inline: -16px; padding-inline: 16px; } .games { margin-inline: -16px; padding-inline: 16px; }
     .tr { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 10px; padding: 14px; }
     .tr.th { display: none; }
-    .player-cell, .line, .spark { grid-column: 1 / -1; }
-    .line { justify-content: flex-start; }
+    .player-cell { grid-column: 1 / -1; }
+    .line { grid-column: 1 / span 2; justify-content: flex-start; order: 1; } .spark { grid-column: 3 / span 2; order: 2; } .rate { order: 3; }
+    .line button { border-color: var(--nio-border); } .line .reset { border: 0; } .line { gap: 2px; } .src { display: none; }
     .avg { display: none; }
-    .rate { padding: 6px 8px; border-radius: 8px; background: var(--nio-page); }
-    .rate::before { content: attr(data-label); font-size: 10px; letter-spacing: .06em; color: var(--nio-muted); text-transform: uppercase; }
-    .spark { height: 30px; }
+    .rate { padding: 7px 4px; } .rate:not(.hit):not(.miss) { background: var(--nio-raised); }
+    .rate::before { content: attr(data-label); font-size: 12px; color: var(--nio-muted); }
+    .spark { height: 44px; }
     input[type='search'] { min-width: 0; flex: 1 1 100%; }
     .kpis, .splits { grid-template-columns: repeat(2, 1fr); }
   }

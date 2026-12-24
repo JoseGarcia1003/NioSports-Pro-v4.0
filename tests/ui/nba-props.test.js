@@ -3,6 +3,7 @@ import { render, cleanup, waitFor, fireEvent } from '@testing-library/svelte';
 // The board calls the APIs with the user's session; tests route it to the stubbed fetch.
 vi.mock('$lib/services/authenticated-fetch.js', () => ({ authenticatedFetch: (url, options) => fetch(url, options) }));
 import NbaPropsBoard from '../../src/lib/components/NbaPropsBoard.svelte';
+import { resetNbaBoard } from '../../src/lib/stores/nba-board.js';
 
 // newest first: [date, opp, home, min, pts, reb, ast, fg3m, season, team]
 const g = (pts, fg3m = 2, season = '2026-27') => ['2026-10-30', 'CHI', true, 34, pts, 6, 5, fg3m, season, 'BOS'];
@@ -12,7 +13,7 @@ const payload = {
   players: [{ id: 7, name: 'Jayson Tatum', team: 'BOS', opp: 'ORL', home: false, gameId: 1, minutesL5: 36, games: [g(30, 3), g(28, 1), g(10, 0), g(26, 2), g(24, 4), g(20, 2, '2025-26')] }]
 };
 const respond = (body, status = 200) => vi.fn(async url => String(url).includes('/api/odds/') ? new Response('{}', { status: 503 }) : new Response(JSON.stringify(body), { status }));
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); resetNbaBoard(); vi.unstubAllGlobals(); });
 
 describe('NBA props board', () => {
   it('shows each player with the reference line and hit rates', async () => {
@@ -35,6 +36,29 @@ describe('NBA props board', () => {
     expect(screen.getByRole('table').textContent).toContain('25');
     await fireEvent.click(screen.getByRole('button', { name: '3PM' }));
     expect(screen.getByRole('table').textContent).toContain('1,5');
+  });
+
+  it('shows the model estimate only with current statistics and a model for that market', async () => {
+    const projections = { model: 'nba-props@1.0.0', stats: { pts: { mean: 26.4, variance: 60, interval80: [16, 37], calibration: null } } };
+    const fresh = { ...payload, statsFresh: true, players: [{ ...payload.players[0], projections }] };
+    vi.stubGlobal('fetch', respond(fresh));
+    const screen = render(NbaPropsBoard);
+    await waitFor(() => expect(screen.getByText('Jayson Tatum')).toBeTruthy());
+    await fireEvent.click(screen.getByRole('button', { name: /Jayson Tatum/ }));
+    const panel = screen.getByRole('region', { name: 'Estimación del modelo' });
+    expect(panel.textContent).toContain('26,4');
+    expect(panel.textContent).toContain('entre 16 y 37');
+    expect(panel.textContent).toContain('No conoce lesiones');
+    expect(panel.textContent).toContain('En prueba');
+    expect(panel.textContent).toContain('todavía no ha demostrado ser más preciso que las casas');
+    await fireEvent.click(screen.getByRole('button', { name: 'REB' }));
+    expect(screen.queryByRole('region', { name: 'Estimación del modelo' })).toBeNull();
+    cleanup(); resetNbaBoard();
+    vi.stubGlobal('fetch', respond({ ...fresh, statsFresh: false }));
+    const stale = render(NbaPropsBoard);
+    await waitFor(() => expect(stale.getByText('Jayson Tatum')).toBeTruthy());
+    await fireEvent.click(stale.getByRole('button', { name: /Jayson Tatum/ }));
+    expect(stale.queryByRole('region', { name: 'Estimación del modelo' })).toBeNull();
   });
 
   it('opens the detail with L5/L10/L20/season', async () => {

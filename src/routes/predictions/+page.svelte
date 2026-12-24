@@ -7,9 +7,8 @@
 <div class="product-page">
   <header class="product-heading">
     <div>
-      <span class="product-eyebrow">NBA · Señales selladas</span>
       <h1>Señales del día</h1>
-      <p>Props de puntos con lectura claramente favorable frente a la línea real de las casas: al menos 3 señales a favor y 2 más que en contra. Se sellan antes del partido, no se editan y se liquidan con el box score oficial.</p>
+      <p>Los puntos de jugador con más datos a favor frente a la línea real de las casas. Se sellan antes del partido, no se editan y se comprueban con el box score oficial.</p>
     </div>
   </header>
 

@@ -1,14 +1,19 @@
 <script>
-  import { onMount, onDestroy, tick } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
+  import { get } from 'svelte/store';
+  import { RotateCw, Search } from 'lucide-svelte';
   import { nbaCalendarUrl, nbaCalendarRows } from '$lib/product/calendar.js';
-  import { teamStyle, totalLineFor, gameStatus } from '$lib/product/teams.js';
-  import { hasLiveGames, pollLive } from '$lib/stores/nba-today.js';
+  import { totalLineFor } from '$lib/product/teams.js';
+  import { featuredGame } from '$lib/product/duel.js';
+  import { hasLiveGames, nbaToday, pollLive } from '$lib/stores/nba-today.js';
   import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
+  import GameDuel from './GameDuel.svelte';
+  import GameRail from './GameRail.svelte';
   import MatchPreview from './MatchPreview.svelte';
   let dayIndex=0, search='', games=[], selectedId=null, loading=true, unavailable=false, fetchedAt=null, mounted=false, signature=-1;
   let controller, generation=0;
   $: filtered=games.filter(game=>`${game.home_team.full_name} ${game.visitor_team.full_name}`.toLocaleLowerCase('es').includes(search.trim().toLocaleLowerCase('es')));
-  $: selected=filtered.find(game=>game.id===selectedId)||filtered[0];
+  $: selected=filtered.find(game=>game.id===selectedId)||featuredGame(filtered);
   $: if(mounted && signature!==dayIndex){signature=dayIndex;load();loadPreviews(dayIndex);}
   const DAYS=[[-1,'Ayer'],[0,'Hoy'],[1,'Mañana']];
   // Form, rest and meetings per game; optional context that never blocks the calendar.
@@ -20,18 +25,14 @@
   $: preview=selected&&previews[dayIndex]?.games?.[selected.id];
   // Market totals (cached server-side, public): the O/U next to each game.
   let lines=null;
-  onMount(()=>{mounted=true;fetch('/api/odds/nba-totals').then(async r=>{const b=await r.json();lines=r.ok&&Array.isArray(b.events)?b:null;}).catch(()=>{lines=null;});return pollLive(()=>dayIndex===0&&!loading&&hasLiveGames(games),()=>load(true));});
-  // On phones the detail sits below the whole list: take the reader to it.
-  let report;
-  async function choose(id){
-    selectedId=id;await tick();
-    if(window.matchMedia?.('(max-width: 760px)').matches)report?.scrollIntoView?.({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
-  }
-  const fmtLine=n=>n.toLocaleString('es',{maximumFractionDigits:1});
+  onMount(()=>{selectedId=Number(new URLSearchParams(location.search).get('game'))||null;mounted=true;fetch('/api/odds/nba-totals').then(async r=>{const b=await r.json();lines=r.ok&&Array.isArray(b.events)?b:null;}).catch(()=>{lines=null;});return pollLive(()=>dayIndex===0&&!loading&&hasLiveGames(games),()=>load(true));});
   onDestroy(()=>{generation++;controller?.abort();});
   async function load(quiet=false){
     const run=++generation;controller?.abort();controller=new AbortController();
-    if(!quiet){loading=true;unavailable=false;games=[];selectedId=null;fetchedAt=null;}
+    if(!quiet){loading=true;unavailable=false;games=[];fetchedAt=null;}
+    // Coming from Hoy the slate is already here: show it at once and refresh behind.
+    const known=get(nbaToday);
+    if(!quiet&&dayIndex===0&&known.state==='ready'){games=known.games;fetchedAt=known.fetchedAt;loading=false;quiet=true;}
     try{
       const response=await fetch(nbaCalendarUrl(Date.now(),dayIndex),{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])});
       const body=await response.json();const rows=nbaCalendarRows(response,body);
@@ -39,29 +40,78 @@
     }catch{if(run===generation&&!quiet)unavailable=true;}
     finally{if(run===generation)loading=false;}
   }
-  // Local time, like every other NBA screen (the day itself follows the NBA's New York calendar).
-  const clock=new Intl.DateTimeFormat('es',{hour:'2-digit',minute:'2-digit'});
-  const status=game=>gameStatus(Number.isFinite(Date.parse(game.datetime))?game:{...game,datetime:game.status},d=>clock.format(d));
-  const readableStatus=game=>status(game).label;
-  const periods=game=>[1,2,3,4].map(n=>[`C${n}`,game[`visitor_q${n}`],game[`home_q${n}`]]).concat([1,2,3].map(n=>[`PR${n}`,game[`visitor_ot${n}`],game[`home_ot${n}`]])).filter(([,x,y])=>Number.isInteger(x)&&Number.isInteger(y));
 </script>
 
 <div class="nba">
-  <header class="page-head"><span class="eyebrow">NBA · Calendario</span><h1>Partidos</h1><p>Ayer, hoy y mañana, con fuente y hora. Elige un partido para ver cómo llegan los equipos y abrir sus props.</p></header>
-  <div class="toolbar"><div class="days" role="group" aria-label="Día NBA">{#each DAYS as [id,label]}<button class:active={dayIndex===id} aria-pressed={dayIndex===id} on:click={()=>dayIndex=id}>{label}</button>{/each}</div><label class="search"><span>Buscar equipo</span><input type="search" bind:value={search} placeholder="Lakers, Celtics…"/></label><button class="refresh" on:click={()=>load()} disabled={loading}>{loading?'Consultando…':'Actualizar calendario'}</button></div>
-  {#if loading}<div class="empty" role="status"><div class="loader"></div><h2>Consultando la jornada.</h2><p>Estamos comprobando el calendario del proveedor.</p></div>
-  {:else if unavailable}<div class="empty" role="alert"><span class="empty-icon" aria-hidden="true">↗</span><h2>La jornada necesita una fuente disponible.</h2><p>No pudimos confirmar los partidos. Puedes reintentar o consultar cómo se construye el análisis mientras se restablece la información.</p><div class="empty-actions"><button on:click={()=>load()}>Reintentar consulta</button><a href="/methodology">Conocer la metodología ↗</a></div></div>
+  <header class="page-head">
+    <div><h1>Partidos</h1><p>Ayer, hoy y mañana. Elige un partido para ver cómo llegan los equipos.</p></div>
+    <div class="toolbar">
+      <div class="days" role="group" aria-label="Día NBA">{#each DAYS as [id,label]}<button type="button" class:active={dayIndex===id} aria-pressed={dayIndex===id} on:click={()=>{selectedId=null;dayIndex=id;}}>{label}</button>{/each}</div>
+      <label class="search" class:few={games.length<7&&!search}><Search size={18} aria-hidden="true"/><span class="sr">Buscar equipo</span><input type="search" bind:value={search} placeholder="Buscar equipo"/></label>
+      <button type="button" class="refresh" on:click={()=>load()} disabled={loading} aria-label="Actualizar calendario" title="Actualizar calendario"><RotateCw size={18} aria-hidden="true"/></button>
+    </div>
+  </header>
+
+  {#if loading}<div role="status" class="wait"><span class="sr">Consultando la jornada.</span><div class="skeleton rail-wait"></div><div class="skeleton duel-wait"></div></div>
+  {:else if unavailable}<div class="empty" role="alert"><h2>La jornada necesita una fuente disponible.</h2><p>No pudimos confirmar los partidos. Puedes reintentar o ver cómo se construye el análisis mientras se restablece la información.</p><div class="empty-actions"><button type="button" class="act main" on:click={()=>load()}>Reintentar consulta</button><a class="act" href="/methodology">Conocer la metodología</a></div></div>
+  {:else if filtered.length===0}<div class="empty"><h2>{search?'Ningún equipo coincide con tu búsqueda.':'No hay NBA este día.'}</h2><p>{search?'Prueba con otro equipo o limpia la búsqueda.':'El calendario recibido no tiene partidos para esta fecha. Mira otro día.'}</p>{#if search}<button type="button" class="act" on:click={()=>search=''}>Limpiar búsqueda</button>{:else}<div class="empty-actions">{#each DAYS.filter(([id])=>id!==dayIndex) as [id,label]}<button type="button" class="act" on:click={()=>{selectedId=null;dayIndex=id;}}>Ver {label.toLowerCase()}</button>{/each}</div>{/if}</div>
   {:else}
-    <div class="source"><span>Partidos: balldontlie · consultado {fetchedAt?.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})} · hora local{#if lines}{' · '}líneas O/U: {lines.source}{/if}</span><span>{filtered.length} partidos en esta vista</span></div>
-    {#if filtered.length===0}<div class="empty"><h2>{search?'Ningún equipo coincide con tu búsqueda.':'Sin encuentros en el calendario recibido.'}</h2><p>{search?'Prueba con otro equipo o limpia la búsqueda.':'La cobertura recibida no contiene partidos para el día seleccionado.'}</p>{#if search}<button on:click={()=>search=''}>Limpiar búsqueda</button>{/if}</div>
-    {:else}<div class="workspace"><aside class="schedule" aria-label="Partidos NBA">{#each filtered as game(game.id)}{@const ou=totalLineFor(game,lines)}<button class="match" class:selected={selected?.id===game.id} aria-pressed={selected?.id===game.id} on:click={()=>choose(game.id)}><span class="match-status" class:live={status(game).live}>{readableStatus(game)}{#if ou}<em class="ou">O/U {fmtLine(ou.point)}</em>{/if}</span><strong><i class="mono" style={teamStyle(game.visitor_team.abbreviation)}>{game.visitor_team.abbreviation}</i>{game.visitor_team.full_name}{#if status(game).score}<b class="pts">{game.visitor_team_score}</b>{/if}</strong><span class="match-vs">visita a</span><strong><i class="mono" style={teamStyle(game.home_team.abbreviation)}>{game.home_team.abbreviation}</i>{game.home_team.full_name}{#if status(game).score}<b class="pts">{game.home_team_score}</b>{/if}</strong><span class="match-foot">Ver contexto <b>↗</b></span></button>{/each}</aside><section class="report" bind:this={report} aria-label="Contexto del partido"><div class="report-top"><span class="eyebrow">EL ENCUENTRO</span><span class:live={status(selected).live}>{readableStatus(selected)}</span></div><div class="versus"><div><span class="team-mark" style={teamStyle(selected.visitor_team.abbreviation)}>{selected.visitor_team.abbreviation||'V'}</span><small>VISITANTE</small><h2>{selected.visitor_team.full_name}</h2></div><b class="vs">VS</b><div><span class="team-mark home-team" style={teamStyle(selected.home_team.abbreviation)}>{selected.home_team.abbreviation||'L'}</span><small>LOCAL</small><h2>{selected.home_team.full_name}</h2></div></div>{#if status(selected).score&&Number.isFinite(selected.visitor_team_score)&&Number.isFinite(selected.home_team_score)}<p class="score">{status(selected).live?'Marcador en vivo':'Resultado final'} <strong>{selected.visitor_team_score} — {selected.home_team_score}</strong></p>{#if periods(selected).length}<div class="periods"><table><caption class="sr">Puntos por periodo</caption><thead><tr><td></td>{#each periods(selected) as [l]}<th scope="col">{l}</th>{/each}</tr></thead><tbody><tr><th scope="row">{selected.visitor_team.abbreviation}</th>{#each periods(selected) as [,x]}<td>{x}</td>{/each}</tr><tr><th scope="row">{selected.home_team.abbreviation}</th>{#each periods(selected) as [,,y]}<td>{y}</td>{/each}</tr></tbody></table></div>{/if}{/if}{#if totalLineFor(selected,lines)}<p class="score">Total del partido en las casas <strong>O/U {fmtLine(totalLineFor(selected,lines).point)}</strong> <small>mediana de {totalLineFor(selected,lines).books} casas</small></p>{/if}{#if dayIndex>=0}{#if preview}<div class="context-note"><MatchPreview {preview} through={previews[dayIndex].through}/></div>{:else}<div class="context-note"><h2>Analiza este partido.</h2><p>Jugadores frente a su línea, puntos de cada equipo y total del partido. Lesiones y descansos requieren confirmación aparte.</p></div>{/if}<div class="links"><a class="analysis-link" href={`/sports/nba/props?game=${selected.id}`}>Props de jugadores ↗</a><a class="analysis-link" href={`/sports/nba/puntos?game=${selected.id}`}>Mercado de puntos ↗</a></div>{/if}</section></div>{/if}
+    <GameRail games={filtered} {lines} selectedId={selected?.id} onSelect={id=>selectedId=id}/>
+    <section class="report" aria-label="Contexto del partido">
+      <GameDuel game={selected} line={totalLineFor(selected,lines)} {preview} label={`NBA ${DAYS.find(([id])=>id===dayIndex)[1].toLowerCase()}`}>
+        {#if dayIndex>=0}<a class="act main" href={`/sports/nba/props?game=${selected.id}`}>Props de jugadores</a><a class="act" href={`/sports/nba/puntos?game=${selected.id}`}>Mercado de puntos</a>{/if}
+      </GameDuel>
+      <p class="source">Partidos: balldontlie, {fetchedAt?.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}{#if lines}. Líneas de total: {lines.source}, mediana entre casas{/if}. Hora local.</p>
+      {#if preview}{#key selected.id}<div class="context"><MatchPreview {preview} through={previews[dayIndex].through}/></div>{/key}
+      {:else if dayIndex>=0}<p class="source">La comparación de los equipos aparece cuando hay resultados recientes guardados. Lesiones y descansos requieren confirmación aparte.</p>{/if}
+    </section>
   {/if}
 </div>
 
 <style>
- .pts{float:right;margin-left:10px;font-family:var(--font-display);font-size:20px;line-height:1.1}.match strong{width:100%}.live{color:var(--nio-hit)!important;font-weight:700}.periods{overflow-x:auto;margin:14px auto 0;max-width:420px}.periods table{width:100%;border-collapse:collapse;font-size:13px;text-align:center}.periods th,.periods td{padding:6px 8px;border-top:1px solid var(--line)}.periods thead th,.periods thead td{border-top:0;color:var(--muted);font-size:11px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
- .mono{display:inline-grid;place-items:center;width:34px;height:20px;margin-right:8px;border-radius:5px;background:var(--team);color:var(--team-ink,#fff);font-style:normal;font-family:var(--font-display);font-size:11px;font-weight:700;letter-spacing:.04em;vertical-align:1px}.ou{margin-left:8px;font-style:normal;font-weight:700;color:var(--nio-accent)}.links{display:grid;grid-template-columns:1fr 1fr;gap:10px}.links .analysis-link{margin:0}@media(max-width:760px){.links{grid-template-columns:1fr}}
-.page-head{margin:0 0 18px}.page-head .eyebrow{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--nio-muted);margin:0 0 8px}.page-head h1{font-family:var(--font-display);text-transform:uppercase;font-weight:800;font-size:clamp(34px,4.2vw,52px);line-height:.95;margin:0 0 10px}.page-head p{color:var(--nio-muted);max-width:640px;margin:0;line-height:1.6}.nba{--ink:var(--nio-ink);--muted:var(--nio-muted);--surface:var(--nio-surface);--raised:var(--nio-raised);--line:var(--nio-border);--accent:var(--nio-accent);--selection:var(--nio-selection);max-width:1320px;margin:auto;padding:8px 24px 90px;color:var(--ink);font-family:var(--font-sans);position:relative;font-variant-numeric:tabular-nums}a{color:inherit;text-decoration:none}button,input{font:inherit}button{cursor:pointer;color:inherit}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:4px}.eyebrow{font-size:11px;letter-spacing:.14em;font-weight:700}h1{font-family:var(--font-display);text-transform:uppercase;font-size:clamp(46px,5.6vw,80px);font-weight:800;letter-spacing:0;line-height:.94;margin:22px 0}h2{font-weight:650;letter-spacing:-.025em}.toolbar{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:22px}.days{display:flex;gap:5px;padding:5px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}button{border:1px solid var(--line);border-radius:7px;background:var(--surface);padding:10px 15px;font-size:13px;min-height:44px}button:hover{border-color:var(--accent)}button:disabled{opacity:.6;cursor:wait}.days button{border:0;background:transparent;color:var(--muted);min-width:80px}.days .active{background:var(--selection);color:var(--accent);font-weight:700}.search{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:0 12px}.search span{font-size:12px;color:var(--muted)}.search input{min-width:100px;width:180px;padding:10px 0;background:transparent;border:0;color:var(--ink);font-size:14px}.search input::placeholder{color:var(--muted);opacity:1}.refresh{margin-left:auto}.empty{border:1px solid var(--line);background:var(--surface);border-radius:14px;text-align:center;padding:42px 24px}.empty-icon{display:grid;place-items:center;width:46px;height:46px;border:1px solid var(--line);border-radius:50%;margin:0 auto 18px;color:var(--accent);font-size:25px}.empty h2{font-size:22px}.empty p{font-size:14px;color:var(--muted);max-width:550px;line-height:1.8;margin:14px auto 20px}.empty-actions{display:flex;align-items:center;justify-content:center;gap:22px;flex-wrap:wrap}.empty-actions a{font-size:13px;color:var(--accent)}.loader{height:26px;width:26px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin:0 auto 18px;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.source{display:flex;justify-content:space-between;gap:15px;margin-bottom:15px;color:var(--muted);font-size:12px}.workspace{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px}.schedule{display:flex;flex-direction:column;gap:10px;position:sticky;top:80px;align-self:start;max-height:calc(100vh - 100px);overflow:auto}.match{display:flex;flex-direction:column;text-align:left;padding:20px;flex-shrink:0}.match.selected{background:var(--selection);border-color:var(--accent)}.match-status{font-size:12px;color:var(--muted);margin-bottom:16px}.match strong{font-size:15px}.match-vs{font-size:12px;color:var(--muted);margin:5px 0}.match-foot{display:flex;justify-content:space-between;align-items:center;width:100%;font-size:12px;padding-top:14px;margin-top:15px;border-top:1px solid var(--line);color:var(--accent)}.report{padding:28px;border:1px solid var(--line);border-radius:14px;background:var(--surface);min-width:0}.report-top{display:flex;justify-content:space-between;gap:14px;color:var(--muted);font-size:12px}.versus{display:grid;grid-template-columns:1fr 40px 1fr;gap:12px;text-align:center;align-items:center;padding:30px 0}.team-mark{display:grid;place-items:center;width:66px;height:66px;border-radius:20px;background:var(--team,var(--raised));color:var(--team-ink,var(--ink));font-size:20px;font-weight:700;margin:0 auto 14px}.versus small{font-size:11px;color:var(--muted)}.versus h2{font-size:20px;margin-top:10px}.vs{font-size:12px;color:var(--muted)}.score{text-align:center;color:var(--muted);font-size:13px}.score strong{display:block;font-size:30px;color:var(--ink);margin-top:8px}.context-note{border-top:1px solid var(--line);padding-top:22px;margin-top:10px}.context-note h2{font-size:17px}.context-note p{font-size:14px;line-height:1.8;color:var(--muted);margin:10px 0 20px}.analysis-link{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px solid var(--line);border-radius:8px;color:var(--accent);font-size:14px;font-weight:700}
- @media(max-width:760px){.nba{padding:4px 16px 90px}.search{flex:1}.search input{width:100%}.refresh{margin-left:0}.workspace{grid-template-columns:1fr}.schedule{position:static;max-height:none;overflow:visible}.report{scroll-margin-top:76px}.report{padding:20px}.versus{gap:8px;grid-template-columns:1fr 24px 1fr}.versus h2{font-size:17px}.source{flex-direction:column}.toolbar{gap:12px}.toolbar .search{flex-basis:100%}}
- @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .nba { max-width: 1320px; margin: auto; padding: 14px 24px 100px; color: var(--nio-ink); font-variant-numeric: tabular-nums; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 18px 28px; margin: 0 0 22px; }
+  h1 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(34px, 4vw, 52px); line-height: .95; margin: 0 0 8px; }
+  .page-head p { color: var(--nio-muted); margin: 0; font-size: 15px; }
+  .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .days { display: flex; padding: 3px; border: 1px solid var(--nio-border); border-radius: 13px; background: var(--nio-surface); }
+  .days button { min-width: 84px; min-height: 44px; border: 0; border-radius: 10px; background: none; color: var(--nio-muted); font: 600 14px/1 var(--font-sans); cursor: pointer; transition: background-color .18s, color .18s; }
+  .days button:hover { color: var(--nio-ink); }
+  .days .active { background: var(--nio-action); color: var(--nio-action-ink); }
+  .days .active:hover { color: var(--nio-action-ink); }
+  .search { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 14px; border: 1px solid var(--nio-border); border-radius: 13px; background: var(--nio-surface); color: var(--nio-muted); }
+  .search:focus-within { border-color: var(--nio-gold); }
+  .search input { width: 170px; min-width: 0; padding: 0; border: 0; background: none; color: var(--nio-ink); font: 15px var(--font-sans); outline: none; }
+  .search input::placeholder { color: var(--nio-muted); opacity: 1; }
+  .refresh { display: grid; place-items: center; width: 50px; height: 50px; padding: 0; border: 1px solid var(--nio-border); border-radius: 13px; background: var(--nio-surface); color: var(--nio-ink); cursor: pointer; }
+  .refresh:hover { border-color: var(--nio-muted); }
+  .refresh :global(svg) { transition: transform .5s var(--ease-out); }
+  .refresh:active :global(svg) { transform: rotate(180deg); }
+  .report { margin-top: 14px; }
+  .report :global(.duel) { view-transition-name: duel; }
+  .source { margin: 14px 0 0; font-size: 13px; line-height: 1.6; color: var(--nio-muted); }
+  .context { margin-top: 34px; }
+  .act { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--nio-border); background: none; color: var(--nio-ink); font: 600 14px/1 var(--font-sans); text-decoration: none; cursor: pointer; transition: transform .18s, background-color .18s; }
+  .report .act { border-color: rgba(255, 255, 255, .22); background: rgba(10, 12, 16, .55); color: #fff; }
+  .act:active { transform: scale(.97); }
+  .act.main, .report .act.main { border-color: transparent; background: #f5c04a; color: #111317; font-weight: 700; }
+  .act.main:hover, .report .act.main:hover { background: #ffd77a; }
+  .empty { display: grid; justify-items: start; gap: 12px; padding: 44px 32px; border: 1px solid var(--nio-border); border-radius: 20px; background: var(--nio-surface); }
+  .empty h2 { margin: 0; font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 30px; line-height: 1; }
+  .empty p { margin: 0 0 8px; max-width: 560px; color: var(--nio-muted); line-height: 1.6; }
+  .empty-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .wait { display: grid; gap: 14px; }
+  .skeleton { background: linear-gradient(100deg, var(--nio-surface) 30%, var(--nio-raised) 50%, var(--nio-surface) 70%) 0 0 / 220% 100%; animation: shimmer 1.4s linear infinite; }
+  .rail-wait { height: 92px; border-radius: 14px; } .duel-wait { height: 420px; border-radius: 24px; }
+  @keyframes shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 3px; }
+  @media (max-width: 760px) {
+    .nba { padding: 10px 16px 100px; }
+    .page-head { margin-bottom: 16px; } .toolbar { width: 100%; } .days { flex: 1; } .days button { flex: 1; min-width: 0; }
+    .page-head p, .search.few { display: none; } h1 { margin: 0; }
+    .search { order: 1; flex: 1 1 100%; } .search input { width: 100%; }
+    .act { flex: 1 1 auto; } .report .act.main { flex-basis: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .act, .refresh :global(svg) { transition: none; } .act:active { transform: none; } }
 </style>
