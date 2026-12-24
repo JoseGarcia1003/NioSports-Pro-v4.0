@@ -14,6 +14,7 @@ describe('NBA signals', () => {
     await waitFor(() => expect(screen.getByText('Jayson Tatum')).toBeTruthy());
     const text = document.body.textContent;
     expect(text).toContain('Edición sellada');
+    expect(text).toContain('Modelo en prueba');
     expect(text).toContain('línea de mercado · 6 casas');
     expect(text).toContain('Supera 25,5 en 7 de sus últimos 10');
     expect(text).toContain('Sin señales liquidadas todavía');

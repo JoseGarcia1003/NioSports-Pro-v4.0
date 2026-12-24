@@ -65,16 +65,20 @@ Migraciones versionadas en `supabase/migrations/` con el mismo número de versi�
 
 `nba_results` (24/12/2026): resultados finales con puntos por cuarto de balldontlie. Los escribe `nba-results.js` desde la tarea diaria y, como máximo cada 15 minutos, al abrir Partidos o Estadísticas. Alimenta clasificación, puntos de equipo y previas; las estadísticas de jugadores siguen viniendo de `nba_player_games`. Toda consulta que pueda superar 1.000 filas debe pasar por `paged.js`.
 
-## 4. Modelo `nba-props@1.0.0`
+## 4. Modelo `nba-props@1.1.0`
 
 1. Medias ponderadas exponenciales (vidas medias de 3, 8, 20 y 60 partidos) de la estadística, los minutos y, en puntos y triples, el volumen de tiro.
 2. Contexto: lo que permite el rival y el ritmo de ambos equipos respecto a la liga, y si juega en casa.
 3. Regresión de Poisson con regularización → valor esperado; binomial negativa → P(más/menos/empate) para cualquier línea e intervalo del 80 %.
 4. Recalibración de Platt ajustada con pronósticos de partidos que la regresión no había visto.
 
-Entrenamiento, prueba y producción usan las mismas funciones (`src/lib/models/nba-props-model.js`); los datos llegan de `nba_model_player_history` y `nba_model_team_games`. Regenerar: exportar `nba_player_games` y ejecutar `node scripts/train-nba-props.mjs filas.json --write`.
+Entrenamiento, prueba y producción usan las mismas funciones (`src/lib/models/nba-props-model.js`); los datos llegan de `nba_model_player_history` y `nba_model_team_games`. Regenerar: exportar `nba_player_games` y ejecutar `node scripts/train-nba-props.mjs filas.json --cuts 2026-11-01,2026-12-01 --lines lineas.json --write`.
 
-Prueba del 19/02 al 12/04/2026 (7.167 casos por estadística; variables elegidas con partidos anteriores al 15/02): en puntos, Brier 0,2371 frente a 0,2438 de `nba-points@1.0.0` y 0,2537 de la regla L10; mejora sobre la tasa base 5,1 % (antes 2,4 %). Del 20 al 31/10/2026 (1.594 casos) no mejora al anterior en puntos (0,2346 frente a 0,2307; la diferencia no es concluyente). Descartado por no aportar en validación: descanso, cambio de equipo, variabilidad de minutos y árboles potenciados.
+**Estado: en prueba.** El 20/12/2026, único día con líneas guardadas (125 jugadores), las casas fueron más precisas: Brier 0,250 frente a 0,277. Las señales de la política vigente, simuladas ese día con la versión 1.0.0, acertaron 4 de 12. No presentar el modelo como ventaja hasta que supere a las casas con una muestra amplia.
+
+Del 01/11 al 23/12/2026 (6.480 casos, reentrenando cada mes): puntos, Brier 0,2387 frente a 0,2409 del modelo anterior; señales contra la línea propia, 69,4 % (n = 529) frente a 60,2 % (n = 561). La versión 1.1.0 solo reentrena: la 1.0.0 daba demasiados «más de» (51 % previsto, 47 % real).
+
+Historial de la versión 1.0.0. Prueba del 19/02 al 12/04/2026 (7.167 casos por estadística; variables elegidas con partidos anteriores al 15/02): en puntos, Brier 0,2371 frente a 0,2438 de `nba-points@1.0.0` y 0,2537 de la regla L10; mejora sobre la tasa base 5,1 % (antes 2,4 %). Del 20 al 31/10/2026 (1.594 casos) no mejora al anterior en puntos (0,2346 frente a 0,2307; la diferencia no es concluyente). Descartado por no aportar en validación: descanso, cambio de equipo, variabilidad de minutos y árboles potenciados.
 
 **Señales (`reading-model-v2`)**: además de la lectura favorable se exige una probabilidad del modelo ≥ 55 % y se ordena por ella. En la misma prueba acertaron 71,9 % (n = 623) frente a 62,8 % (n = 624) de la selección anterior; en octubre, 71,3 % (n = 115) frente a 75,6 % (n = 123), sin diferencia concluyente. **La línea de esas pruebas es propia y más fácil que la de las casas: nada de esto demuestra rentabilidad.**
 

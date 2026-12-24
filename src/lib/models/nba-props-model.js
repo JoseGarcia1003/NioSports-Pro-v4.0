@@ -25,6 +25,7 @@ export const MODEL = Object.freeze({
   trainedAt: coefficients.trainedAt,
   trainedThrough: coefficients.trainedThrough,
   changelog: Object.freeze([
+    '1.1.0 (2026-12-24): mismo método, reentrenado con los partidos hasta el 23/12/2026 para corregir un exceso de «más de». Primera comparación con las casas: sus líneas fueron más precisas.',
     '1.0.0 (2026-12-24): sustituye a nba-points@1.0.0. Añade minutos, volumen de tiro, ritmo y defensa del rival; cubre puntos, rebotes, asistencias y triples.'
   ])
 });

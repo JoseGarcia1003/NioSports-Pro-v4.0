@@ -17,7 +17,7 @@
   $: r = data?.record;
   $: m = data?.models?.[0];
   $: bt = m?.backtest;
-  $: tests = bt ? [{ title: 'Periodo de prueba', ...bt.test }, ...(bt.newSeason ? [{ title: 'Inicio de la temporada siguiente', ...bt.newSeason }] : [])] : [];
+  $: tests = bt ? [{ title: 'Periodo de prueba', ...bt.test }] : [];
   const date = d => d.split('-').reverse().join('/');
   // Reliability chart geometry (0..1 on both axes).
   const W = 340, P = 44;
@@ -99,7 +99,10 @@
             </tbody>
           </table>
         </div>
-        <p class="muted small">En puntos, el modelo anterior obtuvo un Brier de {num(bt.test.stats.pts.previous.brier)} en el mismo periodo y el actual, {num(bt.test.stats.pts.brier)}. {#if bt.newSeason}En el arranque de la temporada nueva, con pocos días de muestra, el anterior marcó {num(bt.newSeason.stats.pts.previous.brier)} y el actual {num(bt.newSeason.stats.pts.brier)}.{/if}</p>
+        <p class="muted small">En puntos, el modelo anterior obtuvo un Brier de {num(bt.test.stats.pts.previous.brier)} en el mismo periodo y el actual, {num(bt.test.stats.pts.brier)}.</p>
+        {#each bt.market as k}
+          <p class="warn" role="note"><b>Frente a las casas, el modelo todavía pierde.</b> En {k.days} {k.days === 1 ? 'día' : 'días'} con líneas guardadas ({k.n} jugadores), el Brier de las casas fue {num(k.brierBooks)} y el del modelo, {num(k.brierModel)} (menor es mejor). Es una muestra muy corta; la ampliaremos con cada jornada.</p>
+        {/each}
         <figure class="chart">
           <svg viewBox={`0 0 ${W} ${W}`} role="img" aria-labelledby="rel-cap">
             <line x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} class="diag" />

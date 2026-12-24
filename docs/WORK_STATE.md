@@ -2,7 +2,8 @@
 
 ## VIGENTE — Modelo de predicción NBA (24 de diciembre de 2026)
 
-- `nba-props@1.0.0` sustituye a `nba-points@1.0.0` y cubre puntos, rebotes, asistencias y triples. Señales `reading-model-v2`. Resultados, límites y cómo regenerarlo: `docs/ARCHITECTURE.md`, sección 4.
+- Vigente `nba-props@1.1.0` (reentrenado hasta el 23/12) y EN PRUEBA: en la primera comparación con las casas (20/12) fue peor. Ver `docs/ARCHITECTURE.md`, sección 4. Repetir la comparación con cada jornada de `nba_player_lines`.
+- `nba-props@1.0.0` sustituyó a `nba-points@1.0.0` y cubre puntos, rebotes, asistencias y triples. Señales `reading-model-v2`. Resultados, límites y cómo regenerarlo: `docs/ARCHITECTURE.md`, sección 4.
 - Migración `20261224030635_nba_model_inputs` aplicada en producción el 24/12 (129 líneas del 20/12 rescatadas). No repetirla.
 - `/api/nba/props` entrega `projections` por jugador (solo con estadísticas al día); `projectionLine(proyección, línea)` da la probabilidad en el navegador. Falta mostrarlo en la página de Props (hilo de rediseño).
 - Siguiente mejora con más potencial: lesiones y ausencias. Con las ausencias reales conocidas a posteriori, la mejora en puntos pasó de 4,8 % a 7,8 % en validación: es un techo, no un resultado alcanzable tal cual.

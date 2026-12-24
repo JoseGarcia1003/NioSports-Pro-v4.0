@@ -56,6 +56,7 @@
     {#if data.edition}
       <p class="sealed">Edición sellada a las {time(data.edition.sealedAt)} · <span title={data.edition.method}>{modelLabel(`reading@${data.edition.method}`)}</span> · {data.edition.entries.length} {data.edition.entries.length === 1 ? 'señal' : 'señales'}
         {#if data.seal}· huella <code title={data.seal.hash}>{data.seal.hash.slice(0, 12)}…</code> <a href="/verificar">Verificar</a>{/if}</p>
+      <p class="trial" role="note"><b>Modelo en prueba.</b> Todavía no ha demostrado ser más preciso que las casas; en la primera comparación fue peor. No tomes estas señales como recomendación de apuesta. <a href="/transparencia">Ver resultados</a></p>
       {#if data.edition.entries.length}
         <ul class="cards">
           {#each data.edition.entries as s}
@@ -128,6 +129,8 @@
 </section>
 
 <style>
+  .trial { padding: 10px 12px; border-radius: 12px; background: var(--nio-gold-soft); border: 1px solid var(--nio-gold-border); font-size: 13px; line-height: 1.5; margin: 0 0 14px; }
+  .trial a { color: inherit; }
   .signals { margin: 0 0 40px; font-variant-numeric: tabular-nums; }
   h2 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(30px, 3.6vw, 46px); line-height: .98; margin: 0 0 10px; }
   .eyebrow { font-size: 14px; color: var(--nio-muted); margin: 0 0 6px; }

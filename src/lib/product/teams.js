@@ -74,12 +74,17 @@ export function totalLineFor(game, lines) {
   return hit && Number.isFinite(hit.consensus) ? { point: hit.consensus, books: hit.books.length } : null;
 }
 
+// Names the sportsbooks shorten (key → key of the official name).
+const ALIASES = { 'herb jones': 'herbert jones' };
 /** Accent-, punctuation- and suffix-insensitive key so "Luka Dončić" matches "Luka Doncic". */
 export function playerKey(name) {
-  return String(name || '')
+  const key = String(name || '')
     .normalize('NFD').replace(/[̀-ͯ]/g, '')
     .toLowerCase().replace(/[.'’-]/g, ' ')
     .replace(/\b(jr|sr|ii|iii|iv)\b/g, ' ')
-    .replace(/\s+/g, ' ').trim();
+    .replace(/\s+/g, ' ').trim()
+    // "R.J." and "RJ" are the same initials.
+    .replace(/\b([a-z]) (?=[a-z]\b)/g, '$1');
+  return ALIASES[key] ?? key;
 }
 

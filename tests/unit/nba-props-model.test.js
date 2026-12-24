@@ -2,9 +2,9 @@
 import { describe, it, expect } from 'vitest';
 import { predictProp, probabilityFor, teamContext, features, usableHistory, MODEL, MODEL_STATS } from '../../src/lib/models/nba-props-model.js';
 import coefficients from '../../src/lib/models/nba-props-coefficients.json';
-import evaluation from '../../src/lib/models/evaluations/nba-props-1.0.0.json';
+import evaluation from '../../src/lib/models/evaluations/nba-props-1.1.0.json';
 import { projectionLine } from '../../src/lib/stats/calibration.js';
-import { fitPoisson, fitDispersion, examples, train, score, summary, referenceLine } from '../../scripts/lib/nba-props-backtest.mjs';
+import { fitPoisson, fitDispersion, examples, train, score, summary, referenceLine, marketComparison } from '../../scripts/lib/nba-props-backtest.mjs';
 import { loadForecasts, publicProjections } from '../../src/lib/server/nba-forecast.js';
 
 const day = i => new Date(Date.UTC(2026, 0, 1) + i * 86400e3).toISOString().slice(0, 10);
@@ -52,7 +52,7 @@ describe('nba-props model', () => {
   it('ships one weight per input and an evaluation of the same version', () => {
     for (const s of MODEL_STATS) expect(coefficients.stats[s].weights).toHaveLength(features(usableHistory(history(), day(30)), s, game).length);
     expect(evaluation.model).toBe(`${MODEL.id}@${MODEL.version}`);
-    expect(evaluation.training.to < evaluation.split && evaluation.test.from >= evaluation.split).toBe(true);
+    expect(evaluation.test.from >= evaluation.cuts[0]).toBe(true);
     for (const s of MODEL_STATS) expect(evaluation.test.stats[s].gainOverL10.low).toBeGreaterThan(0);
     expect(evaluation.test.stats.pts.gainOverPrevious.low).toBeGreaterThan(0);
   });
@@ -80,6 +80,14 @@ describe('training tools', () => {
     expect(s.n).toBe(160); expect(s.brier).toBeLessThan(0.3); expect(s.coverage80).toBeGreaterThan(0.65);
     const changed = examples(rows.map(r => (r.date === day(44) ? { ...r, pts: 60, fga: 40 } : r)));
     expect(changed.filter(e => e.date <= day(44)).map(e => e.x)).toEqual(set.map(e => e.x));
+  });
+
+  it('scores the model against the books without their margin, ignoring alternate lines', () => {
+    const rows = Array.from({ length: 12 }, (_, i) => ({ game: `g${i}`, player: 1, team: 'BOS', opponent: 'ORL', home: true, oreb: 1, tov: 2, ...row(i) }));
+    const set = examples(rows), last = set.at(-1), y = last.row.pts;
+    const lines = [{ player: 1, date: last.date, books: [{ point: y - 0.5, over: 1.9, under: 1.9 }, { point: y + 9.5, over: 3, under: 1.35 }] }, { player: 99, date: last.date, books: [] }];
+    expect(marketComparison(set, lines, coefficients.stats)).toMatchObject({ days: 1, n: 1, brierBooks: 0.25, maeBooks: 0.5 });
+    expect(marketComparison(set, [], coefficients.stats)).toBeNull();
   });
 
   it('reference line mirrors the app (median of 10, nudged to ,5)', () => {
