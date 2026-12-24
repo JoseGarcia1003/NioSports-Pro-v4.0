@@ -16,6 +16,8 @@ import { freshCopy } from './sport-cache.js';
 const files = import.meta.glob('./sports-data/football/*.json', { import: 'default' });
 const file = name => files[`./sports-data/football/${name}.json`]?.() ?? null;
 export const FOOTBALL_KEY = id => `football:season:${id}`;
+/** The history shipped with the site, without the daily copy. */
+export const storedLeague = async id => unpack(await file(id));
 const ready = new Map();
 
 async function league(id) {

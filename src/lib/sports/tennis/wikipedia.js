@@ -16,6 +16,7 @@ function brackets(source) {
   return out;
 }
 const bold = s => /'''/.test(s);
+const flag = s => /\{\{\s*flag\w*\s*\|\s*([A-Z]{3})\b/i.exec(s)?.[1]?.toUpperCase() ?? null;
 const person = s => { const page = linkTarget(s); return page ? page.replace(/_/g, ' ') : null; };
 /** «7<sup>7</sup>» → { games: 7, won: true }; «w/o», «r» → a note. */
 function setScore(source) {
@@ -24,10 +25,11 @@ function setScore(source) {
 }
 
 /**
- * Matches of a singles draw: [{ round, a, b, winner: 0|1, sets: [[6,4],…], status }].
- * Byes, empty lines and matches without a marked winner are left out.
+ * Matches of a singles draw: [{ round, a, b, flags, winner: 0|1, sets: [[6,4],…], status }].
+ * Byes, empty lines and matches without a marked winner are left out; with
+ * `open`, the ones still to be played come back too, as `scheduled` and winner null.
  */
-export function parseDraw(source) {
+export function parseDraw(source, { open = false } = {}) {
   const found = new Map(), main = source.replace(section(source, 'Qualifying(?: draw)?') ?? '', ''); // main draw only
   for (const block of brackets(main.replace(/<!--[\s\S]*?-->/g, '').replace(/<ref[^>]*\/>/g, '').replace(/<ref[\s\S]*?<\/ref>/g, ''))) {
     const fields = new Map();
@@ -46,9 +48,9 @@ export function parseDraw(source) {
           if (pair.every(p => p.games !== null)) sets.push(pair.map(p => p.games));
         }
         const won = raw.map(bold), winner = won[0] === won[1] ? null : won[0] ? 0 : 1;
-        if (winner === null) continue;
+        if (winner === null && (!open || sets.length || walkover)) continue;
         const key = [a, b].sort().join('|');
-        if (!found.has(key) || (found.get(key).round ?? 0) < (round ?? 0)) found.set(key, { round, a, b, winner, sets, status: walkover || !sets.length ? 'walkover' : retired ? 'retired' : 'completed' });
+        if (!found.has(key) || (found.get(key).round ?? 0) < (round ?? 0)) found.set(key, { round, a, b, flags: raw.map(flag), winner, sets, status: winner === null ? 'scheduled' : walkover || !sets.length ? 'walkover' : retired ? 'retired' : 'completed' });
       }
     }
   }
@@ -56,10 +58,13 @@ export function parseDraw(source) {
 }
 
 const SURFACE = [[/\bclay\b/i, 'clay'], [/\bgrass\b/i, 'grass'], [/\bhard\b/i, 'hard'], [/\bcarpet\b/i, 'carpet']];
-const LEVEL = [[/grand slam/i, 'slam'], [/tour finals|wta finals|atp finals|world tour finals/i, 'finals'], [/masters 1000|wta 1000|premier mandatory|premier 5/i, '1000'], [/\b500\b|wta premier/i, '500'], [/\b250\b|international/i, '250']];
+const LEVEL = [[/grand slam/i, 'slam'], [/tour finals|wta finals|atp finals|world tour finals/i, 'finals'], [/masters 1000|(?:atp|wta) 1000|premier mandatory|premier 5/i, '1000'], [/\b500\b|wta premier/i, '500'], [/\b250\b|international/i, '250']];
 const MONTH = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
-/** Draw page → { date, surface, indoor, level, name } from the «2026 ATP Tour» page. */
-export function parseSeason(source, season, women) {
+/**
+ * Draw page → { date, surface, indoor, level, name } from the «2026 ATP Tour» page.
+ * With `ahead`, events whose draw is not linked yet come back under their own page.
+ */
+export function parseSeason(source, season, women, { ahead = false } = {}) {
   const out = new Map(); let date = null;
   for (const cell of source.replace(/<ref[^>]*\/>/g, '').replace(/<ref[\s\S]*?<\/ref>/g, '').split(/\|\|(?!\|)|\n\s*\|/)) {
     // «12 Jan» or, in some seasons, «Dec 29 Jan 5» for a two-week event.
@@ -68,7 +73,7 @@ export function parseSeason(source, season, women) {
     const month = MONTH[name?.toLowerCase()];
     if (month) date = `${month === 12 && !out.size ? season - 1 : season}-${String(month).padStart(2, '0')}-${number.padStart(2, '0')}`;
     const surface = SURFACE.find(([re]) => re.test(cell))?.[1]; if (!surface || !date) continue;
-    const link = /\[\[(\d{4} [^\]|#]*?[–-] (?:Men's |Women's )?[Ss]ingles)/.exec(cell)?.[1] ?? short(cell, women);
+    const link = /\[\[(\d{4} [^\]|#]*?[–-] (?:Men's |Women's )?[Ss]ingles)/.exec(cell)?.[1] ?? short(cell, women) ?? (ahead && /\b(?:\d+S\b|(?:ATP|WTA) (?:1000|500|250)|Grand Slam|Tour Finals|WTA Finals)/i.test(text) ? linkTarget(cell) : null);
     if (link && !out.has(link)) out.set(link, { date, surface, indoor: /\(i\)|indoor/i.test(cell), level: LEVEL.find(([re]) => re.test(plain(cell)))?.[1] ?? null, name: plain(/\[\[[^\]]*\]\]/.exec(cell)?.[0]).replace(/^\d{4} /, '') });
   }
   return out;

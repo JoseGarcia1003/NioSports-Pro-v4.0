@@ -16,6 +16,10 @@
   /** Share of games instead of an average: «58 %». Each game may bring its own `score` text. */
   export let percent = false;
 
+  /** How each game is dated and which side it was played on. */
+  export let when = e => day(e.date);
+  export let sided = true;
+
   $: up = trend.value >= trend.baseline.value;
   $: recent = trend.evidence.slice(0, 12).map(e => e.value).reverse();
   $: listed = trend.evidence.length;
@@ -39,7 +43,7 @@
     <p>{tr('Del {from} al {to}. Quedó por encima de su cifra habitual en {hits} de {n}. Comparado con {m} partidos.', { from: day(trend.sample.from, { day: 'numeric', month: 'short', year: 'numeric' }), to: day(trend.sample.to, { day: 'numeric', month: 'short', year: 'numeric' }), hits: listed < trend.sample.n ? trend.sample.hits : trend.evidence.filter(e => e.value > trend.baseline.value).length, n: trend.sample.n, m: trend.baseline.n })}{#if listed < trend.sample.n}{' '}{tr('Abajo, los {n} más recientes.', { n: listed })}{/if}</p>
     <ul>
       {#each trend.evidence as e}
-        <li><span>{day(e.date)}</span><span>{e.home ? 'vs' : '@'} {e.opponent}</span>{#if e.minutes != null}<span class="min">{num(e.minutes, 0)} min</span>{/if}<b class:up={e.value > trend.baseline.value} class:down={e.value < trend.baseline.value}>{#if e.score}{e.score}{:else}{signed && e.value > 0 ? '+' : ''}{num(e.value, 0)}{/if}</b></li>
+        <li><span>{when(e)}</span><span>{e.home || !sided ? 'vs' : '@'} {e.opponent}</span>{#if e.minutes != null}<span class="min">{num(e.minutes, 0)} min</span>{/if}<b class:up={e.value > trend.baseline.value} class:down={e.value < trend.baseline.value}>{#if e.score}{e.score}{:else}{signed && e.value > 0 ? '+' : ''}{num(e.value, 0)}{/if}</b></li>
       {/each}
     </ul>
   </div>

@@ -7,10 +7,12 @@
 //      script, and this step only reports how fresh the stored data is.
 //   3. Final results with points per period (standings, team points, previews).
 //      Then a few requests for past seasons until the head-to-head history is full.
-//   4. Today's signal edition: built, sealed and anchored before tip-off.
+//   4. Football results and tennis draws and rankings (wikipedia-refresh.js).
+//   5. Today's signal edition: built, sealed and anchored before tip-off.
 import { syncSchedule, recordRun } from './sync.js';
 import { syncNbaBoxScores } from './nba-boxscore-sync.js';
 import { syncNbaResults, syncPastResults } from './nba-results.js';
+import { syncWikipedia } from './wikipedia-refresh.js';
 import { ensureEdition } from './signal-edition.js';
 import { anchorSeal, unanchored } from './seals.js';
 import { supabaseStore } from './odds-cache.js';
@@ -55,7 +57,7 @@ async function boxScoreStatus(db, trigger) {
 }
 
 /** @param {{ boxScoreProvider?: object|null }} options a server-capable box score provider, when one is contracted */
-export async function runDaily(db, env, { trigger = 'cron', boxScoreProvider = null, boxScoreBudgetMs = 25000, sync = syncNbaBoxScores, results = syncNbaResults, past = syncPastResults, edition = ensureEdition } = {}) {
+export async function runDaily(db, env, { trigger = 'cron', boxScoreProvider = null, boxScoreBudgetMs = 25000, sync = syncNbaBoxScores, results = syncNbaResults, past = syncPastResults, wikipedia = syncWikipedia, edition = ensureEdition } = {}) {
   const startedAt = Date.now();
   const store = supabaseStore(db);
   const utcDay = new Date().toISOString().slice(0, 10);
@@ -75,6 +77,8 @@ export async function runDaily(db, env, { trigger = 'cron', boxScoreProvider = n
   const finals = safe(Promise.resolve().then(() => results(db, { today: dayFor(0), apiKey: env.BALLDONTLIE_API_KEY, trigger })), 22000);
   // Past seasons for the head-to-head trends: a no-op once they are complete.
   const history = safe(finals.then(() => past(db, { today: dayFor(0), apiKey: env.BALLDONTLIE_API_KEY, maxRequests: 2 })), 34000);
+  // Football results and tennis draws, from Wikipedia: nothing else depends on them.
+  const sports = safe(Promise.resolve().then(() => wikipedia(db, { trigger, budgetMs: 36000 })), 40000);
   const pruned = safe(Promise.resolve().then(() => pruneSchedules(db)), 5000);
 
   const steps = { schedules: await schedules, anchors: await anchors, boxScores: await boxScores, results: await finals, history: await history, cache: await pruned };
@@ -82,5 +86,6 @@ export async function runDaily(db, env, { trigger = 'cron', boxScoreProvider = n
   const left = Math.max(4000, 50000 - (Date.now() - startedAt));
   steps.edition = await withDeadline(edition(db, env).then(e => ({ day: e.day, sealed: !!e.edition, created: e.created, entries: e.edition?.entries?.length ?? 0, reason: e.reason }))
     .catch(() => ({ sealed: false, reason: 'unavailable' })), left, { sealed: false, reason: 'deadline_exceeded' });
+  steps.wikipedia = await sports; // last, so it never holds the edition back
   return { ranAt: new Date(startedAt).toISOString(), ms: Date.now() - startedAt, steps };
 }
