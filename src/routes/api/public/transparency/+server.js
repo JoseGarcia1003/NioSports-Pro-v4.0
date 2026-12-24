@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { publicTrackRecord } from '$lib/server/transparency.js';
-import evaluation from '$lib/models/evaluations/nba-props-1.0.0.json';
+import evaluation from '$lib/models/evaluations/nba-props-1.1.0.json';
 import { MODEL } from '$lib/models/nba-props-model.js';
 
 export async function GET() {

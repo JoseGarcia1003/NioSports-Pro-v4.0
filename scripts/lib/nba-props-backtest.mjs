@@ -123,6 +123,8 @@ export function train(set) {
   return model;
 }
 
+// Alternate (long-shot) lines are excluded, as in the site's consensus.
+const MIN_MAIN_PRICE = 1.6;
 const clip = p => Math.min(0.999, Math.max(0.001, p));
 const avg = v => v.reduce((s, x) => s + x, 0) / v.length;
 
@@ -186,8 +188,8 @@ function allowedBefore(teams, day) {
   return out;
 }
 
-/** Hit rate of the daily points signals: the old rule-only choice against the current policy. */
-export function compareSelections(rows, set, coefficients) {
+/** Daily points signals of one period: the old rule-only choice and the current policy. */
+export function selections(rows, set, coefficients) {
   const teams = teamGames(rows), defense = new Map(), days = new Map();
   score(set, 'pts', coefficients).forEach((r, i) => {
     const e = set[i];
@@ -201,9 +203,30 @@ export function compareSelections(rows, set, coefficients) {
     }
   });
   const pick = (keep, order) => [...days.values()].flatMap(l => l.filter(keep).sort(order).slice(0, MAX_SIGNALS));
-  const describe = list => {
-    const hitRate = avg(list.map(x => x.hit)), ci = dayBootstrap(list, x => x.hit);
-    return { n: list.length, hitRate, ci: { low: ci.low, high: ci.high }, meanP: avg(list.map(x => x.p)) };
-  };
-  return { rulesOnly: describe(pick(() => true, (a, b) => b.net - a.net)), rulesAndModel: describe(pick(x => x.p >= MIN_PROBABILITY, (a, b) => b.p - a.p)) };
+  return { rulesOnly: pick(() => true, (a, b) => b.net - a.net), rulesAndModel: pick(x => x.p >= MIN_PROBABILITY, (a, b) => b.p - a.p) };
+}
+
+export function describeSelection(list) {
+  const ci = dayBootstrap(list, x => x.hit);
+  return { n: list.length, hitRate: avg(list.map(x => x.hit)), ci: { low: ci.low, high: ci.high }, meanP: avg(list.map(x => x.p)) };
+}
+
+/**
+ * Points forecasts against the sportsbooks' own probabilities (margin removed),
+ * on their main lines. One averaged score per player-game.
+ * @param {{ player: number, date: string, books: { point: number, over: number, under: number }[] }[]} lines
+ */
+export function marketComparison(set, lines, coefficients) {
+  const games = new Map(set.map(e => [`${e.date}|${e.player}`, e])), c = coefficients.pts, out = [];
+  for (const l of lines) {
+    const e = games.get(`${l.date}|${l.player}`);
+    const main = l.books.filter(b => Math.min(b.over, b.under) >= MIN_MAIN_PRICE && b.point !== e?.row.pts);
+    if (!e || !main.length) continue;
+    const d = distributionFor(expectedValue(e.x.pts, c), c.dispersion), y = e.row.pts;
+    const each = main.map(b => { const over = y > b.point ? 1 : 0; return { book: ((1 / b.over) / (1 / b.over + 1 / b.under) - over) ** 2, model: (calibratedLine(d.pmf, b.point, c.calibration).over - over) ** 2, miss: Math.abs(b.point - y) }; });
+    out.push({ date: l.date, book: avg(each.map(x => x.book)), model: avg(each.map(x => x.model)), bookMae: avg(each.map(x => x.miss)), modelMae: Math.abs(d.mean - y) });
+  }
+  if (!out.length) return null;
+  const mean = k => avg(out.map(x => x[k]));
+  return { days: new Set(out.map(x => x.date)).size, n: out.length, brierBooks: mean('book'), brierModel: mean('model'), maeBooks: mean('bookMae'), maeModel: mean('modelMae') };
 }
