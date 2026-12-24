@@ -13,6 +13,8 @@ const LOCK = 'nba:results';
 const WINDOW_DAYS = 12;   // about 90 games: one page of 100
 const OVERLAP_DAYS = 2;   // re-reads late finals and corrections
 const ON_DEMAND_EVERY_S = 15 * 60;
+const BACKFILL_EVERY_S = 60; // two requests a minute leave room for the schedule
+const BEHIND_DAYS = 4;
 const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86400e3).toISOString().slice(0, 10);
 
 async function fetchWindow(from, to, cursor, { apiKey, fetchImpl, timeoutMs }) {
@@ -44,7 +46,9 @@ export async function syncNbaResults(db, { today, apiKey, trigger = 'cron', maxR
   if (!apiKey) return finish('skipped', 'no_configured_provider');
   try {
     through = await lastResultDay(db, season);
-    const start = `${season.slice(0, 4)}-10-01`;
+    // The regular season opens in the third week of October. Starting on the 1st
+    // left a first window without games, and a one-request run never got past it.
+    const start = `${season.slice(0, 4)}-10-15`;
     let from = through ? addDays(through, -OVERLAP_DAYS) : start;
     if (from < start) from = start;
     while (from <= today && requests < maxRequests) {
@@ -82,13 +86,17 @@ export async function syncNbaResults(db, { today, apiKey, trigger = 'cron', maxR
 
 /**
  * On-demand catch-up when a member opens a page that uses results: at most one
- * provider request every 15 minutes for the whole site. Never throws.
+ * provider request every 15 minutes for the whole site, or two a minute while
+ * the stored results are several days behind. Never throws.
  */
 export async function catchUpResults(db, { today, apiKey, store = supabaseStore(db), fetchImpl = fetch }) {
   try {
-    if (!apiKey || !(await store.lock(LOCK, ON_DEMAND_EVERY_S))) return false;
+    if (!apiKey) return false;
+    const last = await lastResultDay(db, seasonFor(Date.parse(`${today}T12:00:00Z`)));
+    const behind = !last || last < addDays(today, -BEHIND_DAYS);
+    if (!(await store.lock(LOCK, behind ? BACKFILL_EVERY_S : ON_DEMAND_EVERY_S))) return false;
     // "manual" is the ledger's word for anything that was not the schedule.
-    return (await syncNbaResults(db, { today, apiKey, trigger: 'manual', maxRequests: 1, timeoutMs: 3500, fetchImpl })).stored > 0;
+    return (await syncNbaResults(db, { today, apiKey, trigger: 'manual', maxRequests: behind ? 2 : 1, timeoutMs: 3500, fetchImpl })).stored > 0;
   } catch { return false; }
 }
 
