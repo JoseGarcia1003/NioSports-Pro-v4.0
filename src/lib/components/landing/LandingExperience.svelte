@@ -9,7 +9,9 @@
     { title: tr('Calendario NBA'), status: tr('Disponible'), live: true, text: tr('Partidos de ayer, hoy y mañana con marcador, racha, descanso y enfrentamientos de cada equipo.'), href: '/sports/nba' },
     { title: tr('Props de jugadores'), status: tr('Disponible'), live: true, text: tr('Acierto L5/L10/L20 y de temporada frente a la línea, local/visitante, con y sin un compañero, y la defensa del rival. Cada pantalla dice hasta qué día llegan los datos.'), href: '/sports/nba/props' },
     { title: tr('Props de equipo y totales'), status: tr('Disponible'), live: true, text: tr('Puntos de cada equipo y total del partido frente a la línea real de las casas, además de primera mitad y primer cuarto.'), href: '/sports/nba/puntos' },
-    { title: tr('Tenis por superficie'), status: tr('Demostración'), live: false, text: tr('Rendimiento de la temporada en cada pista, saque y resto. Hoy con ejemplos identificados.'), href: '/tennis?demo=1' },
+    { title: tr('Fútbol'), status: tr('Disponible'), live: true, text: tr('Probabilidad de cada resultado y goles esperados en nueve ligas, con enfrentamientos, casa y fuera y qué cambia sin el goleador.'), href: '/deportes/futbol' },
+    { title: tr('Tenis'), status: tr('Disponible'), live: true, text: tr('Dos jugadores frente a frente en ATP y WTA: nivel en cada superficie, historial entre ellos y ranking.'), href: '/deportes/tenis' },
+    { title: tr('Béisbol'), status: tr('Disponible'), live: true, text: tr('Ganador y carreras esperadas en la MLB según bateo, abridor, relevo y estadio, y qué bateador rinde contra quién.'), href: '/deportes/mlb' },
     { title: tr('Tu bankroll'), status: tr('Disponible'), live: true, text: tr('Capital disponible, comprometido y beneficio separados. Un registro, no una casa de apuestas.'), href: '/bankroll?demo=1' }
   ];
 </script>

@@ -23,7 +23,7 @@
           <span class="meter" role="img" aria-label={tr('{length} de {length2} fuentes conectadas', { length: s.kinds.filter(k => k.state === 'live').length, length2: s.kinds.length })}>{#each s.kinds as k}<i data-state={k.state}></i>{/each}</span>
           <div class="top"><h2 id={`sport-${s.sport}`}>{tr(s.name)}</h2><span class="pill" data-state={s.overall}>{tr(STATE_LABEL[s.overall])}</span></div>
           <ul>{#each s.kinds as k}<li><span>{tr(KIND_LABEL[k.kind])}</span><em data-state={k.state}>{tr(STATE_LABEL[k.state])}</em></li>{/each}</ul>
-          <p class="muted small">{tr('Modelos publicados: {v}', { v: Object.keys(s.modelled).length ? Object.values(s.modelled).map(modelLabel).join(', ') : tr('ninguno todavía') })}</p>
+          <p class="muted small">{tr('Modelos publicados: {v}', { v: Object.keys(s.modelled).length ? [...new Set(Object.values(s.modelled))].map(modelLabel).join(', ') : tr('ninguno todavía') })}</p>
           <a href={link(SPORT_HREF[s.sport])}>{tr('Abrir {name}', { name: tr(s.name) })} <ArrowUpRight size={14} aria-hidden="true" /></a>
         </section>
       {/each}
@@ -41,6 +41,7 @@
   .meter { display: flex; gap: 5px; }
   .meter i { flex: 1; height: 6px; background: var(--nio-border); transform: skewX(-24deg); border-radius: 1px; }
   .meter i[data-state='live'] { background: var(--nio-gold); }
+  .meter i[data-state='archive'] { background: color-mix(in srgb, var(--nio-gold) 45%, var(--nio-border)); }
   .meter i[data-state='stale'] { background: var(--nio-miss); }
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
   .card { border: 1px solid var(--nio-border); border-radius: 20px; background: var(--nio-surface); padding: 26px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; }

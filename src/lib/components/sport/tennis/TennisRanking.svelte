@@ -8,7 +8,7 @@
   import TennisSource from './TennisSource.svelte';
   export let data;
   $: official = [
-    { key: 'points', label: tr('PUNTOS'), title: tr('Puntos del ranking oficial'), show: r => num(r.points, 0), strong: true }, { key: 'model', label: tr('MODELO'), title: tr('Puesto según nuestro modelo'), show: r => (r.model ? `${r.model}.º` : '–'), low: true },
+    { key: 'points', label: tr('PUNTOS'), title: tr('Puntos del ranking oficial'), show: r => num(r.points, 0), strong: true }, { key: 'model', label: tr('MODELO'), title: tr('Puesto según nuestro modelo'), show: r => (r.model ? tr('{n}.º', { n: r.model }) : '–'), low: true },
     { key: 'gap', label: tr('DIF.'), title: tr('Puestos que gana o pierde en nuestro modelo'), show: r => (r.model == null ? '–' : r.rank === r.model ? '=' : `${r.rank > r.model ? '+' : '−'}${Math.abs(r.rank - r.model)}`), tone: r => (r.model == null || r.rank === r.model ? '' : r.rank > r.model ? 'up' : 'down'), value: r => (r.model == null ? null : r.rank - r.model) },
     { key: 'won', label: tr('G-P {year}', { year: data.year }), title: tr('Ganados y perdidos en la temporada'), show: r => `${r.won}-${r.lost}` }, { key: 'titles', label: tr('TÍTULOS'), title: tr('Torneos ganados'), show: r => r.titles }];
   $: model = [{ key: 'all', label: tr('NIVEL'), title: tr('Media de las tres superficies, según su peso en el calendario'), show: r => num(r.all, 0), strong: true }];

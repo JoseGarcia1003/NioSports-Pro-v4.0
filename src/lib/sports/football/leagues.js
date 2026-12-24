@@ -1,5 +1,6 @@
-// Competitions covered by both free sources: openfootball (history, public
-// domain) and football-data.org (current season, needs a free key).
+// Competitions covered by both free sources: openfootball (history and calendar,
+// public domain) and Wikipedia (results of the current season). `code` is the
+// one football-data.org uses, for its optional adapter.
 const L = (id, slug, name, country, code, zone) => ({ id, slug, name, country, code, zone });
 export const LEAGUES = Object.freeze([
   L('eng1', 'premier-league', 'Premier League', 'Inglaterra', 'PL', 'Europe/London'), L('esp1', 'laliga', 'LaLiga', 'España', 'PD', 'Europe/Madrid'),

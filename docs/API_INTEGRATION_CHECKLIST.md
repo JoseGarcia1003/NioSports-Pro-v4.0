@@ -13,7 +13,10 @@ Regla general: las claves van **solo** en las variables de entorno de Vercel (Pr
 | `the-odds-api` | NBA, fútbol, MLB | líneas de mercado (mediana entre casas) | gratis, 500 créditos/mes | `ODDS_API_KEY` | **Verificado para NBA** (totales y puntos). Fútbol y MLB: sin verificar |
 | `football-data` | Fútbol | calendario, resultados | nivel gratuito con registro | `FOOTBALL_DATA_API_KEY` | Implementado; **pendiente de credencial** |
 | `api-football` | Fútbol | calendario, resultados, estadísticas, lesiones, alineaciones | de pago (prueba gratuita limitada) | `API_FOOTBALL_KEY` | Implementado (solo calendario); **pendiente de credencial** |
-| `mlb-statsapi` | MLB | calendario, resultados | API pública sin clave; términos de uso no comercial | — | **Verificado** con una respuesta real (13/11); sin partidos en noviembre. Requiere proveedor con licencia antes de cobrar |
+| `balldontlie-mlb` | MLB | calendario | gratis, comparte 5 consultas/min con la NBA; permite uso comercial | `BALLDONTLIE_API_KEY` | Implementado; **sin verificar** hasta que haya partidos (primavera de 2027). Sustituye a `mlb-statsapi`, cuyos términos no permiten uso comercial |
+| `retrosheet` | MLB | resultados y jugada a jugada 2021-2026 | gratis, uso comercial con aviso visible | — | **Verificado**; archivo que se reconstruye al cierre de cada temporada |
+| `openfootball` | Fútbol | historial y calendario de 9 ligas; alineaciones 2025-26 de 5 | dominio público | — | **Verificado**; archivo por temporada |
+| `wikipedia` | Fútbol y tenis | resultados y goleadores de la temporada; cuadros, calendario y ranking ATP/WTA | gratis, CC BY-SA 4.0 con atribución | — | **Verificado** el 24/12/2026 con las páginas reales de las 9 ligas y los dos circuitos |
 | `tennis-feed` | Tenis | dataset propio validado | por contratar | `TENNIS_FEED_URL`, `TENNIS_API_KEY`, `TENNIS_PROVIDER_ID` | Contrato listo; **sin proveedor** |
 | `fixture` | todos | datos de prueba marcados `isDemo` | — | — | Solo desarrollo; **rechazado en producción** |
 | Analista IA (`anthropic`) | todos | redacción verificada | de pago por uso | `AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, opcional `AI_MODEL`, `AI_MAX_TOKENS` | Implementado; **desactivado** hasta configurar |
@@ -58,7 +61,8 @@ Comprobado el 13/11/2026: `stats.nba.com` y `cdn.nba.com` rechazan peticiones de
 - `balldontlie`: `GET https://api.balldontlie.io/v1/games?dates[]=YYYY-MM-DD` · cabecera `Authorization: <clave>`.
 - `football-data`: `GET https://api.football-data.org/v4/matches?dateFrom=…&dateTo=…` · cabecera `X-Auth-Token`.
 - `api-football`: `GET https://v3.football.api-sports.io/fixtures?date=YYYY-MM-DD` · cabecera `x-apisports-key`.
-- `mlb-statsapi`: `GET https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=YYYY-MM-DD`.
+- `balldontlie-mlb`: `GET https://api.balldontlie.io/mlb/v1/games?dates[]=YYYY-MM-DD` · cabecera `Authorization`.
+- `wikipedia`: `POST https://en.wikipedia.org/w/api.php`, hasta 45 páginas por petición, dos o tres peticiones al día; se identifica con la dirección pública de la web (autorizado por el propietario el 24/12/2026).
 - `the-odds-api`: `GET /v4/sports/{sport}/odds` y `/v4/sports/{sport}/events/{id}/odds` (ver `src/lib/server/odds-cache.js`).
 - OpenTimestamps: `POST https://a.pool.opentimestamps.org/digest` (y `b.pool`, `a.pool.eternitywall.com`) con los 32 bytes del SHA-256.
 
@@ -102,6 +106,6 @@ Comprobado el 13/11/2026: `stats.nba.com` y `cdn.nba.com` rechazan peticiones de
 | Deporte | Arquitectura | Datos reales hoy | Modelo publicado | Falta |
 |---|---|---|---|---|
 | NBA | completa | calendario, box score, líneas de puntos y totales | `nba-points@1.0.0` (validado fuera de muestra) | lesiones/alineaciones, más mercados, **box scores automáticos (hoy dependen del PC del propietario)** |
-| Fútbol | completa (adaptadores, validación, página) | ninguno | ninguno | credencial, verificación, modelo y su validación |
-| Tenis | contrato y página existentes | ninguno | ninguno | proveedor |
-| MLB | completa (adaptador verificado) | calendario (fuera de temporada en noviembre) | ninguno | proveedor con licencia comercial, modelo y su validación |
+| Fútbol | completa | 9 ligas, historial 2016-2026 y actualización diaria | `football-goals@1.0.0` | alineaciones, lesiones y cuotas en vivo (de pago) |
+| Tenis | completa | ATP y WTA 2015-2026 y actualización diaria | `tennis-elo@1.0.0` | hora de cada partido, estadísticas de saque y cuotas (de pago) |
+| MLB | completa | 2021-2026 completo | `mlb-runs@1.0.0` | estadísticas de 2027 durante la temporada (de pago) y verificar el calendario |

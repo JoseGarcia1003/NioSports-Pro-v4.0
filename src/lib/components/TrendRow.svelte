@@ -80,7 +80,7 @@
     summary { grid-template-columns: minmax(0, 1fr) auto 18px; }
     .who { grid-column: 1; } .tag { grid-column: 2; grid-row: 1; text-align: right; } summary > :global(svg) { grid-column: 3; grid-row: 1; }
     .figures { grid-column: 1; grid-row: 2; gap: 14px; } .figures > span { min-width: 0; } .figures b { font-size: 26px; }
-    .shape { grid-column: 2 / -1; grid-row: 2; width: 100px; justify-self: end; }
+    .shape { grid-column: 2 / -1; grid-row: 2; width: 108px; justify-self: end; }
   }
   @media (prefers-reduced-motion: reduce) { summary > :global(svg), .who b { transition: none; } }
 </style>

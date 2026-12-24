@@ -13,7 +13,7 @@ beforeAll(async () => {
 afterAll(() => db?.close());
 
 it('records runs, rejects malformed ones and is append-only', async () => {
-  await db.query("insert into ingest_runs(sport,kind,provider,trigger,status,started_at,records_in,records_valid) values('mlb','schedule','mlb-statsapi','cron','ok',now(),3,3)");
+  await db.query("insert into ingest_runs(sport,kind,provider,trigger,status,started_at,records_in,records_valid) values('mlb','schedule','balldontlie-mlb','cron','ok',now(),3,3)");
   await expect(db.query("insert into ingest_runs(sport,kind,provider,trigger,status,started_at,records_in,records_valid) values('mlb','schedule','x','cron','ok',now(),1,3)")).rejects.toThrow();
   await expect(db.query("insert into ingest_runs(sport,kind,provider,trigger,status,started_at) values('cricket','schedule','x','cron','ok',now())")).rejects.toThrow();
   await expect(db.exec("update ingest_runs set status='failed'")).rejects.toThrow();
