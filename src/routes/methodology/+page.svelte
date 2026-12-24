@@ -1,8 +1,8 @@
 <script>
   const status = [
     { label: 'Datos deportivos', value: 'Conectados', note: 'Calendario (balldontlie), estadísticas oficiales por jugador y partido (stats.nba.com, carga diaria) y líneas de las casas (The Odds API, plan gratuito: totales y puntos de jugadores). Sin lesiones confirmadas todavía.' },
-    { label: 'Modelos predictivos', value: 'En reconstrucción', note: 'Ningún modelo publica probabilidades. La «lectura de los datos» es un resumen por reglas de señales a favor y en contra, no una probabilidad.' },
-    { label: 'Probabilidades calibradas', value: 'No disponibles', note: 'Calibrar exige resultados reales posteriores al entrenamiento. No mostramos porcentajes sin esa comprobación.' },
+    { label: 'Modelos predictivos', value: 'Props NBA', note: 'Un modelo propio estima puntos, rebotes, asistencias y triples con el rendimiento reciente, los minutos, el volumen de tiro, el ritmo y el rival. No conoce lesiones. La «lectura de los datos» es aparte: un resumen por reglas, no una probabilidad.' },
+    { label: 'Probabilidades calibradas', value: 'En prueba histórica', note: 'Calibradas y evaluadas con partidos que el modelo no había visto, frente a una línea de referencia propia. Aún no hay muestra suficiente para compararlas con las líneas de las casas. Detalle en Transparencia.' },
     { label: 'Historial de señales', value: 'En marcha', note: 'Las señales se sellan antes del partido, no se editan y se liquidan con el box score oficial. La muestra aún es pequeña para medir acierto.' }
   ];
 
@@ -10,7 +10,7 @@
   const scopes = [
     {
       title: 'Props de jugadores',
-      items: [['Minutos recientes frente a la temporada', true], ['Acierto L5, L10, L20 y temporada', true], ['Local, visitante y cara a cara', true], ['Con y sin un compañero', true], ['Defensa del rival por posición', false], ['Ritmo del partido y del rival', false], ['Lesiones y ausencias confirmadas', false]]
+      items: [['Minutos recientes frente a la temporada', true], ['Acierto L5, L10, L20 y temporada', true], ['Local, visitante y cara a cara', true], ['Con y sin un compañero', true], ['Defensa del rival por posición', false], ['Ritmo del partido y del rival', true], ['Lesiones y ausencias confirmadas', false]]
     },
     {
       title: 'Props de equipo y totales',
