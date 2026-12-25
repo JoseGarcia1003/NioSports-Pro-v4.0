@@ -1,5 +1,13 @@
 # Punto de control — leer antes de continuar
 
+## VIGENTE — Apuestas guardadas y liquidación automática (25 de diciembre de 2026)
+
+- «Guardar apuesta» en Señales, Props y Mercado de puntos; historial en `/apuestas`. La selección viaja con el ticket (`bankroll_tickets.pick`) y el servidor la comprueba contra el calendario: nombres, equipos y horas nunca salen de la petición.
+- Liquidación en `src/lib/server/bets.js`: al abrir Hoy, Apuestas o Bankroll, al llegar box scores del PC, en el proceso diario y en `/api/cron/settle` (tres veces cada madrugada). Mercados de equipo: minutos después del final (balldontlie gratis). Jugadores: cuando llega el box score.
+- No se liquida solo, y lo decide el usuario: partido aplazado o cambiado de día, y 2.ª mitad con prórroga cuando el resultado depende de contarla. El jugador que no juega anula la apuesta. Un resultado equivocado se corrige con un movimiento nuevo (`bankroll_correct`); el libro no se edita.
+- **Vivo real de jugadores**: exige balldontlie ALL-STAR NBA (9,99 USD al mes, precio visto el 24/12/2026). Sin contratar ni programar.
+- La migración `20261225221500_bankroll_picks.sql` debe aplicarse ANTES de publicar el código.
+
 ## VIGENTE — Envío diario de estadísticas NBA desde el PC (25 de diciembre de 2026)
 
 - Tarea de Windows activa desde el 23/12 (9:00 de Guayaquil). Dos envíos se cortaron: uno por conexión interrumpida (WinError 10054, sin reintentos) y otro porque se interrumpió el proceso.

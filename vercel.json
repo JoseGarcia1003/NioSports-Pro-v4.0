@@ -3,6 +3,18 @@
   "framework": "sveltekit",
   "crons": [
     {
+      "path": "/api/cron/settle",
+      "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/settle",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/settle",
+      "schedule": "30 7 * * *"
+    },
+    {
       "path": "/api/cron/daily",
       "schedule": "10 10 * * *"
     },

@@ -15,6 +15,7 @@
   import ProjectionStrip from './ProjectionStrip.svelte';
   import { page } from '$app/stores';
   import NbaTeamsBoard from './NbaTeamsBoard.svelte';
+  import BetSheet from './BetSheet.svelte';
   import StaleNotice from './StaleNotice.svelte';
 
   let state = 'loading';
@@ -112,6 +113,14 @@
   }
   function close() { selected = null; opener?.focus?.({ preventScroll: true }); opener = null; }
 
+  // Saves the open prop as a bet, with the line and side on screen.
+  let draft = null;
+  function betOn(r) {
+    const g = payload.games.find(x => x.id === r.p.gameId);
+    if (g) draft = { market: 'player', source: 'board', gameId: g.id, day: payload.day, tipoff: g.datetime, home: g.home, visitor: g.visitor, playerId: r.p.id, name: r.p.name, team: r.p.team, stat, side, line: r.line };
+  }
+  const canBet = r => payload?.day && !/final|postponed|cancel/i.test(payload.games.find(x => x.id === r.p.gameId)?.status ?? 'final');
+
   const key = (p, s) => `${p.id}:${s}`;
   function lineOf(p, s, overrides, _market) { return overrides[key(p, s)] ?? marketLine(p, s)?.consensus ?? referenceLine(p.games, s); }
   function nudge(p, delta) {
@@ -143,7 +152,7 @@
   $: detail = rows.find(r => r.p.id === selected);
 </script>
 
-<svelte:window on:keydown={e => { if (e.key === 'Escape' && selected) close(); }} />
+<svelte:window on:keydown={e => { if (e.key === 'Escape' && selected && !draft) close(); }} />
 <section class="props" class:open={detail} aria-labelledby="props-title">
   <header class="head">
     <div>
@@ -217,7 +226,7 @@
     <div class="state"><p>{tr('No pudimos cargar las estadísticas ahora mismo. No mostramos cifras sin fuente.')}</p><button type="button" on:click={() => load()}>{tr('Reintentar')}</button></div>
   {:else if view === 'teams' && payload?.games?.length}
     {#if payload.locked}<ProLock title={tr('Estimación del modelo por partido.')} text={tr('Ganador, margen, total, mitades y cuartos de cada partido.')} />{/if}
-    <NbaTeamsBoard games={payload.games} teams={payload.teams ?? null} through={payload.teamsThrough ?? null} source={payload.teamsSource ?? null} forecasts={teamsStale ? null : payload.gameForecasts ?? null} {gameFilter} bind:side />
+    <NbaTeamsBoard day={payload.day ?? null} games={payload.games} teams={payload.teams ?? null} through={payload.teamsThrough ?? null} source={payload.teamsSource ?? null} forecasts={teamsStale ? null : payload.gameForecasts ?? null} {gameFilter} bind:side />
   {:else if state === 'empty'}
     <p class="state">{tr('No hay partidos o jugadores con datos suficientes para este día.')}</p>
   {:else}
@@ -273,6 +282,7 @@
               <div class={tone(h)}><span>{label}</span><b>{pct(h)}</b><small>{tr('{hits} de {v}', { hits: h.hits, v: h.over + h.under })}</small></div>
             {/each}
           </div>
+          {#if canBet(detail)}<button type="button" class="bet" on:click={() => betOn(detail)}>{tr('Guardar apuesta')}</button>{/if}
           {#if !statsStale && detail.p.projections?.stats?.[stat]}
             {@const projection = detail.p.projections.stats[stat]}
             <ProjectionStrip {projection} line={detail.line} odds={projectionLine(projection, detail.line)} {side} unit={tr(STATS[stat].label).toLowerCase()} />
@@ -355,8 +365,12 @@
     </div>
   {/if}
 </section>
+{#if draft}<BetSheet {draft} onClose={() => (draft = null)} />{/if}
 
 <style>
+  .bet { width: 100%; min-height: 48px; margin: 14px 0; border-radius: 12px; border: 1px solid var(--nio-gold-border); background: var(--nio-gold-soft); color: var(--nio-ink); font: 600 15px/1 var(--font-sans); cursor: pointer; }
+  .bet:hover { border-color: var(--nio-gold); }
+  .bet:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 2px; }
   .mate { margin: 12px 0 4px; display: grid; gap: 8px; }
   .mate label { display: grid; gap: 6px; font-size: 12px; font-weight: 600; color: var(--nio-muted); text-transform: uppercase; letter-spacing: .06em; }
   .mate select { min-height: var(--tap, 44px); padding: 0 12px; border-radius: 10px; border: 1px solid var(--nio-border); background: var(--nio-surface); color: var(--nio-ink); font: inherit; font-size: 14px; text-transform: none; letter-spacing: 0; font-weight: 500; }

@@ -8,10 +8,10 @@
   import { onMount, onDestroy } from 'svelte';
   import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
   import Logo from '$lib/components/Logo.svelte';
-  import { Home, Wallet, User, Sun, Moon, LogOut, Dribbble, Signal } from 'lucide-svelte';
+  import { Home, Wallet, User, Sun, Moon, LogOut, Dribbble, Signal, Ticket } from 'lucide-svelte';
 
   import { PRIMARY_NAV, navActive } from '$lib/product/navigation.js';
-  const icons={Home,Dribbble,Signal,Wallet,User};
+  const icons={Home,Dribbble,Signal,Ticket,Wallet,User};
   const NAV_LINKS=PRIMARY_NAV.map(item=>({...item,icon:icons[item.icon]}));
 
   let scrolled = false;
@@ -216,6 +216,8 @@
   @media (max-width: 768px) {
     .nav__links { display: none; }
   }
+  /* Six sections: on tablets the words stay and the icons make room. */
+  @media (min-width: 769px) and (max-width: 980px) { .nav__link { padding: 7px 9px; } .nav__link > :global(svg) { display: none; } }
   @media (max-width: 768px) { .nav__inner { padding: 0 16px; } }
   @media (max-width: 340px) {
     .nav__brand :global(.logo__text) { display: none; }
