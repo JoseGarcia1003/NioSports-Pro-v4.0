@@ -18,7 +18,7 @@ it('withDeadline returns the fallback instead of waiting for a hung step', async
 it('a step that fails cannot stop the others, and the run touches nothing but the NBA', async () => {
   const db = fakeDb();
   const result = await runDaily(db, {}, { results: async () => { throw new Error('down'); }, edition: async () => ({ day: '2026-11-13', edition: null, created: false, reason: 'data_stale' }) });
-  expect(Object.keys(result.steps)).toEqual(['anchors', 'boxScores', 'results', 'history', 'cache', 'edition']);
+  expect(Object.keys(result.steps)).toEqual(['anchors', 'boxScores', 'results', 'history', 'bets', 'cache', 'edition']);
   expect(result.steps.results).toEqual({ status: 'failed' });
   expect(result.steps.edition).toMatchObject({ sealed: false, reason: 'data_stale' });
   expect(new Set(db.runs.map(r => r.sport))).toEqual(new Set(['nba']));

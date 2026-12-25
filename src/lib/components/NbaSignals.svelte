@@ -7,6 +7,7 @@
   import JerseyMark from './JerseyMark.svelte';
   import TeamMark from './TeamMark.svelte';
   import EditionSteps from './EditionSteps.svelte';
+  import BetSheet from './BetSheet.svelte';
   import { modelLabel } from '$lib/product/labels.js';
 
   // Sealed daily signals and their settled history. Every figure comes from the
@@ -26,6 +27,13 @@
     } catch { state = 'unavailable'; }
   }
   onMount(load);
+
+  // Saving a signal as a bet: allowed until its game can have finished (the server has the last word).
+  let draft = null, savedBets = {};
+  const keyOf = s => `${s.playerId}:${s.side}`;
+  const canBet = s => s.gameId && s.playerId && Date.now() - Date.parse(s.tipoff) < 3 * 3600e3;
+  const betOn = s => { draft = { market: 'player', source: 'signal', gameId: s.gameId, day: data.edition.day, tipoff: s.tipoff, home: s.home ? s.team : s.opponent, visitor: s.home ? s.opponent : s.team,
+    playerId: s.playerId, name: s.name, team: s.team, stat: s.stat ?? 'pts', side: s.side, line: s.line }; };
 
   const fmt = n => n.toLocaleString(intlTag(), { maximumFractionDigits: 1 });
   const time = iso => new Intl.DateTimeFormat(intlTag(), { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
@@ -81,6 +89,7 @@
                   <li class:pro={f.weight > 0} class:con={f.weight < 0}><span aria-hidden="true">{f.weight > 0 ? '▲' : '▼'}</span>{trText(f.text)}</li>
                 {/each}
               </ul>
+              {#if canBet(s)}<button type="button" class="bet" on:click={() => betOn(s)}>{savedBets[keyOf(s)] ? tr('Guardada. Añadir otra') : tr('Guardar apuesta')}</button>{/if}
             </li>
             {/if}
           {/each}
@@ -130,6 +139,7 @@
 
   {#if heading}<a class="more" href="/sports/nba/props">{tr('Explorar todas las props')} <ArrowUpRight size={16} /></a>{/if}
 </section>
+{#if draft}<BetSheet {draft} onClose={() => (draft = null)} onSaved={p => (savedBets = { ...savedBets, [keyOf(p)]: true })} />{/if}
 
 <style>
   .trial { padding: 10px 12px; border-radius: 12px; background: var(--nio-gold-soft); border: 1px solid var(--nio-gold-border); font-size: 13px; line-height: 1.5; margin: 0 0 14px; }
@@ -142,7 +152,7 @@
   .sealed code { font-size: 13px; color: var(--nio-ink); }
   .sealed a, .card.locked a { color: var(--nio-accent); font-weight: 600; }
   .cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 20px; }
-  .card { position: relative; overflow: hidden; border: 1px solid var(--nio-border); border-radius: 20px; background: var(--nio-surface); padding: 22px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+  .card { position: relative; overflow: hidden; border: 1px solid var(--nio-border); border-radius: 20px; background: var(--nio-surface); padding: 22px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; grid-auto-rows: max-content; }
   .card:not(.locked)::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: linear-gradient(110deg, var(--team) 58%, var(--nio-gold) 58% 59.5%, transparent 59.5%); }
   .card.locked { border-style: dashed; }
   .top { display: flex; align-items: center; gap: 12px; }
@@ -163,6 +173,8 @@
   .why li span { font-size: 11px; line-height: 1.9; }
   .why li.pro span { color: var(--nio-hit); }
   .why li.con span { color: var(--nio-miss); }
+  .bet { align-self: end; min-height: 48px; border-radius: 12px; border: 1px solid var(--nio-gold-border); background: var(--nio-gold-soft); color: var(--nio-ink); font: 600 15px/1 var(--font-sans); cursor: pointer; transition: border-color .18s; }
+  .bet:hover { border-color: var(--nio-gold); }
   .waiting { padding: 26px 28px; border: 1px solid var(--nio-border); border-radius: 20px; background: var(--nio-surface); }
   .waiting h2 { font-size: 26px; margin: 0 0 24px; }
   .waiting p { margin: 24px 0 0; max-width: 680px; font-size: 15px; line-height: 1.6; color: var(--nio-muted); }

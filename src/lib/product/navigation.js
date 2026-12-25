@@ -3,6 +3,7 @@ export const PRIMARY_NAV = [
   { href:'/today', label:msg('Hoy'), icon:'Home', paths:['/today'] },
   { href:'/sports/nba', label:'NBA', icon:'Dribbble', paths:['/sports/nba'] },
   { href:'/predictions', label:msg('Señales'), icon:'Signal', paths:['/predictions','/methodology','/verificar','/transparencia'] },
+  { href:'/apuestas', label:msg('Apuestas'), icon:'Ticket', paths:['/apuestas'] },
   { href:'/bankroll', label:'Bankroll', icon:'Wallet', paths:['/bankroll'] },
   { href:'/account', label:msg('Cuenta'), icon:'User', paths:['/account','/pricing'] }
 ];

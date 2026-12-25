@@ -6,19 +6,21 @@
   import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
   import { ArrowDownLeft, ArrowUpRight, Check, RotateCw, Ticket } from 'lucide-svelte';
   import { stakePlan } from '$lib/bankroll/stake-plan.js';
+  import BetRow from './BetRow.svelte';
+  import { followBets } from '$lib/bankroll/follow.js';
   import BalanceChart from './BalanceChart.svelte';
   import { createBankrollWorkspace } from '$lib/bankroll/workspace.js';
   let type='deposit', amount='', odds='1.91', note='', draftVersion, prefilled=false, shown=12;
   const money=v=>fmtUsd(Number(v||0)/100);
   const signed=v=>`${v>0?'+':v<0?'−':''}${money(Math.abs(v))}`;
-  const labels={deposit:tr('Capital añadido'),withdraw:tr('Capital retirado'),stake:tr('Ticket registrado'),settle:tr('Ticket liquidado')};
+  const labels={deposit:tr('Capital añadido'),withdraw:tr('Capital retirado'),stake:tr('Ticket registrado'),settle:tr('Ticket liquidado'),correct:tr('Resultado corregido')};
   const example={wallet:{available_minor:128450,reserved_minor:7500,deposited_minor:120000,withdrawn_minor:0,profit_minor:15950,settled_stake_minor:17500},entryCount:6,
     entries:[['stake',-7500,128450,tr('Lakers · Total del partido')],['settle',19100,135950,tr('Celtics · Ticket ganado')],['stake',-10000,116850,tr('Celtics · Total del partido')],['settle',14350,126850,tr('Nuggets · Ticket ganado')],['stake',-7500,112500,tr('Nuggets · Total del partido')],['deposit',120000,120000,tr('Capital de ejemplo')]].map((e,i)=>({id:6-i,kind:e[0],delta_minor:e[1],balance_minor:e[2],note:e[3],created_at:`2026-09-${String(10-i).padStart(2,'0')}T12:00:00Z`})),
     tickets:[{id:'demo',stake_minor:7500,odds:1.91,note:tr('Lakers · Total del partido')}]};
   const workspace=createBankrollWorkspace({session:userId,request:authenticatedFetch,example});
   const {load,showDemo,transact}=workspace;
   let start='';
-  onMount(()=>{const q=new URLSearchParams(location.search);start=/^\d{1,7}(\.\d{1,2})?$/.test(q.get('inicio')||'')?q.get('inicio'):'';workspace.start({demo:q.get('demo')==='1'});});
+  onMount(()=>{const q=new URLSearchParams(location.search);start=/^\d{1,7}(\.\d{1,2})?$/.test(q.get('inicio')||'')?q.get('inicio'):'';workspace.start({demo:q.get('demo')==='1'});return followBets(workspace);});
   onDestroy(workspace.destroy);
   $: ({data,loading,failure,success,demo,saving}=$workspace);
   $: if(draftVersion!==$workspace.draftVersion){draftVersion=$workspace.draftVersion;amount='';note='';odds='1.91';}
@@ -104,13 +106,13 @@
       </section>
 
       <div class="col">
-        <section class="panel" aria-labelledby="open-title"><h2 id="open-title" class="slash">{tr('En juego')} <span class="count">{data.tickets.length}</span></h2>
-          {#each data.tickets as ticket(ticket.id)}<div class="ticket"><div><strong>{ticket.note||tr('Ticket manual')}</strong><p>{tr('{stake} a cuota {odds}, paga {pays}',{stake:money(ticket.stake_minor),odds:num(ticket.odds,2,2),pays:money(Math.round(ticket.stake_minor*ticket.odds))})}</p></div><div class="ticket-actions" role="group" aria-label={tr('Resultado de {ticket}',{ticket:ticket.note||tr('ticket manual')})}>{#each [['win',tr('Ganado')],['loss',tr('Perdido')],['push',tr('Empate')],['void',tr('Anulado')]] as outcome}<button type="button" class={outcome[0]} disabled={demo||saving} on:click={()=>transact({type:'settle',amountMinor:0,ticketId:ticket.id,outcome:outcome[0],note:tr('Resultado manual: {result}',{result:outcome[1]})})}>{outcome[1]}</button>{/each}</div></div>
-          {:else}<p class="quiet">{tr('No tienes capital comprometido. Los tickets que registres aparecen aquí hasta que marques su resultado.')}</p>{/each}
+        <section class="panel" aria-labelledby="open-title"><div class="panel-head open-head"><h2 id="open-title" class="slash">{tr('En juego')} <span class="count">{data.tickets.length}</span></h2><a class="history" href="/apuestas">{tr('Historial de apuestas')}</a></div>
+          {#each data.tickets as ticket(ticket.id)}<BetRow {ticket} live={data.live?.[ticket.id]} disabled={demo||saving} onResult={outcome=>transact({type:'settle',amountMinor:0,ticketId:ticket.id,outcome,note:ticket.note})}/>
+          {:else}<p class="quiet">{tr('No tienes capital comprometido. Las apuestas que guardes aparecen aquí hasta que se conoce su resultado.')}</p>{/each}
         </section>
 
         <section class="panel" aria-labelledby="log-title"><div class="panel-head"><h2 id="log-title" class="slash">{tr('Movimientos')}</h2>{#if data.entryCount}<small>{tr('{entryCount} en total', { entryCount: data.entryCount })}</small>{/if}</div>
-          {#if data.entries.length}<ul class="log">{#each data.entries.slice(0,shown) as entry(entry.id)}<li><i class={entry.kind} aria-hidden="true">{#if entry.kind==='stake'}<Ticket size={17}/>{:else if entry.kind==='withdraw'}<ArrowUpRight size={17}/>{:else if entry.kind==='settle'}<Check size={17}/>{:else}<ArrowDownLeft size={17}/>{/if}</i><span class="what"><strong>{labels[entry.kind]||entry.kind}</strong><small>{entry.note||tr('Sin nota')} · {new Date(entry.created_at).toLocaleDateString(intlTag(),{day:'numeric',month:'short'})}</small></span><span class="sum"><b class:positive={entry.kind==='settle'&&entry.delta_minor>0}>{signed(entry.delta_minor)}</b><small>{tr('saldo {balance_minor}', { balance_minor: money(entry.balance_minor) })}</small></span></li>{/each}</ul>
+          {#if data.entries.length}<ul class="log">{#each data.entries.slice(0,shown) as entry(entry.id)}<li><i class={entry.kind} aria-hidden="true">{#if entry.kind==='stake'}<Ticket size={17}/>{:else if entry.kind==='withdraw'}<ArrowUpRight size={17}/>{:else if entry.kind==='settle'||entry.kind==='correct'}<Check size={17}/>{:else}<ArrowDownLeft size={17}/>{/if}</i><span class="what"><strong>{labels[entry.kind]||entry.kind}</strong><small>{entry.note||tr('Sin nota')} · {new Date(entry.created_at).toLocaleDateString(intlTag(),{day:'numeric',month:'short'})}</small></span><span class="sum"><b class:positive={entry.kind==='settle'&&entry.delta_minor>0}>{signed(entry.delta_minor)}</b><small>{tr('saldo {balance_minor}', { balance_minor: money(entry.balance_minor) })}</small></span></li>{/each}</ul>
           {#if data.entries.length>shown}<button type="button" on:click={()=>shown+=20}>{tr('Ver más movimientos')}</button>{/if}
           {:else}<p class="quiet">{tr('Tu registro comienza con la primera aportación.')}</p>{/if}
         </section>
@@ -191,12 +193,7 @@
   form .primary { margin-top:14px; }
   .count { color:var(--nio-muted); font-weight:700; }
   .quiet { margin:16px 0 0; color:var(--nio-muted); font-size:15px; line-height:1.6; }
-  .ticket { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px 20px; padding:18px 0; border-top:1px solid var(--nio-border); }
-  h2+.ticket { margin-top:20px; } .ticket:last-child { padding-bottom:0; }
-  .ticket strong { font-size:16px; font-weight:600; overflow-wrap:anywhere; } .ticket p { margin:3px 0 0; font-size:14px; color:var(--nio-muted); }
-  .ticket-actions { display:flex; gap:8px; flex-wrap:wrap; }
-  .ticket-actions .win { border-color:color-mix(in srgb,var(--nio-hit) 45%,transparent); color:var(--nio-hit); }
-  .ticket-actions .loss { border-color:color-mix(in srgb,var(--nio-miss) 45%,transparent); color:var(--nio-miss); }
+  .open-head { margin-bottom:18px; } .history { display:inline-flex; align-items:center; font-size:14px; font-weight:600; color:var(--nio-accent); }
   .log { list-style:none; margin:12px 0 0; padding:0; }
   .log li { display:grid; grid-template-columns:40px minmax(0,1fr) auto; gap:14px; align-items:center; padding:13px 0; }
   .log li+li { border-top:1px solid var(--nio-border); }
@@ -217,7 +214,6 @@
     .hero::before { clip-path:polygon(0 0,100% 0,100% 208px,0 248px); } .hero::after { clip-path:polygon(0 247px,100% 207px,100% 209px,0 249px); }
     .worth { max-width:none; }
     .panel { padding:20px 18px; }
-    .ticket-actions { width:100%; display:grid; grid-template-columns:repeat(4,1fr); } .ticket-actions button { padding:0; font-size:13px; }
   }
   @media (prefers-reduced-motion:reduce) { .skeleton,.split i,.note.good { animation:none; } button { transition:none; } button:active:not(:disabled) { transform:none; } }
 </style>
