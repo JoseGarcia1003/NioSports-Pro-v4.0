@@ -6,6 +6,11 @@ Uso (Windows, Simbolo del sistema):
     py nio_nba_stats.py --season 2025-26
     py nio_nba_stats.py --season 2025-26 --type Playoffs
 
+Tarea diaria sin ventana (Programador de tareas):
+    pythonw nio_nba_stats.py --tarea
+Lee la clave de clave_ingesta.txt y escribe el resultado en nio_registro.txt,
+los dos en la misma carpeta que este programa.
+
 La clave de ingesta se pide al ejecutar y no se muestra en pantalla.
 Tambien puede definirse antes con:  set NIO_INGEST_SECRET=...
 Fuente de los datos: stats.nba.com (a traves de la libreria nba_api).
@@ -13,11 +18,13 @@ Fuente de los datos: stats.nba.com (a traves de la libreria nba_api).
 import argparse
 import datetime as dt
 import getpass
+import http.client
 import json
 import math
 import os
 import sys
 import time
+import traceback
 import urllib.error
 import urllib.request
 
@@ -26,6 +33,9 @@ PLAYERS_ENDPOINT = "https://nio-sports-pro-v4-0.vercel.app/api/ingest/nba-player
 POSITIONS = {"G", "F", "C", "G-F", "F-G", "F-C", "C-F", "G-C", "C-G"}
 BATCH = 500
 TYPES = ("Regular Season", "Playoffs", "PlayIn")
+RETRY_WAITS = (5, 15, 30, 60)
+RETRY_HTTP = {408, 429, 500, 502, 503, 504}
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def current_season(today=None):
@@ -93,8 +103,21 @@ def post(rows, secret, endpoint=ENDPOINT, key="rows", extra=None):
     payload = {key: rows, **(extra or {})}
     body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(endpoint, data=body, method="POST", headers={"Authorization": f"Bearer {secret}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=60) as res:
-        return json.loads(res.read().decode("utf-8"))
+    # Reenviar un lote es seguro: el servidor sustituye las filas, no las duplica.
+    for wait in (*RETRY_WAITS, None):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as res:
+                return json.loads(res.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            if exc.code not in RETRY_HTTP or wait is None:
+                raise
+            reason = f"HTTP {exc.code}"
+        except (OSError, http.client.HTTPException) as exc:  # URLError, corte o tiempo agotado
+            if wait is None:
+                raise
+            reason = getattr(exc, "reason", None) or exc
+        print(f"  Conexion interrumpida ({reason}). Reintento en {wait} s.")
+        time.sleep(wait)
 
 
 def player_positions(season):
@@ -130,11 +153,29 @@ def send_positions(season, secret):
     print(f"Posiciones actualizadas: {stored} jugadores.")
 
 
+def start_task_log():
+    """Modo --tarea: sin ventana, todo lo que se imprime va a nio_registro.txt."""
+    log = open(os.path.join(HERE, "nio_registro.txt"), "a", encoding="utf-8", errors="replace", buffering=1)
+    sys.stdout = sys.stderr = log
+    print(f"===== {dt.datetime.now():%d/%m/%Y %H:%M:%S} =====")
+
+
+def read_key_file():
+    try:
+        with open(os.path.join(HERE, "clave_ingesta.txt"), encoding="utf-8-sig") as f:
+            return f.read().strip()
+    except (OSError, UnicodeDecodeError):
+        return ""
+
+
 def main():
     parser = argparse.ArgumentParser(description="Descarga estadisticas NBA por jugador y las envia a NioSports Pro.")
     parser.add_argument("--season", default=current_season(), help="Temporada, por ejemplo 2026-27")
     parser.add_argument("--type", default="Regular Season", choices=TYPES, help="Fase de la temporada")
+    parser.add_argument("--tarea", action="store_true", help="Envio diario sin ventana: clave en clave_ingesta.txt y resultado en nio_registro.txt")
     args = parser.parse_args()
+    if args.tarea:
+        start_task_log()
 
     try:
         from nba_api.stats.endpoints import leaguegamelog
@@ -143,10 +184,12 @@ def main():
         return 1
 
     secret = (os.environ.get("NIO_INGEST_SECRET") or "").strip()
+    if not secret and args.tarea:
+        secret = read_key_file()
     if not secret:
-        if not sys.stdin or not sys.stdin.isatty():
+        if args.tarea or not sys.stdin or not sys.stdin.isatty():
             # Unattended run (Programador de tareas): never wait for typing.
-            print("Falta la clave de ingesta. Revisa clave_ingesta.txt junto a nio_tarea_diaria.bat.")
+            print("Falta la clave de ingesta. Revisa clave_ingesta.txt en la carpeta de este programa.")
             return 1
         secret = getpass.getpass("Pega tu clave de ingesta (no se mostrara) y pulsa Enter: ").strip()
     if len(secret) < 24:
@@ -169,12 +212,19 @@ def main():
         print("La NBA no devolvio partidos para esa temporada y fase. Nada que enviar.")
         return 0
 
-    rows, skipped = [], []
+    rows, skipped, unfinished = [], [], set()
     for rec in frame.to_dict("records"):
+        if rec.get("WL") not in ("W", "L"):  # sin ganador todavia: el partido no ha terminado
+            unfinished.add(str(rec["GAME_ID"]))
+            continue
         row = to_row(rec, args.season, args.type)
         issue = problems(row)
         (skipped.append((row["player_name"], row["game_id"], issue)) if issue else rows.append(row))
 
+    # Primero lo mas reciente: si el envio se corta, lo que falta es lo antiguo, ya guardado.
+    rows.sort(key=lambda r: r["game_date"], reverse=True)
+    if unfinished:
+        print(f"{len(unfinished)} partidos sin terminar: se enviaran cuando acaben.")
     print(f"{len(rows)} registros validos de {len(frame)} descargados ({len(skipped)} descartados).")
     for name, game, issue in skipped[:10]:
         print(f"  Descartado: {name} {game}: {', '.join(issue)}")
@@ -190,8 +240,8 @@ def main():
             if exc.code == 401:
                 print("La clave no coincide con INGEST_SECRET en Vercel, o falta redesplegar tras crearla.")
             return 1
-        except urllib.error.URLError as exc:
-            print(f"No se pudo contactar con NioSports Pro: {exc.reason}")
+        except (OSError, http.client.HTTPException) as exc:
+            print(f"No se pudo contactar con NioSports Pro: {getattr(exc, 'reason', None) or exc}")
             return 1
         sent += result.get("stored", 0)
         print(f"  Lote {i // BATCH + 1}: {result.get('stored', 0)} guardados")
@@ -202,4 +252,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception:  # sin ventana nadie ve el error: que quede en el registro
+        traceback.print_exc()
+        sys.exit(1)

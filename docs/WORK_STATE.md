@@ -1,5 +1,10 @@
 # Punto de control — leer antes de continuar
 
+## VIGENTE — Envío diario de estadísticas NBA desde el PC (25 de diciembre de 2026)
+
+- Tarea de Windows activa desde el 23/12 (9:00 de Guayaquil). Dos envíos se cortaron: uno por conexión interrumpida (WinError 10054, sin reintentos) y otro porque se interrumpió el proceso.
+- `nio_nba_stats.py`: reintenta cada lote ante cortes, envía primero lo reciente, omite partidos sin terminar (`WL` vacío) y con `--tarea` funciona sin ventana. Probado con un servidor local simulado; **falta probarlo en el PC del propietario** y cambiar allí la acción de la tarea a `pythonw`.
+
 ## VIGENTE — Mejoras tras la auditoría (25 de diciembre de 2026)
 
 - Sin cuenta se ven Planes, Metodología, la página de error y, de la NBA, partidos, tendencias, estadísticas y clasificación.

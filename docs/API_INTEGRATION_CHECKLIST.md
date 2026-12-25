@@ -20,7 +20,7 @@ El propietario ve el estado de cada dato en Cuenta, «Estado del sistema».
 
 Comprobado el 13/11/2026: `stats.nba.com` y `cdn.nba.com` rechazan peticiones desde centros de datos (timeout desde Vercel, «Access Denied» desde el entorno de desarrollo). No se sortea ese bloqueo. Opciones reales:
 
-1. **Gratis**: la tarea programada del PC del propietario (`static/tools/nio_tarea_diaria.bat`), que sí puede leer la fuente oficial.
+1. **Gratis**: la tarea programada del PC del propietario (`static/tools/nio_nba_stats.py --tarea`, sin ventana; `nio_tarea_diaria.bat` sigue sirviendo para lanzarla a mano), que sí puede leer la fuente oficial.
 2. **De pago**: un proveedor de estadísticas por jugador que admita servidores y uso comercial. Tendría que entregar filas con la forma de `nba_player_games` (validación en `src/lib/server/nba-ingest.js`). Si sus identificadores de jugador y partido no son los oficiales de la NBA, hay que añadir una tabla de correspondencias antes de mezclar datos (trabajo pendiente y no trivial).
 
 ## 2. Variables de entorno
