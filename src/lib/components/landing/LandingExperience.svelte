@@ -4,18 +4,11 @@
   import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
   import Logo from '$lib/components/Logo.svelte';
   import NbaTodayBoard from '$lib/components/NbaTodayBoard.svelte';
-  import MatchAnalysis from './MatchAnalysis.svelte';
-
-  /** Next real match with its estimate, or null. */
-  export let featured = null;
 
   // `open`: visitors can use it without an account.
   const offer = [
-    { title: 'NBA', open: true, text: tr('Partidos, estadísticas y clasificación, y quién crece cuando falta la figura: con los partidos que lo sostienen.'), href: link('/sports/nba/tendencias') },
-    { title: tr('Fútbol'), open: true, text: tr('Probabilidad de cada resultado y goles esperados en nueve ligas, con enfrentamientos, casa y fuera y qué cambia sin el goleador.'), href: link('/deportes/futbol') },
-    { title: tr('Tenis'), open: true, text: tr('Dos jugadores frente a frente en ATP y WTA: nivel en cada superficie, historial entre ellos y ranking.'), href: link('/deportes/tenis') },
-    { title: tr('Béisbol'), open: true, text: tr('Ganador y carreras esperadas en la MLB según bateo, abridor, relevo y estadio, y qué bateador rinde contra quién.'), href: link('/deportes/mlb') },
-    { title: tr('Props de jugadores NBA'), open: false, text: tr('Acierto L5/L10/L20 y de temporada frente a la línea, local/visitante, con y sin un compañero, y la defensa del rival. Cada pantalla dice hasta qué día llegan los datos.'), href: '/sports/nba/props' },
+    { title: tr('Partidos y tendencias'), open: true, text: tr('Partidos, estadísticas y clasificación, y quién crece cuando falta la figura: con los partidos que lo sostienen.'), href: link('/sports/nba/tendencias') },
+    { title: tr('Props de jugadores'), open: false, text: tr('Acierto L5/L10/L20 y de temporada frente a la línea, local/visitante, con y sin un compañero, y la defensa del rival. Cada pantalla dice hasta qué día llegan los datos.'), href: '/sports/nba/props' },
     { title: tr('Props de equipo y totales'), open: false, text: tr('Puntos de cada equipo y total del partido frente a la línea real de las casas, además de primera mitad y primer cuarto.'), href: '/sports/nba/puntos' },
     { title: tr('Tu bankroll'), open: false, text: tr('Capital disponible, comprometido y beneficio separados. Un registro, no una casa de apuestas.'), href: '/bankroll' }
   ];
@@ -27,7 +20,6 @@
     <nav aria-label={tr('Secciones')}>
       <a href="#ofrece">{tr('Qué incluye')}</a>
       <a href="#principios">{tr('Cómo trabajamos')}</a>
-      <a href={link('/deportes')}>{tr('Deportes')}</a>
       <a href={link('/transparencia')}>{tr('Transparencia')}</a>
       <a href="#preguntas">{tr('Preguntas')}</a>
     </nav>
@@ -37,7 +29,7 @@
   <section class="hero" aria-labelledby="landing-title">
     <h1 id="landing-title">{tr('El partido,')}<br />{tr('explicado')}<br /><span>{tr('con datos.')}</span></h1>
     <div class="copy">
-      <p class="intro">{tr('Qué cambia cuando falta la figura, quién domina a quién y qué probabilidad tiene cada resultado, en cuatro deportes. Cada cifra dice su fuente y su fecha; si un dato falta, lo decimos.')}</p>
+      <p class="intro">{tr('Qué cambia en la NBA cuando falta la figura, quién domina a quién y qué probabilidad tiene cada jugador de superar su línea. Cada cifra dice su fuente y su fecha; si un dato falta, lo decimos.')}</p>
       <div class="actions">
         <a class="primary" href="/login?modo=registro">{tr('Crear cuenta gratis')}</a>
         <a class="secondary" href="#ofrece">{tr('Qué incluye')} <ArrowDown size={16} /></a>
@@ -47,7 +39,6 @@
 
   <div class="live"><NbaTodayBoard insight cta={{ href: link('/sports/nba/tendencias'), label: tr('Ver las tendencias de este partido') }} /></div>
 
-  {#if featured}<div><MatchAnalysis match={featured} /></div>{/if}
 
   <section class="offer" id="ofrece" aria-labelledby="offer-title">
     <h2 id="offer-title">{tr('Todo lo que puedes hacer hoy')}</h2>

@@ -1,5 +1,7 @@
 // Forecasts of the player and game models, and their published tests.
 export default {
+  'Mercado': 'Market',
+  'Total': 'Total',
   'Pérdidas': 'Turnovers',
   'Robos': 'Steals',
   'Tapones': 'Blocks',
@@ -22,7 +24,7 @@ export default {
   '{team} gana con {p}': '{team} wins with {p}',
   ' y hándicap de {spread}': ' and a {spread} spread',
   'Mediana entre casas, sin su margen.': 'Median across books, without their margin.',
-  '* En partidos no vistos de esta temporada no mejoró con claridad al promedio de la liga: tómalo como referencia.': '* On unseen games of this season it did not clearly beat the league average: take it as a reference.',
+  '* En partidos no vistos de esta temporada no ha demostrado mejorar al promedio de la liga: tómalo como referencia.': '* On unseen games of this season it has not proven better than the league average: take it as a reference.',
   'No conoce lesiones ni alineaciones. No es una recomendación de apuesta.': 'It does not know about injuries or lineups. It is not a betting recommendation.',
   'Margen': 'Margin',
   'Puntos del local': 'Home points',

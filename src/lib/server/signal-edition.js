@@ -9,8 +9,7 @@ import { MODEL } from '$lib/models/nba-props-model.js';
 import { loadForecasts } from './nba-forecast.js';
 import { withLocale } from '$lib/i18n/server.js';
 import { appendSeal, anchorSeal } from './seals.js';
-import { freshness } from '$lib/sports/core/freshness.js';
-import { SPORTS_CONFIG } from '$lib/sports/config.js';
+import { boxScoresFresh } from '$lib/nba/freshness.js';
 
 export async function readEdition(db, day) {
   const { data } = await db.from('nba_signal_editions').select('day, sealed_at, method, entries').eq('day', day).maybeSingle();
@@ -28,7 +27,7 @@ export async function ensureEdition(db, env, { now = Date.now() } = {}) {
     const board = await loadBoard(db, env.BALLDONTLIE_API_KEY, 0);
     if (!board.games.some(g => Date.parse(g.datetime) > now)) return { day, edition: null, reason: 'no_upcoming_games', created: false };
     const boxScoresThrough = board.players.reduce((m, p) => (p.games?.[0]?.[0] > m ? p.games[0][0] : m), '');
-    if (!freshness(SPORTS_CONFIG.nba.freshness.boxScores, boxScoresThrough, day).usable) return { day, edition: null, reason: 'data_stale', created: false };
+    if (!boxScoresFresh(boxScoresThrough, day)) return { day, edition: null, reason: 'data_stale', created: false };
     const forecasts = await loadForecasts(db, board, day);
     const store = supabaseStore(db);
     const apiKey = env.ODDS_API_KEY || '';

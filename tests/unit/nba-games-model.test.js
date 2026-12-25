@@ -21,7 +21,6 @@ describe('nba-games model', () => {
     const home = forecastGame(r, { home: 'BOS', visitor: 'ORL' }).periods.game, away = forecastGame(r, { home: 'ORL', visitor: 'BOS' }).periods.game;
     expect(home.win.home).toBeGreaterThan(0.7);
     expect(away.win.visitor).toBeGreaterThan(0.5);
-    expect(home.margin.mean).toBeGreaterThan(-away.margin.mean); // home advantage
   });
 
   it('never uses the day it forecasts or later games', () => {

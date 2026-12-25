@@ -4,7 +4,7 @@
   import { MIN_SAMPLE } from '$lib/stats/calibration.js';
   import { STATS } from '$lib/nba/props.js';
   import GamesBacktest from '$lib/components/GamesBacktest.svelte';
-  import { groupLabel, modelLabel, sportLabel } from '$lib/product/labels.js';
+  import { groupLabel, modelLabel } from '$lib/product/labels.js';
 
   // Public track record from the sealed ledger, plus each model's out-of-sample
   // backtest — always labelled as such and never mixed with published results.
@@ -14,8 +14,6 @@
     catch { state = 'unavailable'; }
   });
     const num = (v, d = 3) => fmtNum(v, d, d);
-  // Every sport that seals its forecasts, also while none has been decided.
-  $: sports = r ? ['nba', 'football', 'tennis'].map(id => ({ id, waiting: r.waiting?.[id] ?? 0, ...(r.bySport.find(g => g.key === id) ?? { total: 0, decided: 0, hitRate: null, hitRateCI: null, reference: null }) })) : [];
   $: weeks = (r?.byWeek ?? []).slice(0, 24);
   const ci = c => (c ? `${pct(c.low)} – ${pct(c.high)}` : '—');
   $: r = data?.record;
@@ -46,17 +44,13 @@
     {#if !r.overall.conclusive}
       <p class="warn" role="note"><b>{tr('Muestra insuficiente.')}</b> {tr('Hay {decided} pronósticos decididos de los {MIN_SAMPLE} mínimos. Las cifras se muestran para que puedas auditarlas, no como prueba de acierto.', { decided: r.overall.decided, MIN_SAMPLE })}</p>
     {/if}
-    <section class="block first" aria-labelledby="sport-title">
-      <h2 id="sport-title">{tr('Por deporte')}</h2>
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-      <div class="scroller" tabindex="0" role="region" aria-label={tr('Rendimiento por deporte')}>
-        <table>
-          <thead><tr><th scope="col">{tr('Deporte')}</th><th scope="col">{tr('Acierto')}</th><th scope="col">{tr('IC 95 %')}</th><th scope="col">{tr('Decididos')}</th><th scope="col">{tr('Sellados sin resultado')}</th><th scope="col">{tr('Regla simple')}</th></tr></thead>
-          <tbody>{#each sports as s}<tr><th scope="row">{sportLabel(s.id)}</th><td class="rate">{s.decided ? pct(s.hitRate, 0) : '—'}</td><td>{ci(s.hitRateCI)}</td><td>{fmtNum(s.decided, 0)}</td><td>{fmtNum(s.waiting + (s.pending ?? 0), 0)}</td><td>{s.reference ? tr('{rate} eligiendo siempre al local', { rate: pct(s.reference.hitRate, 0) }) : '—'}</td></tr>{/each}</tbody>
-        </table>
-      </div>
-      <p class="muted small">{tr('No compares los porcentajes de un deporte con los de otro: en fútbol hay tres resultados posibles y en los demás, dos. En fútbol y tenis sellamos todos los partidos que el modelo puede estimar, sin elegirlos.')}</p>
+    <section class="tiles" aria-label={tr('Resumen')}>
+      <div class="tile"><small>{tr('Publicados')}</small><b>{r.overall.total}</b><em>{tr('{seals} ediciones · {hiddenSeals} aún ocultas', { seals: r.seals, hiddenSeals: r.hiddenSeals })}</em></div>
+      <div class="tile"><small>{tr('Acertados')}</small><b class="hit">{r.overall.hit}</b><em>{tr('Fallados {miss}', { miss: r.overall.miss })}</em></div>
+      <div class="tile"><small>{tr('Anulados / empate')}</small><b>{r.overall.void + r.overall.push}</b><em>{tr('Pendientes {pending}', { pending: r.overall.pending })}</em></div>
+      <div class="tile"><small>{tr('Tasa de acierto')}</small><b>{pct(r.overall.hitRate)}</b><em>{tr('IC 95 %: {hitRateCI}', { hitRateCI: ci(r.overall.hitRateCI) })}</em></div>
     </section>
+    {#if r.otherSports}<p class="muted small">{trn(r.otherSports, 'El registro sellado conserva {n} pronóstico de fútbol de antes de dedicarnos solo a la NBA. Sigue a la vista en la verificación y no cuenta en estas cifras.', 'El registro sellado conserva {n} pronósticos de fútbol de antes de dedicarnos solo a la NBA. Siguen a la vista en la verificación y no cuentan en estas cifras.')}</p>{/if}
 
     {#if weeks.length}
       <section class="block" aria-labelledby="week-title">
@@ -64,20 +58,12 @@
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div class="scroller" tabindex="0" role="region" aria-label={tr('Rendimiento por semana')}>
           <table>
-            <thead><tr><th scope="col">{tr('Semana del')}</th><th scope="col">{tr('Deporte')}</th><th scope="col">{tr('Acertados')}</th><th scope="col">{tr('Decididos')}</th><th scope="col">{tr('Acierto')}</th><th scope="col">{tr('IC 95 %')}</th></tr></thead>
-            <tbody>{#each weeks as g}<tr><th scope="row">{date(g.week)}</th><td>{sportLabel(g.sport)}</td><td>{g.hit}</td><td>{g.decided}</td><td>{g.decided ? pct(g.hitRate, 0) : '—'}</td><td>{ci(g.hitRateCI)}</td></tr>{/each}</tbody>
+            <thead><tr><th scope="col">{tr('Semana del')}</th><th scope="col">{tr('Acertados')}</th><th scope="col">{tr('Decididos')}</th><th scope="col">{tr('Acierto')}</th><th scope="col">{tr('IC 95 %')}</th></tr></thead>
+            <tbody>{#each weeks as g}<tr><th scope="row">{date(g.week)}</th><td>{g.hit}</td><td>{g.decided}</td><td>{g.decided ? pct(g.hitRate, 0) : '—'}</td><td>{ci(g.hitRateCI)}</td></tr>{/each}</tbody>
           </table>
         </div>
       </section>
     {/if}
-
-    <h2 class="all">{tr('Todo junto')}</h2>
-    <section class="tiles" aria-label={tr('Resumen')}>
-      <div class="tile"><small>{tr('Publicados')}</small><b>{r.overall.total}</b><em>{tr('{seals} ediciones · {hiddenSeals} aún ocultas', { seals: r.seals, hiddenSeals: r.hiddenSeals })}</em></div>
-      <div class="tile"><small>{tr('Acertados')}</small><b class="hit">{r.overall.hit}</b><em>{tr('Fallados {miss}', { miss: r.overall.miss })}</em></div>
-      <div class="tile"><small>{tr('Anulados / empate')}</small><b>{r.overall.void + r.overall.push}</b><em>{tr('Pendientes {pending}', { pending: r.overall.pending })}</em></div>
-      <div class="tile"><small>{tr('Tasa de acierto')}</small><b>{pct(r.overall.hitRate)}</b><em>{tr('IC 95 %: {hitRateCI}', { hitRateCI: ci(r.overall.hitRateCI) })}</em></div>
-    </section>
 
     <section class="block" aria-labelledby="cal-title">
       <h2 id="cal-title">{tr('Calibración')}</h2>
@@ -164,9 +150,6 @@
   .state, .muted { color: var(--nio-muted); line-height: 1.55; }
   .small { font-size: 12px; }
   .warn { padding: 12px 14px; border-radius: 12px; background: var(--nio-gold-soft); border: 1px solid var(--nio-gold-border); font-size: 13px; line-height: 1.55; margin: 0 0 16px; }
-  .first { border-top: 0; padding-top: 0; margin-top: 0; }
-  .rate { font-family: var(--font-display); font-weight: 800; font-size: 24px; line-height: 1; }
-  .all { margin-top: 34px; }
   .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
   .tile { border: 1px solid var(--nio-border); border-radius: 14px; background: var(--nio-surface); padding: 14px; display: grid; gap: 2px; }
   .tile small { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--nio-muted); font-weight: 600; }

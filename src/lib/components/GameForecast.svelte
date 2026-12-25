@@ -33,12 +33,12 @@
   <p class="margin">{period === 'game' ? tr('Probabilidad de ganar.') : tr('Probabilidad de ganar el periodo.')} {tr('Margen esperado: {team} por {points}.', { team: favourite, points: points(Math.abs(forecast.margin.mean)) })}</p>
   <table>
     <thead><tr><th scope="col"><span class="sr-only">{tr('Mercado')}</span></th><th scope="col">{tr('Espera')}</th><th scope="col">{side === 'under' ? tr('Menos de') : tr('Más de')}</th></tr></thead>
-    <tbody>{#each rows as r (r.id)}<tr><th scope="row">{r.label}{#if !r.proven}<sup aria-hidden="true">*</sup><span class="sr-only"> ({tr('sin mejora demostrada')})</span>{/if}</th><td>{points(r.mean)}</td><td>{#if r.p != null}<b>{share(r.p)}</b> <small>{num(r.line, 0, 1)}</small>{:else}—{/if}</td></tr>{/each}</tbody>
+    <tbody>{#each rows as r (r.id)}<tr><th scope="row">{r.label}{#if !r.proven}<sup aria-hidden="true">*</sup><span class="sr-only"> ({tr('sin mejora demostrada')})</span>{/if}</th><td>{points(r.mean)}</td><td>{#if r.p != null}<b>{share(r.p)}</b> <small>{num(r.line)}</small>{:else}—{/if}</td></tr>{/each}</tbody>
   </table>
   {#if market?.homeChance != null}
     <p class="books"><b>{tr('Las casas:')}</b> {tr('{team} gana con {p}', { team: game.home, p: share(market.homeChance) })}{#if market.spread != null}{tr(' y hándicap de {spread}', { spread: signed(market.spread) })}{/if}. {tr('Mediana entre casas, sin su margen.')}</p>
   {/if}
-  <p class="note">{#if rows.some(r => !r.proven)}{tr('* En partidos no vistos de esta temporada no mejoró con claridad al promedio de la liga: tómalo como referencia.')}{' '}{/if}{tr('No conoce lesiones ni alineaciones. No es una recomendación de apuesta.')} <a href={link('/transparencia')}>{tr('Ver resultados')}</a></p>
+  <p class="note">{#if rows.some(r => !r.proven)}{tr('* En partidos no vistos de esta temporada no ha demostrado mejorar al promedio de la liga: tómalo como referencia.')}{' '}{/if}{tr('No conoce lesiones ni alineaciones. No es una recomendación de apuesta.')} <a href={link('/transparencia')}>{tr('Ver resultados')}</a></p>
 </section>
 
 <style>

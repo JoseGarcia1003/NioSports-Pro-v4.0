@@ -1,14 +1,12 @@
 <script>
   import { tr, appPath } from '$lib/i18n';
   import { PUBLIC_PATHS } from '$lib/i18n/locale.js';
-  import '$lib/styles/premium.css';
   import '$lib/styles/product.css';
   import { onMount } from 'svelte';
   import { onNavigate } from '$app/navigation';
   import '$lib/styles/tokens.css';
   import '$lib/styles/fonts.css';
   import '$lib/styles/brand.css';
-  import '$lib/styles/animations.css';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
 
@@ -18,7 +16,6 @@
   import ToastContainer from '$lib/components/ToastContainer.svelte';
   import UpdateNotice from '$lib/components/UpdateNotice.svelte';
   import PageMeta from '$lib/components/PageMeta.svelte';
-
 
   import { authStore, isAuthenticated, authLoading } from '$lib/stores/auth';
   import { loadSubscription, resetSubscription } from '$lib/stores/subscription';
@@ -90,7 +87,6 @@
 <PageMeta />
 
 <div class="app">
-  
   <!-- Member routes while the session is still unknown: visitors see the loader;
        returning members (html[data-session], set before first paint) see the page
        shell immediately. Private data requests wait for the session on their own. -->
@@ -128,10 +124,8 @@
 </div>
 
 <style>
-:global([data-theme="dark"]) {
+  :global([data-theme="dark"]) {
     --color-bg-base: var(--nio-page);
-    --color-bg: var(--nio-surface);
-    --color-bg-card: rgba(255,255,255,0.04);
     --color-bg-elevated: rgba(255,255,255,0.07);
     --color-border: rgba(255,255,255,0.08);
     --color-border-hover: rgba(255,255,255,0.16);
@@ -139,28 +133,10 @@
     --color-text-secondary: rgba(255,255,255,0.7);
     --color-text-muted: var(--nio-muted);
     --color-accent: var(--nio-accent);
-    --color-accent-hover: var(--nio-accent-hover);
-    --color-accent-glow: rgba(213,180,107,0.16);
-    --color-accent-gradient: var(--nio-gold-gradient);
-    --color-cta: var(--nio-gold);
-    --color-cta-hover: var(--nio-accent-hover);
-    --color-cta-gradient: var(--nio-gold-gradient);
-    --color-success: var(--nio-hit);
-    --color-warning: var(--nio-gold);
-    --color-error: var(--nio-miss);
-    --color-gold: var(--nio-gold);
-    --color-gold-glow: rgba(213,180,107,0.15);
-    --shadow-card: 0 2px 12px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.05);
-    --shadow-elevated: 0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.06);
-    --glass-bg: rgba(17,24,39,0.8);
-    --glass-border: rgba(255,255,255,0.1);
-    --glass-blur: blur(20px);
   }
 
   :global([data-theme="light"]) {
     --color-bg-base: var(--nio-page);
-    --color-bg: #ffffff;
-    --color-bg-card: rgba(7,22,43,0.03);
     --color-bg-elevated: rgba(7,22,43,0.05);
     --color-border: rgba(7,22,43,0.1);
     --color-border-hover: rgba(7,22,43,0.2);
@@ -168,22 +144,6 @@
     --color-text-secondary: #334155;
     --color-text-muted: var(--nio-muted);
     --color-accent: var(--nio-accent);
-    --color-accent-hover: var(--nio-accent-hover);
-    --color-accent-glow: rgba(137,98,25,0.12);
-    --color-accent-gradient: var(--nio-gold-gradient);
-    --color-cta: var(--nio-accent);
-    --color-cta-hover: var(--nio-gold);
-    --color-cta-gradient: var(--nio-gold-gradient);
-    --color-success: var(--nio-hit);
-    --color-warning: var(--nio-accent);
-    --color-error: var(--nio-miss);
-    --color-gold: var(--nio-accent);
-    --color-gold-glow: rgba(137,98,25,0.1);
-    --shadow-card: 0 2px 12px rgba(7,22,43,0.06), 0 0 0 1px rgba(7,22,43,0.08);
-    --shadow-elevated: 0 8px 32px rgba(7,22,43,0.1), 0 0 0 1px rgba(7,22,43,0.1);
-    --glass-bg: rgba(255,255,255,0.85);
-    --glass-border: rgba(7,22,43,0.12);
-    --glass-blur: blur(20px);
   }
 
   :global(*, *::before, *::after) {
@@ -242,12 +202,6 @@
   @media (max-width: 768px) {
     .app-main--with-bottom {
       padding-bottom: 72px;
-    }
-  }
-
-  @media (max-width: 480px) {
-    .app-main--with-nav {
-      padding-top: 64px;
     }
   }
 

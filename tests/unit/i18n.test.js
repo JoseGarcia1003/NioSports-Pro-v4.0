@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { appPath, clock, day, loadMessages, locale, num, pct, setLocale, tr, trn, trText, usd } from '../../src/lib/i18n/index.js';
 import { DEFAULT_ZONE, PUBLIC_PATHS, enPath, isPublicEnPath, pickLocale, pickTag, validZone } from '../../src/lib/i18n/locale.js';
@@ -16,10 +17,10 @@ import { files, scanAll } from '../../scripts/i18n/scan.mjs';
 // Spanish outside tr() that is right as it is: never shown to visitors, sample
 // names, or written in Spanish on purpose. Anything else is a forgotten text.
 const NOT_INTERFACE = [
-  'src/hooks.server.js', 'src/lib/ai/', 'src/routes/api/ai/', 'src/lib/models/', 'src/lib/server/', 'src/lib/data/contract.js',
-  'src/lib/nba/season.js', 'src/lib/tennis/demo.js', 'src/lib/sports/football/', 'src/lib/sports/mlb/', 'src/lib/components/sport/mlb/MlbSource.svelte', 'src/lib/components/sport/mlb/MlbTable.svelte', 'src/lib/tennis/domain.js', 'src/lib/sports/providers/index.js',
+  'src/hooks.server.js', 'src/lib/ai/', 'src/routes/api/ai/', 'src/lib/models/', 'src/lib/server/',
+  'src/lib/nba/season.js',
   'src/lib/product/page-meta.js', 'src/lib/components/PageMeta.svelte', 'src/lib/components/LanguageSwitch.svelte', 'src/lib/components/NbaWorkspace.svelte',
-  'src/routes/api/public/', 'src/routes/api/stripe/portal/', 'src/routes/api/tennis/sync/', 'src/routes/sports/nba/props/+page.js'
+  'src/routes/api/public/', 'src/routes/api/stripe/portal/', 'src/routes/sports/nba/props/+page.js'
 ];
 const scan = scanAll();
 const placeholders = text => [...text.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join();

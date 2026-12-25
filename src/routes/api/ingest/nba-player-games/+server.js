@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { adminDatabase } from '$lib/server/entitlements.js';
 import { authorized, parseBatch } from '$lib/server/nba-ingest.js';
-import { recordRun } from '$lib/server/sync.js';
+import { recordRun } from '$lib/server/ingest-runs.js';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 

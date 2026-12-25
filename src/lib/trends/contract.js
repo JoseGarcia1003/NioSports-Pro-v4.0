@@ -1,8 +1,8 @@
-// Shared trend record for every sport (contract v1). Pure: it stores what was
+// NBA trend record (contract v1). Pure: it stores what was
 // observed, what it is compared with, the games behind it and how many
 // comparisons were made. Texts travel as key + params (see text.js).
 
-export const KINDS = Object.freeze(['vs_opponent', 'h2h', 'venue', 'absence_team', 'absence_player', 'form', 'rest', 'split', 'goals', 'surface', 'decider', 'tiebreak']);
+export const KINDS = Object.freeze(['vs_opponent', 'h2h', 'venue', 'absence_team', 'absence_player']);
 export const STRENGTHS = Object.freeze(['solid', 'emerging', 'anecdotal']);
 
 const finite = Number.isFinite;
@@ -81,7 +81,7 @@ export function validateTrend(t) {
   const issues = [];
   const check = (ok, name) => { if (!ok) issues.push(name); };
   check(text(t.id), 'id');
-  check(['nba', 'football', 'tennis', 'mlb'].includes(t.sport), 'sport');
+  check(t.sport === 'nba', 'sport');
   check(KINDS.includes(t.kind), 'kind');
   check(['player', 'team'].includes(t.subject?.type) && t.subject.id != null && text(t.subject.name), 'subject');
   check(text(t.metric), 'metric');

@@ -3,7 +3,6 @@
  import { isAuthenticated } from '$lib/stores/auth';
  import LandingExperience from '$lib/components/landing/LandingExperience.svelte';
  import Today from './today/+page.svelte';
- export let data;
 </script>
-<svelte:head><title>{tr('NioSports Pro · Deportes, análisis y bankroll')}</title></svelte:head>
-{#if $isAuthenticated}<Today/>{:else}<LandingExperience featured={data.featured}/>{/if}
+<svelte:head><title>{tr('NioSports Pro · Análisis NBA y bankroll')}</title></svelte:head>
+{#if $isAuthenticated}<Today/>{:else}<LandingExperience/>{/if}

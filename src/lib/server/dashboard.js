@@ -9,8 +9,7 @@ import { gateEdition, gatingEnabled } from './access.js';
 import { getEntitlements } from './entitlements.js';
 import { dayFor } from './nba-props.js';
 import { bankrollMetrics } from '$lib/bankroll/metrics.js';
-import { freshness } from '$lib/sports/core/freshness.js';
-import { SPORTS_CONFIG } from '$lib/sports/config.js';
+import { boxScoresFresh } from '$lib/nba/freshness.js';
 
 const soft = async promise => { try { return await promise; } catch { return null; } };
 
@@ -50,7 +49,7 @@ async function dataBlock(db, day) {
   const { data, error } = await db.from('nba_player_games').select('game_date').order('game_date', { ascending: false }).limit(1).maybeSingle();
   if (error) throw new Error('data');
   const through = data?.game_date ?? null;
-  return { boxScoresThrough: through, fresh: freshness(SPORTS_CONFIG.nba.freshness.boxScores, through, day).usable };
+  return { boxScoresThrough: through, fresh: boxScoresFresh(through, day) };
 }
 
 export async function buildDashboard(db, uid, env, now = Date.now()) {

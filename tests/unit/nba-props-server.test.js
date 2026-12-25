@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('$env/dynamic/public', () => ({ env: { PUBLIC_FIREBASE_PROJECT_ID: 'niosports-test' } }));
-import { selectPlayers, scheduleFor } from '../../src/lib/server/nba-props.js';
+import { selectPlayers } from '../../src/lib/server/nba-props.js';
+import { fetchSchedule } from '../../src/lib/server/nba-schedule.js';
 
 const game = (min, season = '2026-27') => ['2026-10-30', 'HOU', true, min, 20, 5, 3, 2, season, 'MIL'];
 const games = [{ id: 7, home: 'MIL', visitor: 'CLE' }];
@@ -18,10 +19,10 @@ describe('props board selection', () => {
     expect(out[0]).toMatchObject({ opp: 'CLE', home: true, gameId: 7, minutesL5: 33 });
   });
 
-  it('maps the provider schedule and fails loudly on errors', async () => {
+  it('reads the provider schedule and fails loudly on errors', async () => {
     const ok = async () => new Response(JSON.stringify({ data: [{ id: 1, datetime: 'x', status_state: 'scheduled', home_team: { abbreviation: 'ORL', full_name: 'Orlando Magic' }, visitor_team: { abbreviation: 'BOS', full_name: 'Boston Celtics' } }] }));
-    expect((await scheduleFor('2026-11-01', 'k', ok))[0]).toMatchObject({ home: 'ORL', visitor: 'BOS' });
-    await expect(scheduleFor('2026-11-01', 'k', async () => new Response('{}', { status: 401 }))).rejects.toThrow('schedule 401');
+    expect((await fetchSchedule('2026-11-01', 'k', ok))[0]).toMatchObject({ home_team: { abbreviation: 'ORL' }, visitor_team: { abbreviation: 'BOS' } });
+    await expect(fetchSchedule('2026-11-01', 'k', async () => new Response('{}', { status: 401 }))).rejects.toThrow('schedule 401');
   });
 });
 

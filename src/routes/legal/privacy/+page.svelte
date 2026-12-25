@@ -39,10 +39,10 @@
       <h2>{tr('3. Terceros')}</h2>
       <ul>
         <li><strong>Firebase (Google):</strong> {tr('autenticación')}</li>
-        <li><strong>Supabase:</strong> {tr('base de datos (servidores AWS us-east-1)')}</li>
+        <li><strong>Supabase:</strong> {tr('base de datos (servidores AWS us-west-2)')}</li>
         <li><strong>Stripe:</strong> {tr('procesamiento de pagos')}</li>
         <li><strong>{tr('Sentry:')}</strong> {tr('monitoreo de errores, solo si se activa (hoy no lo está)')}</li>
-        <li><strong>{tr('Vercel / Railway:')}</strong> {tr('infraestructura de hosting')}</li>
+        <li><strong>Vercel:</strong> {tr('infraestructura de hosting')}</li>
       </ul>
     </section>
 

@@ -3,9 +3,6 @@ import { defineConfig } from 'vite';
 import { SvelteKitPWA } from '@vite-pwa/sveltekit';
 
 export default defineConfig({
-  // src/lib/data/contract.js imports ml/contracts/dictionary.json; SvelteKit's dev
-  // server only serves src/ by default, so /today, /sports/nba and /tennis returned 500 in dev.
-  server: { fs: { allow: ['ml/contracts'] } },
   // @sentry/sveltekit 10 re-exports its Vite plugin from the server entry that
   // hooks.server.js imports. Left external, adapter-vercel 6 (@vercel/nft 1.x)
   // follows the plugin's require('vite') and ships Vite, rolldown, the Node
@@ -23,7 +20,7 @@ export default defineConfig({
       manifest: {
         name: 'NioSports Pro',
         short_name: 'NioSports',
-        description: 'Props NBA, tenis y bankroll con datos verificables.',
+        description: 'Análisis NBA, props y bankroll con datos verificables.',
         theme_color: '#0a0c10',
         background_color: '#0a0c10',
         display: 'standalone',

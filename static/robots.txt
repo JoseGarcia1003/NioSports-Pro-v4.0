@@ -2,6 +2,5 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /bankroll
-Disallow: /tracking
 
 Sitemap: https://nio-sports-pro-v4-0.vercel.app/sitemap.xml

@@ -4,7 +4,7 @@
 // minute: every run is capped, and a database lock spaces out the on-demand ones.
 import { seasonLabel, toResult } from '$lib/nba/results.js';
 import { seasonFor } from '$lib/nba/season.js';
-import { recordRun } from './sync.js';
+import { recordRun } from './ingest-runs.js';
 import { supabaseStore } from './odds-cache.js';
 import { readAll } from './paged.js';
 
