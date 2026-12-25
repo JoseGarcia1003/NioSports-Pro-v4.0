@@ -9,16 +9,16 @@ create or replace view public.nba_complete_player_games with (security_invoker =
     select g.game_id, g.game_date, g.team, g.opponent, sum(g.minutes) as minutes, sum(g.pts) as pts
     from public.nba_player_games g
     group by g.game_id, g.game_date, g.team, g.opponent
-  ), complete as (
+  ), incomplete as (
     select s.game_id
     from sides s
     left join public.nba_results h on h.game_date = s.game_date and h.home = s.team and h.visitor = s.opponent
     left join public.nba_results v on v.game_date = s.game_date and v.visitor = s.team and v.home = s.opponent
     group by s.game_id
-    having count(*) = 2 and min(s.minutes) >= 235
-      and bool_and(s.pts = coalesce(h.home_pts, v.visitor_pts, s.pts))
+    having count(*) <> 2 or min(s.minutes) < 235
+      or bool_or(s.pts <> coalesce(h.home_pts, v.visitor_pts, s.pts))
   )
-  select g.* from public.nba_player_games g where g.game_id in (select c.game_id from complete c);
+  select g.* from public.nba_player_games g where g.game_id not in (select i.game_id from incomplete i);
 
 revoke all on public.nba_complete_player_games from public, anon, authenticated;
 grant select on public.nba_complete_player_games to service_role;
