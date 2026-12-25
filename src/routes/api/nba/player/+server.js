@@ -15,13 +15,13 @@ export async function GET({ url, request }) {
   const db = adminDatabase();
   const { data, error } = await db
     .from('nba_complete_player_games')
-    .select('game_id, game_date, opponent, is_home, minutes, pts, reb, ast, fg3m, season, team')
+    .select('game_id, game_date, opponent, is_home, minutes, pts, reb, ast, fg3m, season, team, tov, stl, blk')
     .eq('player_id', id)
     .order('game_date', { ascending: false })
     .limit(250);
   if (error) return json({ error: 'stats_unavailable' }, { status: 503 });
   const rows = data || [];
-  const games = rows.map(g => [g.game_date, g.opponent, g.is_home, Number(g.minutes), g.pts, g.reb, g.ast, g.fg3m, g.season, g.team, g.game_id]);
+  const games = rows.map(g => [g.game_date, g.opponent, g.is_home, Number(g.minutes), g.pts, g.reb, g.ast, g.fg3m, g.season, g.team, g.game_id, g.tov, g.stl, g.blk]);
 
   // Teammates are optional context: a failure here never hides the history.
   let teammates = null;

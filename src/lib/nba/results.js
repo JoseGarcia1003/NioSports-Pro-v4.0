@@ -57,9 +57,9 @@ export function standingRows(results) {
 }
 
 const half = p => (p ? p[0] + p[1] : null);
-/** Compact tuple for the board: [date, opp, home, for, against, season, q1For, q1Against, h1For, h1Against]. */
+/** Compact tuple for the board: [date, opp, home, for, against, season, q1For, q1Against, h1For, h1Against, then for and against of q2, q3 and q4]. */
 export const toTuple = g => [g.game_date, g.opponent, g.is_home, g.pts, g.opp_pts, g.season,
-  g.own?.[0] ?? null, g.opp?.[0] ?? null, half(g.own), half(g.opp)];
+  g.own?.[0] ?? null, g.opp?.[0] ?? null, half(g.own), half(g.opp), ...[1, 2, 3].flatMap(i => [g.own?.[i] ?? null, g.opp?.[i] ?? null])];
 
 /** { [team]: tuples newest first }, completed with older box-score games when the season is short. */
 export function recentByTeam(results, teams, older = null, limit = 20) {

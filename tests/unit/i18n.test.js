@@ -8,7 +8,8 @@ import { analyseProp } from '../../src/lib/nba/analysis.js';
 import { toGame } from '../../src/lib/nba/props.js';
 import en from '../../src/lib/i18n/en.js';
 import es from '../../src/lib/i18n/es.js';
-import evaluation from '../../src/lib/models/evaluations/nba-props-1.1.0.json';
+import evaluation from '../../src/lib/models/evaluations/nba-props-2.0.0.json';
+import gamesEvaluation from '../../src/lib/models/evaluations/nba-games-1.0.0.json';
 import { readFileSync } from 'node:fs';
 import { files, scanAll } from '../../scripts/i18n/scan.mjs';
 
@@ -33,7 +34,7 @@ describe('dictionary', () => {
     expect(missing).toEqual([]);
   });
   it('covers the texts that come from the published model evaluation', () => {
-    for (const text of [evaluation.protocol, evaluation.line, ...evaluation.limitations]) expect(en).toHaveProperty([text]);
+    for (const text of [evaluation.protocol, evaluation.line, ...evaluation.limitations, gamesEvaluation.protocol, ...gamesEvaluation.limitations]) expect(en).toHaveProperty([text]);
   });
   it('keeps the same data in both languages', () => {
     const different = Object.entries(en).filter(([key, text]) => placeholders(es[key] ?? key) !== placeholders(text)).map(([key]) => key);

@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import { MIN_SAMPLE } from '$lib/stats/calibration.js';
   import { STATS } from '$lib/nba/props.js';
+  import GamesBacktest from '$lib/components/GamesBacktest.svelte';
   import { groupLabel, modelLabel, sportLabel } from '$lib/product/labels.js';
 
   // Public track record from the sealed ledger, plus each model's out-of-sample
@@ -20,6 +21,7 @@
   $: r = data?.record;
   $: m = data?.models?.[0];
   $: bt = m?.backtest;
+  $: games = data?.models?.[1];
   $: tests = bt ? [{ title: tr('Periodo de prueba'), ...bt.test }] : [];
   const date = d => day(d, { dateStyle: 'medium' });
   // Reliability chart geometry (0..1 on both axes).
@@ -147,6 +149,7 @@
         <ul>{#each m.changelog as c}<li>{tr(c)}</li>{/each}</ul>
       </section>
     {/if}
+    {#if games?.backtest}<GamesBacktest model={games} />{/if}
   {/if}
 </div>
 

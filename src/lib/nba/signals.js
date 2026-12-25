@@ -7,9 +7,9 @@ import { toGame, hitRate, sided } from './props.js';
 import { analyseProp } from './analysis.js';
 import { playerKey } from '$lib/product/teams.js';
 import { probabilityFor } from '$lib/models/nba-props-model.js';
-import { MIN_PROBABILITY, MAX_SIGNALS } from './signal-policy.js';
+import { MIN_PROBABILITY, MAX_SIGNALS, MIN_BOOKS } from './signal-policy.js';
 
-export const SIGNAL_METHOD = 'reading-model-v2';
+export const SIGNAL_METHOD = 'reading-model-v3';
 export { MAX_SIGNALS };
 
 /**
@@ -24,7 +24,7 @@ export function buildSignals({ players, market, games, defense = null, forecasts
     const tip = start.get(p.gameId);
     if (!Number.isFinite(tip) || tip <= now) continue; // sealed only before tip-off
     const m = market?.[playerKey(p.name)];
-    if (!m || !Number.isFinite(m.consensus)) continue;
+    if (!m || !Number.isFinite(m.consensus) || m.books.length < MIN_BOOKS) continue;
     const history = p.games.map(toGame);
     const dist = forecasts.get(p.id)?.pts;
     if (!dist) continue; // no probability, no signal

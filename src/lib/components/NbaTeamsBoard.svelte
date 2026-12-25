@@ -4,23 +4,26 @@
   import { startLabel } from '$lib/product/teams.js';
   import { duelStyle } from '$lib/product/duel.js';
   import LineStrip from './LineStrip.svelte';
+  import GameForecast from './GameForecast.svelte';
   import { toTeamGame, rateVs, mean, teamReferenceLine, marketTotalFor, PERIODS, forPeriod } from '$lib/nba/team-props.js';
 
   /** Board games ({id, home, visitor, homeName, visitorName, datetime}). */
   export let games = [];
   /** { [team]: [[date, opp, home, pf, pa, season], ...] } newest first. */
   export let teams = null;
+  /** Model forecasts by game id (server/nba-forecast.js), when the data is recent. */
+  export let forecasts = null;
   export let gameFilter = 'all';
   export let side = 'over';
   export let through = null;
   export let source = null;
 
-  // Full game, first half or first quarter; only the full game has a market line.
+  // Full game, first half or one quarter; only the full game has a market line.
   let period = 'game';
   $: hasPeriods = Object.values(teams || {}).some(list => list.some(t => t[6] != null));
   $: if (!hasPeriods) period = 'game';
-  const POINTS_TEXT = { game: tr('Puntos de cada equipo y total del partido'), h1: tr('Puntos de cada equipo y total de la 1.ª mitad'), q1: tr('Puntos de cada equipo y total del 1.er cuarto') };
-  const TOTAL_TEXT = { game: tr('Total del partido'), h1: tr('Total de la 1.ª mitad'), q1: tr('Total del 1.er cuarto') };
+  const POINTS_TEXT = { game: tr('Puntos de cada equipo y total del partido'), h1: tr('Puntos de cada equipo y total de la 1.ª mitad'), q1: tr('Puntos de cada equipo y total del 1.er cuarto'), q2: tr('Puntos de cada equipo y total del 2.º cuarto'), q3: tr('Puntos de cada equipo y total del 3.er cuarto'), q4: tr('Puntos de cada equipo y total del 4.º cuarto') };
+  const TOTAL_TEXT = { game: tr('Total del partido'), h1: tr('Total de la 1.ª mitad'), q1: tr('Total del 1.er cuarto'), q2: tr('Total del 2.º cuarto'), q3: tr('Total del 3.er cuarto'), q4: tr('Total del 4.º cuarto') };
   const longDate = d => new Date(`${d}T12:00:00Z`).toLocaleDateString(intlTag(), { day: 'numeric', month: 'long' });
 
   // Market game totals (cached server-side; no credits per visit).
@@ -50,7 +53,7 @@
     .filter(g => gameFilter === 'all' || String(g.id) === gameFilter)
     .map(g => {
       const away = teamSample(g.visitor, period), home = teamSample(g.home, period);
-      const market = period === 'game' ? marketTotalFor(g, totals) : null;
+      const books = marketTotalFor(g, totals), market = period === 'game' ? books : null;
       const totalKey = `${g.id}:${period}:total`;
       const refTotal = teamReferenceLine([...away, ...home].sort((a, b) => b.date.localeCompare(a.date)).map(x => x.total));
       const totalLine = overrides[totalKey] ?? market?.point ?? refTotal;
@@ -64,7 +67,7 @@
           avg: mean(sample.map(x => x.pf), 10), oppAllows: mean(oppSample.map(x => x.pa), 10),
           totals: WINDOWS.map(([label, n]) => [label, rateVs(sample.map(x => x.total), totalLine, n)]) };
       });
-      return { g, market, totalKey, totalLine, totalCustom: totalKey in overrides, rows };
+      return { g, market, forecast: forecasts?.games?.[g.id]?.periods?.[period] ?? null, totalKey, totalLine, totalCustom: totalKey in overrides, rows };
     });
 </script>
 
@@ -93,6 +96,11 @@
             <h2><span>{c.g.visitor}</span><span class="sr-only"> {tr('en')} </span><span>{c.g.home}</span></h2>
             <small>{startLabel(c.g, timeFormat)}</small>
           </header>
+
+          {#if c.forecast}
+            <GameForecast game={c.g} forecast={c.forecast} proven={forecasts.proven[period]} market={c.market} {period} {side}
+              lines={{ total: c.totalLine, visitor: c.rows[0].line, home: c.rows[1].line }} />
+          {/if}
 
           <div class="block">
             <div class="block-head">
@@ -186,8 +194,8 @@
   .rate.miss b { color: var(--nio-miss); }
   .hint { margin: 0; font-size: 13px; color: var(--nio-muted); line-height: 1.5; }
   .state { color: var(--nio-muted); }
-  .segment { display: inline-flex; padding: 3px; border-radius: 13px; border: 1px solid var(--nio-border); background: var(--nio-surface); }
-  .segment button { min-height: var(--tap, 44px); padding: 0 14px; border-radius: 10px; border: 0; background: none; color: var(--nio-muted); font: 600 14px/1 var(--font-sans); cursor: pointer; transition: background-color .18s, color .18s; }
+  .segment { display: inline-flex; max-width: 100%; overflow-x: auto; padding: 3px; border-radius: 13px; border: 1px solid var(--nio-border); background: var(--nio-surface); }
+  .segment button { flex: none; min-height: var(--tap, 44px); padding: 0 14px; border-radius: 10px; border: 0; background: none; color: var(--nio-muted); font: 600 14px/1 var(--font-sans); cursor: pointer; transition: background-color .18s, color .18s; }
   .segment button.on { background: var(--nio-selection); color: var(--nio-ink); box-shadow: inset 0 0 0 1px var(--nio-gold-border); }
   @media (prefers-reduced-motion: reduce) { .line button, .segment button { transition: none; } .line button:active { transform: none; } }
 </style>

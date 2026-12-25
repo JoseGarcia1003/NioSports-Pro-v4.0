@@ -7,8 +7,11 @@ export const DATA_KINDS = Object.freeze(['schedule', 'results', 'boxscores', 'od
 export const SPORTS_CONFIG = Object.freeze({
   nba: {
     id: 'nba', name: msg('Baloncesto (NBA)'), timezone: 'America/New_York',
-    markets: ['points', 'rebounds', 'assists', 'pra', 'team_points', 'game_total'],
-    modelled: { points: 'nba-props@1.1.0', rebounds: 'nba-props@1.1.0', assists: 'nba-props@1.1.0' },
+    markets: ['points', 'rebounds', 'assists', 'threes', 'turnovers', 'steals', 'blocks', 'pra', 'pr', 'pa', 'ra', 'winner', 'margin', 'game_total', 'team_points', 'halves', 'quarters'],
+    modelled: {
+      ...Object.fromEntries(['points', 'rebounds', 'assists', 'threes', 'turnovers', 'steals', 'blocks', 'pra', 'pr', 'pa', 'ra'].map(m => [m, 'nba-props@2.0.0'])),
+      ...Object.fromEntries(['winner', 'margin', 'game_total', 'team_points', 'halves', 'quarters'].map(m => [m, 'nba-games@1.0.0']))
+    },
     providers: { schedule: ['balldontlie'], results: ['balldontlie'], boxscores: ['nba-stats-ingest'], odds: ['the-odds-api'], injuries: [], lineups: [] },
     freshness: { boxScores: { maxAgeDays: 3 }, odds: { maxAgeHours: 8 }, schedule: { maxAgeHours: 12 } }
   },
