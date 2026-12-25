@@ -4,7 +4,7 @@ import { requireIdentity } from '$lib/server/identity.js';
 import { rotationTeammates } from '$lib/server/nba-props.js';
 
 // Full stored history of one player (newest first) for splits and head-to-head,
-// plus rotation teammates of his current team and season with the games each
+// plus his official position and the rotation teammates of his current team and season with the games each
 // played (for "sin compañero"). The id travels as ?id= because dynamic /api/
 // segments collide with the legacy root api/ folder routing on Vercel.
 // Games saved while still being played are left out (view nba_complete_player_games).
@@ -16,7 +16,7 @@ export async function GET({ url, request }) {
   const db = adminDatabase();
   const { data, error } = await db
     .from('nba_complete_player_games')
-    .select('game_id, game_date, opponent, is_home, minutes, pts, reb, ast, fg3m, season, team, tov, stl, blk')
+    .select('player_name, game_id, game_date, opponent, is_home, minutes, pts, reb, ast, fg3m, season, team, tov, stl, blk')
     .eq('player_id', id)
     .order('game_date', { ascending: false })
     .limit(250);
@@ -37,5 +37,6 @@ export async function GET({ url, request }) {
       .limit(2000);
     if (!mates.error) teammates = rotationTeammates(mates.data, scope);
   }
-  return json({ id, games, teammates });
+  const { data: listed } = await db.from('nba_players').select('position').eq('player_id', id).maybeSingle();
+  return json({ id, name: rows[0]?.player_name ?? null, position: listed?.position ?? null, games, teammates });
 }

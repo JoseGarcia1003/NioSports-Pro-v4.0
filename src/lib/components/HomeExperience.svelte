@@ -101,9 +101,9 @@
     {:else if featured}
       {#if games.length > 1}<GameRail {games} {lines} selectedId={featured.id} onSelect={id => (chosen = id)} />{/if}
       <GameDuel game={featured} line={totalLineFor(featured, lines)} preview={context?.games?.[featured.id]} label={chosen ? tr('NBA hoy') : tr('Partido destacado')}>
-        <a class="act main" href={`/sports/nba/props?game=${featured.id}`}>{tr('Props de jugadores')}</a>
+        <a class="act main" href={`/sports/nba/partido/${featured.id}`}>{tr('Ver el partido completo')}</a>
+        <a class="act" href={`/sports/nba/props?game=${featured.id}`}>{tr('Props de jugadores')}</a>
         <a class="act" href={`/sports/nba/puntos?game=${featured.id}`}>{tr('Mercado de puntos')}</a>
-        <a class="act" href={`/sports/nba?game=${featured.id}`}>{tr('Cómo llegan')}</a>
       </GameDuel>
       <p class="source">{tr('Partidos: balldontlie, {fetchedAt}', { fetchedAt: time.format(fetchedAt) })}{#if lines}{tr('. Líneas: {source}, mediana entre casas, {v}', { source: lines.source, v: time.format(new Date(lines.fetchedAt)) })}{:else}{tr('. Líneas de total no disponibles ahora mismo')}{/if}{tr('. Hora local.')}</p>
     {:else if slate === 'empty'}
@@ -120,7 +120,7 @@
           <h2 id="read-title" class="slash">{tr('Lo que destaca hoy')}</h2>
           <ul class="readings">
             {#each readings as r (r.id)}
-              <li><a href={`/sports/nba?game=${r.gameId}`} style={teamStyle(r.team)}>
+              <li><a href={`/sports/nba/partido/${r.gameId}`} style={teamStyle(r.team)}>
                 <span class="big">{r.value}</span>
                 <span class="text"><small>{KIND[r.kind]}</small><b>{r.title}</b><span>{r.detail}</span></span>
               </a></li>

@@ -7,6 +7,7 @@
   import LineStrip from './LineStrip.svelte';
   import BetSheet from './BetSheet.svelte';
   import GameForecast from './GameForecast.svelte';
+  import { gameSlip } from '$lib/bankroll/picks.js';
   import { toTeamGame, rateVs, mean, teamReferenceLine, marketTotalFor, PERIODS, forPeriod } from '$lib/nba/team-props.js';
 
   /** Board games ({id, home, visitor, homeName, visitorName, datetime}). */
@@ -62,19 +63,11 @@
   function teamSample(code, p) { return Array.isArray(teams?.[code]) ? forPeriod(teams[code].map(toTeamGame), p) : []; }
 
   // Saving a bet on this game: the card's lines and period, in any of its markets.
-  let draft = null, markets = null;
+  let slip = null;
   const canBet = g => day && !/final|postponed|cancel/i.test(g.status ?? '');
   function betOn(c) {
-    const { g } = c, team = code => ({ market: 'team', team: code, period, line: c.rows.find(r => r.code === code).line });
-    const spread = c.market?.spread ?? null;
-    markets = [
-      { id: 'total', label: tr('Total'), pick: { market: 'total', period, line: c.totalLine } },
-      ...[g.visitor, g.home].map(code => ({ id: `pts-${code}`, label: tr('Puntos de {code}', { code }), pick: team(code) })),
-      // Winner and handicap are full-game markets.
-      ...(period === 'game' ? [g.visitor, g.home].map(code => ({ id: `win-${code}`, label: tr('Gana {team}', { team: code }), pick: { market: 'winner', team: code } })) : []),
-      ...(period === 'game' ? [g.visitor, g.home].map(code => ({ id: `hcp-${code}`, label: tr('Hándicap {code}', { code }), pick: { market: 'spread', team: code, line: spread == null ? null : code === g.home ? spread : -spread } })) : [])
-    ];
-    draft = { source: 'board', gameId: g.id, day, tipoff: g.datetime, home: g.home, visitor: g.visitor, side, ...markets[0].pick };
+    const line = code => c.rows.find(r => r.code === code).line;
+    slip = gameSlip(c.g, { day, period, side, spread: c.market?.spread ?? null, lines: { total: c.totalLine, home: line(c.g.home), visitor: line(c.g.visitor) } });
   }
 
   $: cards = games
@@ -186,7 +179,7 @@
     </div>
   {/if}
 </section>
-{#if draft}<BetSheet {draft} {markets} onClose={() => (draft = null)} />{/if}
+{#if slip}<BetSheet {...slip} onClose={() => (slip = null)} />{/if}
 
 <style>
   .bet { width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--nio-gold-border); background: var(--nio-gold-soft); color: var(--nio-ink); font: 600 15px/1 var(--font-sans); cursor: pointer; }

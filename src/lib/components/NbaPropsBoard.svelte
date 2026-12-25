@@ -1,7 +1,7 @@
 <script>
   import { tr, intlTag, trn } from '$lib/i18n';
   import { onMount, tick } from 'svelte';
-  import { STATS, toGame, hitRate, average, referenceLine, seasonGames, statValue, defenseFor, splitRate, sided, sortRows, teammateSplit, defenseForPosition } from '$lib/nba/props.js';
+  import { STATS, toGame, hitRate, average, referenceLine, seasonGames, statValue, defenseFor, sided, sortRows } from '$lib/nba/props.js';
   import { playerKey, startLabel } from '$lib/product/teams.js';
   import { duelStyle } from '$lib/product/duel.js';
   import { analyseProp } from '$lib/nba/analysis.js';
@@ -11,8 +11,12 @@
   import { backdrop } from '$lib/product/uniforms.js';
   import JerseyMark from './JerseyMark.svelte';
   import PlayerFigure from './PlayerFigure.svelte';
+  import HitTiles from './HitTiles.svelte';
   import ProLock from './ProLock.svelte';
   import ProjectionStrip from './ProjectionStrip.svelte';
+  import PropChart from './PropChart.svelte';
+  import PropReading from './PropReading.svelte';
+  import PropSplits from './PropSplits.svelte';
   import { page } from '$app/stores';
   import NbaTeamsBoard from './NbaTeamsBoard.svelte';
   import BetSheet from './BetSheet.svelte';
@@ -85,9 +89,8 @@
   }
 
   let history = {};
-  // Rotation teammates per player and the one chosen for the "sin compañero" split.
+  // Rotation teammates per player.
   let mates = {};
-  let mateId = '';
   async function loadHistory(id) {
     if (history[id]) return;
     history = { ...history, [id]: 'loading' };
@@ -106,7 +109,6 @@
   const sheet = () => typeof window !== 'undefined' && window.innerWidth < 1100;
   async function select(id) {
     selected = selected === id ? null : id;
-    mateId = '';
     if (!selected) return;
     loadHistory(selected);
     if (sheet()) { opener = document.activeElement; await tick(); detailEl?.querySelector('.close')?.focus({ preventScroll: true }); }
@@ -143,7 +145,7 @@
     .map(p => {
       const line = lineOf(p, stat, lines, market);
       const book = key(p, stat) in lines ? null : marketLine(p, stat);
-      return { p, line, book, custom: key(p, stat) in lines, l5: sided(hitRate(p.games, stat, line, 5), side), l10: sided(hitRate(p.games, stat, line, 10), side), l20: sided(hitRate(p.games, stat, line, 20), side), season: sided(hitRate(seasonGames(p.games), stat, line), side), avg: average(p.games, stat, 10), spark: p.games.slice(0, 10).reverse(), def: defenseFor(payload?.defense, p.opp, stat), posDef: defenseForPosition(payload?.defenseByPosition, p.opp, p.position, stat) };
+      return { p, line, book, custom: key(p, stat) in lines, l5: sided(hitRate(p.games, stat, line, 5), side), l10: sided(hitRate(p.games, stat, line, 10), side), l20: sided(hitRate(p.games, stat, line, 20), side), season: sided(hitRate(seasonGames(p.games), stat, line), side), avg: average(p.games, stat, 10), spark: p.games.slice(0, 10).reverse(), def: defenseFor(payload?.defense, p.opp, stat) };
     }), sortBy);
   // A bar "hits" when it lands on the chosen side of the line.
   $: isHit = (v, line) => (side === 'under' ? v < line : v > line);
@@ -266,22 +268,16 @@
       {#if rows.length > shown}<button type="button" class="more" on:click={() => (shown += PAGE)}>{tr('Mostrar {PAGE} jugadores más · {v} restantes', { PAGE: Math.min(PAGE, rows.length - shown), v: rows.length - shown })}</button>{/if}
 
       {#if detail}
-        {@const games20 = detail.p.games.slice(0, 20).reverse()}
         {@const hist = Array.isArray(history[detail.p.id]) ? history[detail.p.id] : null}
         {@const reading = analyseProp({ games: detail.p.games, history: hist, stat, side, line: detail.line, opponent: detail.p.opp, home: detail.p.home, defense: payload?.defense })}
-        {@const max = Math.max(detail.line * 1.6, ...games20.map(g => statValue(g, stat)), 1)}
         <button type="button" class="veil" tabindex="-1" aria-label={tr('Cerrar')} on:click={close}></button>
         <aside class="detail" style={`--team:${backdrop(detail.p.team)}`} bind:this={detailEl} aria-label={tr('Detalle de {name}', { name: detail.p.name })}>
           <div class="close-bar"><button type="button" class="close" aria-label={tr('Cerrar detalle')} on:click={close}>✕</button></div>
           <div class="detail-head">
             <div class="fig"><PlayerFigure name={detail.p.name} team={detail.p.team} decorative /></div>
-            <div><h2>{detail.p.name}</h2><p>{tr(STATS[stat].label)} · {side === 'over' ? tr('más de') : tr('menos de')} {fmt(detail.line)} · {detail.p.home ? 'vs' : '@'} {detail.p.opp}</p></div>
+            <div><h2>{detail.p.name}</h2><p>{tr(STATS[stat].label)} · {side === 'over' ? tr('más de') : tr('menos de')} {fmt(detail.line)} · {detail.p.home ? 'vs' : '@'} {detail.p.opp}</p><a class="full" href={`/sports/nba/jugador/${detail.p.id}`}>{tr('Ficha completa')}</a></div>
           </div>
-          <div class="kpis">
-            {#each [['L5', detail.l5], ['L10', detail.l10], ['L20', detail.l20], [tr('Temporada'), detail.season]] as [label, h]}
-              <div class={tone(h)}><span>{label}</span><b>{pct(h)}</b><small>{tr('{hits} de {v}', { hits: h.hits, v: h.over + h.under })}</small></div>
-            {/each}
-          </div>
+          <div class="kpis"><HitTiles tiles={[['L5', detail.l5], ['L10', detail.l10], ['L20', detail.l20], [tr('Temporada'), detail.season]].map(([label, h]) => ({ label, h }))} /></div>
           {#if canBet(detail)}<button type="button" class="bet" on:click={() => betOn(detail)}>{tr('Guardar apuesta')}</button>{/if}
           {#if !statsStale && detail.p.projections?.stats?.[stat]}
             {@const projection = detail.p.projections.stats[stat]}
@@ -289,76 +285,11 @@
           {:else if payload.locked}
             <ProLock title={tr('Estimación del modelo por jugador.')} text={tr('Resultado esperado e intervalo en once mercados.')} />
           {/if}
-          <section class="reading" aria-labelledby="reading-title">
-            <div class="reading-head">
-              <h3 id="reading-title">{tr('Lectura de los datos')}</h3>
-              {#if statsStale}<span class="verdict mixta">{tr('Sin veredicto')}</span>{:else}<span class={`verdict ${reading.reading}`}>{reading.reading === 'favorable' ? tr('Favorable') : reading.reading === 'desfavorable' ? tr('Desfavorable') : tr('Mixta')}</span>{/if}
-            </div>
-            <p class="tally">{#if statsStale}{tr('Datos hasta el {statsThrough}: demasiado antiguos para un veredicto sobre el partido de hoy.{v}', { statsThrough: shortDate(payload.statsThrough), v: ' ' })}{/if}{trn(reading.favour, '{n} señal a favor', '{n} señales a favor')} · {tr('{n} en contra', { n: reading.against })} · {side === 'over' ? tr('para «más de {line}»', { line: fmt(detail.line) }) : tr('para «menos de {line}»', { line: fmt(detail.line) })}{#if history[detail.p.id] === 'loading'} {tr('· cargando historial…')}{/if}</p>
-            <ul>
-              {#each reading.findings as f}
-                <li class:pro={f.weight > 0} class:con={f.weight < 0} class:caution={f.caution}>
-                  <span class="mark" aria-hidden="true">{f.weight > 0 ? '▲' : f.weight < 0 ? '▼' : f.caution ? '!' : '•'}</span>
-                  <span><b>{f.title}.</b> {f.text}</span>
-                </li>
-              {/each}
-            </ul>
-            <p class="muted">{tr('Resumen automático de datos verificados. No es una probabilidad ni una recomendación de apuesta.')}</p>
-          </section>
-          <div class="context">
-            {#if detail.def}
-              <p class="def-line"><b>{tr('Defensa de {opp}:', { opp: detail.p.opp })}</b> {tr('permite {value} {v} por partido · puesto', { value: fmt(detail.def.value), v: tr(STATS[stat].label).toLowerCase() })} <b class:good={detail.def.rank <= 10} class:bad={detail.def.rank > detail.def.of - 10}>{tr('{rank}º de {of}', { rank: detail.def.rank, of: detail.def.of })}</b> {tr('(1 = permite más) · {games} partidos esta temporada.', { games: detail.def.games })}</p>
-            {/if}
-            {#if detail.posDef}
-              <p class="def-line"><b>{tr('Contra {label} ({position}):', { label: tr(detail.posDef.label), position: detail.p.position })}</b> {tr('{opp} permite {value} {v} por partido · puesto', { opp: detail.p.opp, value: fmt(detail.posDef.value), v: tr(STATS[stat].label).toLowerCase() })} <b class:good={detail.posDef.rank <= 10} class:bad={detail.posDef.rank > detail.posDef.of - 10}>{tr('{rank}º de {of}', { rank: detail.posDef.rank, of: detail.posDef.of })}</b> {tr('· {games} partidos{v}. Posición oficial de stats.nba.com.', { games: detail.posDef.games, v: detail.posDef.games < 8 ? tr(' (muestra aún corta)') : '' })}</p>
-            {/if}
-            {#if history[detail.p.id] === 'loading'}
-              <p class="muted" role="status">{tr('Cargando historial completo…')}</p>
-            {:else if history[detail.p.id] === 'error'}
-              <p class="muted">{tr('No se pudo cargar el historial completo.')}</p>
-            {:else if history[detail.p.id] === 'locked'}
-              <ProLock title={tr('Historial completo del jugador.')} text={tr('Local, visitante, contra este rival y con o sin un compañero.')} />
-            {:else if hist}
-              <div class="splits">
-                {#each [[tr('Local'), g => g.home], [tr('Visitante'), g => !g.home], [`vs ${detail.p.opp}`, g => g.opponent === detail.p.opp], ['30+ min', g => g.minutes >= 30]] as [label, fn]}
-                  {@const h = sided(splitRate(hist, stat, detail.line, fn), side)}
-                  <div class={tone(h)}><span>{label}</span><b>{pct(h)}</b><small>{h.n ? tr('{hits} de {v}', { hits: h.hits, v: h.over + h.under }) : tr('sin partidos')}</small></div>
-                {/each}
-              </div>
-              {#if mates[detail.p.id]?.length}
-                {@const mate = mates[detail.p.id].find(m => String(m.id) === mateId)}
-                <div class="mate">
-                  <label>{tr('Sin compañero')}
-                    <select bind:value={mateId}>
-                      <option value="">{tr('Elegir compañero…')}</option>
-                      {#each mates[detail.p.id] as m}<option value={String(m.id)}>{tr('{name} · {minutes} min · faltó a {missed}', { name: m.name, minutes: fmt(m.minutes), missed: m.missed })}</option>{/each}
-                    </select>
-                  </label>
-                  {#if mate}
-                    {@const split = teammateSplit(hist, stat, detail.line, mate)}
-                    <div class="splits two">
-                      {#each [[tr('Sin {name}', { name: mate.name }), sided(split.without, side)], [tr('Con {name}', { name: mate.name }), sided(split.with, side)]] as [label, h]}
-                        <div class={tone(h)}><span>{label}</span><b>{pct(h)}</b><small>{h.n ? tr('{hits} de {v}', { hits: h.hits, v: h.over + h.under }) : tr('sin partidos')}</small></div>
-                      {/each}
-                    </div>
-                    <p class="muted">{tr('{v}Temporada {season} con {team}. Cuenta como ausente si no tiene estadísticas en ese partido (lesión, descanso o decisión técnica; la fuente no distingue el motivo). Solo se listan compañeros habituales.', { v: split.without.n < 5 ? tr('Muestra pequeña: menos de 5 partidos sin él, no es concluyente. ') : '', season: mate.season, team: mate.team })}</p>
-                  {/if}
-                </div>
-              {/if}
-              <p class="muted">{tr('Divisiones sobre {n} partidos guardados (temporadas {seasons}).', { n: hist.length, seasons: [...new Set(hist.map(g => g.season))].join(tr(' y ')) })}</p>
-            {/if}
-          </div>
-          <div class="chart" role="img" aria-label={tr('Últimos {length} partidos frente a la línea {line}', { length: games20.length, line: fmt(detail.line) })}>
-            <em class="ref" style={`bottom:${(detail.line / max) * 100}%`}><span>{fmt(detail.line)}</span></em>
-            {#each games20 as g, i}
-              {@const v = statValue(g, stat)}
-              <div class="bar-col">
-                <span class="val">{v}</span>
-                <i class:over={isHit(v, detail.line)} class:under={isMiss(v, detail.line)} style={`height:${Math.max(3, (v / max) * 100)}%`}></i>
-                {#if i % 2 === games20.length % 2}<small>{g.home ? '' : '@'}{g.opponent}</small>{/if}
-              </div>
-            {/each}
-          </div>
+          <PropReading {reading} {side} line={detail.line} stale={statsStale} through={payload.statsThrough} partial={history[detail.p.id] === 'loading'} />
+          {#key detail.p.id}
+            <PropSplits {stat} line={detail.line} {side} history={history[detail.p.id]} mates={mates[detail.p.id]} opponent={detail.p.opp} position={detail.p.position} defense={payload?.defense} defenseByPosition={payload?.defenseByPosition} />
+          {/key}
+          <PropChart games={detail.p.games.slice(0, 20)} {stat} line={detail.line} {side} />
           <p class="foot">{tr('Del más antiguo (izquierda) al más reciente (derecha). Incluye la temporada anterior si hace falta para completar 20 partidos. Fuente: stats.nba.com.')}</p>
         </aside>
       {/if}
@@ -371,10 +302,6 @@
   .bet { width: 100%; min-height: 48px; margin: 14px 0; border-radius: 12px; border: 1px solid var(--nio-gold-border); background: var(--nio-gold-soft); color: var(--nio-ink); font: 600 15px/1 var(--font-sans); cursor: pointer; }
   .bet:hover { border-color: var(--nio-gold); }
   .bet:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 2px; }
-  .mate { margin: 12px 0 4px; display: grid; gap: 8px; }
-  .mate label { display: grid; gap: 6px; font-size: 12px; font-weight: 600; color: var(--nio-muted); text-transform: uppercase; letter-spacing: .06em; }
-  .mate select { min-height: var(--tap, 44px); padding: 0 12px; border-radius: 10px; border: 1px solid var(--nio-border); background: var(--nio-surface); color: var(--nio-ink); font: inherit; font-size: 14px; text-transform: none; letter-spacing: 0; font-weight: 500; }
-  .splits.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .props { max-width: 1320px; margin: auto; padding: 8px 24px 100px; color: var(--nio-ink); font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
   .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
   h1 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(34px, 4.2vw, 52px); line-height: .95; margin: 0 0 10px; }
@@ -445,8 +372,8 @@
   .rate.miss { background: color-mix(in srgb, var(--nio-miss) 11%, transparent); }
   .rate b { font-family: var(--font-display); font-size: 22px; line-height: 1.1; }
   .rate small { font-size: 12px; color: var(--nio-muted); }
-  .rate.hit b, .kpis .hit b { color: var(--nio-hit); }
-  .rate.miss b, .kpis .miss b { color: var(--nio-miss); }
+  .rate.hit b { color: var(--nio-hit); }
+  .rate.miss b { color: var(--nio-miss); }
   .avg { text-align: center; font-family: var(--font-display); font-size: 20px; color: var(--nio-muted); }
   .spark { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 44px; }
   .spark i { flex: 1; border-radius: 2px 2px 0 0; background: var(--nio-border); min-width: 4px; }
@@ -464,55 +391,14 @@
   .detail-head .fig { position: absolute; z-index: -2; right: -20px; bottom: -34px; width: 238px; }
   .detail-head h2 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 40px; line-height: .92; margin: 0; max-width: 210px; }
   .detail-head p { margin: 8px 0 0; font-size: 14px; max-width: 190px; color: rgba(255, 255, 255, .86); }
+  .full { display: inline-flex; align-items: center; min-height: 44px; color: #ffd77a; font-size: 14px; font-weight: 600; }
   /* The button stays reachable while the panel scrolls, without taking height. */
   .close-bar { position: sticky; top: 12px; z-index: 4; height: 0; display: flex; justify-content: flex-end; }
   .close { flex: none; width: var(--tap, 44px); height: var(--tap, 44px); border-radius: 50%; border: 1px solid var(--nio-border); background: var(--nio-surface); color: var(--nio-ink); }
-  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0; }
-  .kpis div { display: grid; justify-items: center; padding: 10px 4px; border-radius: 12px; background: var(--nio-raised); }
-  .kpis .hit, .splits .hit { background: color-mix(in srgb, var(--nio-hit) 11%, transparent); }
-  .kpis .miss, .splits .miss { background: color-mix(in srgb, var(--nio-miss) 11%, transparent); }
-  .kpis span { font-size: 13px; color: var(--nio-muted); }
-  .kpis b { font-family: var(--font-display); font-size: 30px; line-height: 1.1; }
-  .kpis small { font-size: 12px; color: var(--nio-muted); }
-  .chart { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 200px; padding-top: 18px; margin-bottom: 26px; }
-  .bar-col { position: relative; flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
-  .bar-col i { width: 100%; border-radius: 3px 3px 0 0; background: var(--nio-border); }
-  .bar-col i.over { background: var(--nio-hit); }
-  .bar-col i.under { background: var(--nio-miss); }
-  .bar-col .val { font-size: 11px; font-weight: 700; margin-bottom: 2px; }
-  .bar-col small { position: absolute; bottom: -20px; font-size: 11px; color: var(--nio-muted); white-space: nowrap; }
-  .ref { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--nio-accent); z-index: 1; }
-  .ref span { position: absolute; right: 0; top: -18px; font-size: 11px; font-weight: 700; color: var(--nio-accent); background: var(--nio-surface); padding: 0 4px; border-radius: 4px; }
+  .kpis { margin: 16px 0; }
   .def { white-space: nowrap; font-style: normal; font-weight: 600; font-size: 12px; color: var(--nio-muted); margin-left: 4px; }
   .def.good { color: var(--nio-hit); }
   .def.bad { color: var(--nio-miss); }
-  .context { margin: 0 0 16px; display: grid; gap: 10px; }
-  .def-line { margin: 0; font-size: 13px; line-height: 1.55; color: var(--nio-muted); }
-  .def-line b { color: var(--nio-ink); }
-  .def-line b.good { color: var(--nio-hit); }
-  .def-line b.bad { color: var(--nio-miss); }
-  .splits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .splits div { display: grid; padding: 9px 10px; border-radius: 12px; background: var(--nio-raised); }
-  .splits span { overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--nio-muted); white-space: nowrap; }
-  .splits b { font-family: var(--font-display); font-size: 24px; line-height: 1.15; }
-  .splits small { font-size: 12px; color: var(--nio-muted); }
-  .splits .hit b { color: var(--nio-hit); }
-  .splits .miss b { color: var(--nio-miss); }
-  .muted { margin: 0; font-size: 13px; line-height: 1.55; color: var(--nio-muted); }
-  .reading { margin: 0 0 20px; padding: 18px 0; border-block: 1px solid var(--nio-border); }
-  .reading-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .reading h3 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 22px; margin: 0; letter-spacing: .01em; }
-  .verdict { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--nio-border); color: var(--nio-muted); }
-  .verdict.favorable { color: var(--nio-hit); border-color: color-mix(in srgb, var(--nio-hit) 45%, transparent); }
-  .verdict.desfavorable { color: var(--nio-miss); border-color: color-mix(in srgb, var(--nio-miss) 45%, transparent); }
-  .tally { margin: 6px 0 12px; font-size: 13px; line-height: 1.5; color: var(--nio-muted); }
-  .reading ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
-  .reading li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; font-size: 14px; line-height: 1.5; color: var(--nio-muted); }
-  .reading li b { color: var(--nio-ink); }
-  .reading .mark { font-size: 11px; line-height: 1.9; color: var(--nio-muted); text-align: center; }
-  .reading li.pro .mark { color: var(--nio-hit); }
-  .reading li.con .mark { color: var(--nio-miss); }
-  .reading li.caution .mark { color: var(--nio-accent); font-weight: 800; }
   .foot { font-size: 13px; color: var(--nio-muted); line-height: 1.55; margin: 0; }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 2px; }
   .wait { display: grid; gap: 8px; } .wait:has(.tall) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 20px; }
@@ -542,6 +428,5 @@
     .rate::before { content: attr(data-label); font-size: 12px; color: var(--nio-muted); }
     .spark { height: 44px; }
     input[type='search'] { min-width: 0; flex: 1 1 100%; }
-    .kpis, .splits { grid-template-columns: repeat(2, 1fr); }
   }
 </style>

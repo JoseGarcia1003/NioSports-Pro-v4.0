@@ -77,7 +77,7 @@
             <li class="card" style={teamStyle(s.team)}>
               <div class="top">
                 <JerseyMark name={s.name} team={s.team} size={48} />
-                <div class="who"><b>{s.name}</b><small>{s.home ? 'vs' : '@'} {s.opponent} · {time(s.tipoff)}</small></div>
+                <div class="who"><b>{#if s.playerId}<a href={`/sports/nba/jugador/${s.playerId}`}>{s.name}</a>{:else}{s.name}{/if}</b><small>{s.home ? 'vs' : '@'} {s.opponent} · {time(s.tipoff)}</small></div>
                 <span class="tally" title={tr('{favour} datos a favor y {against} en contra', { favour: s.favour, against: s.against })}><b>{s.favour}</b> {tr('a favor')}<br /><b>{s.against}</b> {tr('en contra')}</span>
               </div>
               <p class="pick"><span>{s.side === 'over' ? tr('Más de') : tr('Menos de')}</span> <b>{fmt(s.line)}</b> {tr('puntos')} <small>{trn(s.books, 'línea de mercado · {n} casa', 'línea de mercado · {n} casas')}</small></p>
@@ -158,6 +158,7 @@
   .top { display: flex; align-items: center; gap: 12px; }
   .who { display: grid; min-width: 0; }
   .who b { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .who a { color: inherit; text-decoration-color: var(--nio-gold); text-underline-offset: 4px; }
   .who small { font-size: 13px; color: var(--nio-muted); }
   .tally { margin-left: auto; text-align: right; white-space: nowrap; font-size: 13px; line-height: 1.35; color: var(--nio-muted); }
   .tally b { color: var(--nio-ink); }

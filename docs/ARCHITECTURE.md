@@ -6,7 +6,7 @@ Estado al 25 de diciembre de 2026. La página es solo de NBA. Describe lo que ex
 
 ```
 Navegador (SvelteKit, Svelte 5)
-   │  páginas públicas: /, /sports/nba (partidos, tendencias, estadísticas, clasificación),
+   │  páginas públicas: /, /sports/nba (partidos, tendencias, estadísticas, clasificación, /jugador/[id], /partido/[id]),
    │                     /transparencia, /verificar, /methodology, /pricing, /legal
    │  páginas con cuenta: /today, /sports/nba/props, /sports/nba/puntos, /predictions, /bankroll, /account
    ▼

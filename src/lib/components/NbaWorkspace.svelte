@@ -59,7 +59,7 @@
     <GameRail games={filtered} {lines} selectedId={selected?.id} onSelect={id=>selectedId=id}/>
     <section class="report" aria-label={tr('Contexto del partido')}>
       <GameDuel game={selected} line={totalLineFor(selected,lines)} {preview} label={`NBA ${DAYS.find(([id])=>id===dayIndex)[1].toLowerCase()}`}>
-        {#if dayIndex>=0}<a class="act main" href={`/sports/nba/props?game=${selected.id}`}>{tr('Props de jugadores')}</a><a class="act" href={`/sports/nba/puntos?game=${selected.id}`}>{tr('Mercado de puntos')}</a>{/if}
+        <a class="act main" href={`/sports/nba/partido/${selected.id}`}>{tr('Ver el partido completo')}</a>{#if dayIndex>=0}<a class="act" href={`/sports/nba/props?game=${selected.id}`}>{tr('Props de jugadores')}</a><a class="act" href={`/sports/nba/puntos?game=${selected.id}`}>{tr('Mercado de puntos')}</a>{/if}
       </GameDuel>
       <p class="source">{tr('Partidos: balldontlie, {fetchedAt}', { fetchedAt: clock(fetchedAt) })}{#if lines}{tr('. Líneas de total: {source}, mediana entre casas', { source: lines.source })}{/if}{tr('. Hora local.')}</p>
       {#if preview}{#key selected.id}<div class="context"><MatchPreview {preview} through={previews[dayIndex].through}/></div>{/key}

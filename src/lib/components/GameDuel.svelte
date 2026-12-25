@@ -145,7 +145,7 @@
     .side.h .abbr, .side.h .pts { grid-column: 1; grid-row: auto; }
     .abbr { font-size: 46px; }
     .pts { font-size: 76px; }
-    .who { margin-top: 4px; max-width: 42cqi; }
+    .who { margin-top: 4px; max-width: 46cqi; } .side.h .who { justify-content: end; } .id { gap: 8px; }
     .name { font-size: 15px; }
     .mid { top: 26px; transform: translateX(-50%); }
     .mid span { position: absolute; bottom: calc(100% + 6px); }

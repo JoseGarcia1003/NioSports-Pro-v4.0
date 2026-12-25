@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { liveValue, pickTitle, readSelection, samePick, settleGame, settlePlayer, standing } from '../../src/lib/bankroll/picks.js';
+import { liveValue, pickTitle, readSelection, samePick, settleGame, settlePlayer, standing, gameSlip } from '../../src/lib/bankroll/picks.js';
 
 const game = { gameId: 9, day: '2026-12-25', home: 'BOS', visitor: 'MIA' };
 // BOS 118 (30 28 25 25 + 10 OT), MIA 112 (28 26 27 27 + 4 OT)
@@ -67,4 +67,16 @@ it('describes each bet in plain words', () => {
   expect(pickTitle({ ...game, market: 'player', name: 'Jayson Tatum', stat: 'pts', side: 'over', line: 25.5 })).toBe('Jayson Tatum: más de 25,5 puntos');
   expect(pickTitle({ ...game, market: 'total', period: 'h1', side: 'under', line: 110.5 })).toBe('Total: menos de 110,5 puntos (1.ª mitad)');
   expect(pickTitle({ ...game, market: 'spread', team: 'BOS', line: -4.5 })).toBe('BOS con hándicap −4,5');
+});
+
+describe('bet slip of a game', () => {
+  const game = { id: 9, home: 'MIN', visitor: 'OKC', datetime: '2026-12-26T01:00:00Z' };
+  it('offers every market with its line, and the handicap signed for each team', () => {
+    const { draft, markets } = gameSlip(game, { day: '2026-12-25', lines: { total: 225.5, home: 113.5, visitor: 111.5 }, spread: -2.5 });
+    expect(draft).toMatchObject({ gameId: 9, market: 'total', line: 225.5, side: 'over', period: 'game' });
+    expect(markets.map(m => m.pick.line)).toEqual([225.5, 111.5, 113.5, undefined, undefined, 2.5, -2.5]);
+  });
+  it('keeps winner and handicap out of halves and quarters', () => {
+    expect(gameSlip(game, { day: '2026-12-25', period: 'q1' }).markets.map(m => m.pick.market)).toEqual(['total', 'team', 'team']);
+  });
 });

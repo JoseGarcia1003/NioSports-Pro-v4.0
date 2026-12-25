@@ -10,14 +10,16 @@ export const PRIMARY_NAV = [
 
 /** Sections inside NBA, always visible at the top of every NBA page. */
 export const NBA_NAV = [
-  { href:'/sports/nba', label:msg('Partidos'), exact:true },
+  { href:'/sports/nba', label:msg('Partidos'), exact:true, detail:'/sports/nba/partido' },
   { href:'/sports/nba/tendencias', label:msg('Tendencias') },
   { href:'/sports/nba/props', label:msg('Props jugadores') },
   { href:'/sports/nba/puntos', label:msg('Mercado de puntos') },
-  { href:'/sports/nba/estadisticas', label:msg('Estadísticas') },
+  { href:'/sports/nba/estadisticas', label:msg('Estadísticas'), detail:'/sports/nba/jugador' },
   { href:'/sports/nba/clasificacion', label:msg('Clasificación') }
 ];
 export function nbaActive(item, path) {
+  // The page of one game or one player belongs to the section that lists them.
+  if (item.detail && path.startsWith(`${item.detail}/`)) return true;
   return item.exact ? path === item.href : path === item.href || path.startsWith(`${item.href}/`);
 }
 

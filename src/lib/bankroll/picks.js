@@ -106,3 +106,19 @@ export function standing(pick, value) {
   const margin = value + (pick.market === 'spread' ? pick.line : 0);
   return margin > 0 ? 'ahead' : margin < 0 ? 'behind' : 'level';
 }
+
+/**
+ * The bet slip of a game (component BetSheet): its first selection and the markets the member may switch to.
+ * `game` is a board game; `lines` { total, home, visitor } for that period and `spread` the home handicap, when known.
+ */
+export function gameSlip(game, { day, period = 'game', side = 'over', lines = {}, spread = null }) {
+  const sides = [[game.visitor, lines.visitor, spread == null ? null : -spread], [game.home, lines.home, spread]];
+  const markets = [
+    { id: 'total', label: tr('Total'), pick: { market: 'total', period, line: lines.total } },
+    ...sides.map(([team, line]) => ({ id: `pts-${team}`, label: tr('Puntos de {code}', { code: team }), pick: { market: 'team', team, period, line } })),
+    // Winner and handicap are full-game markets.
+    ...(period === 'game' ? sides.map(([team]) => ({ id: `win-${team}`, label: tr('Gana {team}', { team }), pick: { market: 'winner', team } })) : []),
+    ...(period === 'game' ? sides.map(([team, , line]) => ({ id: `hcp-${team}`, label: tr('Hándicap {code}', { code: team }), pick: { market: 'spread', team, line } })) : [])
+  ];
+  return { markets, draft: { source: 'board', gameId: game.id, day, tipoff: game.datetime, home: game.home, visitor: game.visitor, side, ...markets[0].pick } };
+}
