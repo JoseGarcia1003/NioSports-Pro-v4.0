@@ -29,7 +29,8 @@ export function navActive(item, path) {
 export function planLabel(sub) {
   if (sub.status==='loading') return tr('Consultando plan…');
   if (sub.status==='unavailable') return tr('Plan por verificar');
-  return ['pro','elite'].includes(sub.plan)&&['active','trialing'].includes(sub.status)?`Premium · ${sub.plan==='elite'?'Elite':'Pro'}`:tr('Beta gratuita');
+  if (sub.owner) return tr('Propietario');
+  return ['pro','elite'].includes(sub.plan)&&['active','trialing'].includes(sub.status)?`Premium · ${sub.plan==='elite'?'Elite':'Pro'}`:sub.beta===false?tr('Plan gratuito'):tr('Beta gratuita');
 }
 
 /** Destination after signing in: only same-site paths, never back to /login. */

@@ -75,7 +75,4 @@ export default {
   '{failed} en las últimas 24 h.': '{failed} in the last 24 h.',
   'Errores': 'Errors',
   '{errors} en las últimas 24 h.': '{errors} in the last 24 h.',
-  'ganado': 'a win',
-  'perdido': 'a loss',
-  'push': 'a push'
 };

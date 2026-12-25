@@ -11,6 +11,7 @@
   import { backdrop } from '$lib/product/uniforms.js';
   import JerseyMark from './JerseyMark.svelte';
   import PlayerFigure from './PlayerFigure.svelte';
+  import ProLock from './ProLock.svelte';
   import ProjectionStrip from './ProjectionStrip.svelte';
   import { page } from '$app/stores';
   import NbaTeamsBoard from './NbaTeamsBoard.svelte';
@@ -93,7 +94,7 @@
       const res = await authenticatedFetch(`/api/nba/player?id=${id}`);
       const body = await res.json();
       if (!res.ok) throw new Error();
-      history = { ...history, [id]: body.games.map(toGame) };
+      history = { ...history, [id]: body.locked ? 'locked' : body.games.map(toGame) };
       mates = { ...mates, [id]: Array.isArray(body.teammates) ? body.teammates : null };
     } catch { history = { ...history, [id]: 'error' }; }
   }
@@ -215,6 +216,7 @@
   {:else if state === 'unavailable'}
     <div class="state"><p>{tr('No pudimos cargar las estadísticas ahora mismo. No mostramos cifras sin fuente.')}</p><button type="button" on:click={() => load()}>{tr('Reintentar')}</button></div>
   {:else if view === 'teams' && payload?.games?.length}
+    {#if payload.locked}<ProLock title={tr('Estimación del modelo por partido.')} text={tr('Ganador, margen, total, mitades y cuartos de cada partido.')} />{/if}
     <NbaTeamsBoard games={payload.games} teams={payload.teams ?? null} through={payload.teamsThrough ?? null} source={payload.teamsSource ?? null} forecasts={teamsStale ? null : payload.gameForecasts ?? null} {gameFilter} bind:side />
   {:else if state === 'empty'}
     <p class="state">{tr('No hay partidos o jugadores con datos suficientes para este día.')}</p>
@@ -274,13 +276,15 @@
           {#if !statsStale && detail.p.projections?.stats?.[stat]}
             {@const projection = detail.p.projections.stats[stat]}
             <ProjectionStrip {projection} line={detail.line} odds={projectionLine(projection, detail.line)} {side} unit={tr(STATS[stat].label).toLowerCase()} />
+          {:else if payload.locked}
+            <ProLock title={tr('Estimación del modelo por jugador.')} text={tr('Resultado esperado e intervalo en once mercados.')} />
           {/if}
           <section class="reading" aria-labelledby="reading-title">
             <div class="reading-head">
               <h3 id="reading-title">{tr('Lectura de los datos')}</h3>
               {#if statsStale}<span class="verdict mixta">{tr('Sin veredicto')}</span>{:else}<span class={`verdict ${reading.reading}`}>{reading.reading === 'favorable' ? tr('Favorable') : reading.reading === 'desfavorable' ? tr('Desfavorable') : tr('Mixta')}</span>{/if}
             </div>
-            <p class="tally">{#if statsStale}{tr('Datos hasta el {statsThrough}: demasiado antiguos para un veredicto sobre el partido de hoy.{v}', { statsThrough: shortDate(payload.statsThrough), v: ' ' })}{/if}{trn(reading.favour, '{n} señal a favor', '{n} señales a favor')} · {tr('{n} en contra', { n: reading.against })} · {side === 'over' ? tr('para «más de {line}»', { line: fmt(detail.line) }) : tr('para «menos de {line}»', { line: fmt(detail.line) })}{#if !hist} {tr('· cargando historial…')}{/if}</p>
+            <p class="tally">{#if statsStale}{tr('Datos hasta el {statsThrough}: demasiado antiguos para un veredicto sobre el partido de hoy.{v}', { statsThrough: shortDate(payload.statsThrough), v: ' ' })}{/if}{trn(reading.favour, '{n} señal a favor', '{n} señales a favor')} · {tr('{n} en contra', { n: reading.against })} · {side === 'over' ? tr('para «más de {line}»', { line: fmt(detail.line) }) : tr('para «menos de {line}»', { line: fmt(detail.line) })}{#if history[detail.p.id] === 'loading'} {tr('· cargando historial…')}{/if}</p>
             <ul>
               {#each reading.findings as f}
                 <li class:pro={f.weight > 0} class:con={f.weight < 0} class:caution={f.caution}>
@@ -302,6 +306,8 @@
               <p class="muted" role="status">{tr('Cargando historial completo…')}</p>
             {:else if history[detail.p.id] === 'error'}
               <p class="muted">{tr('No se pudo cargar el historial completo.')}</p>
+            {:else if history[detail.p.id] === 'locked'}
+              <ProLock title={tr('Historial completo del jugador.')} text={tr('Local, visitante, contra este rival y con o sin un compañero.')} />
             {:else if hist}
               <div class="splits">
                 {#each [[tr('Local'), g => g.home], [tr('Visitante'), g => !g.home], [`vs ${detail.p.opp}`, g => g.opponent === detail.p.opp], ['30+ min', g => g.minutes >= 30]] as [label, fn]}

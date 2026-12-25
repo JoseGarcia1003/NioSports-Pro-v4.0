@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { it, expect } from 'vitest';
-import { gateEdition, gatingEnabled } from '../../src/lib/server/access.js';
+import { billingState, gateEdition, gatingEnabled } from '../../src/lib/server/access.js';
 
 const edition = { day: '2026-11-08', entries: [{ name: 'A', line: 20.5, side: 'over', team: 'OKC' }, { name: 'B', line: 9.5, side: 'under', team: 'CLE', opponent: 'OKC', tipoff: 'x', stat: 'pts' }] };
 it('keeps everything open while gating is disabled (beta)', () => {
@@ -15,5 +15,11 @@ it('free accounts get one full selection; the rest is redacted server-side', () 
   expect(JSON.stringify(g.edition.entries[1])).not.toMatch(/9\.5|under|"B"/);
 });
 it('paid plans see every selection', () => {
-  for (const plan of ['pro', 'elite']) expect(gateEdition(edition, { plan, enabled: true }).locked).toBe(0);
+  for (const plan of ['pro', 'elite', 'owner']) expect(gateEdition(edition, { plan, enabled: true }).locked).toBe(0);
+});
+it('opens the payment only with every setting in place; the yearly price is optional', () => {
+  const env = { PREMIUM_GATING_ENABLED: 'true', BILLING_ENABLED: 'true', STRIPE_SECRET_KEY: 's', STRIPE_WEBHOOK_SECRET: 'w', STRIPE_PRICE_PRO: 'm' };
+  expect(billingState(env)).toEqual({ open: true, year: false });
+  expect(billingState({ ...env, STRIPE_PRICE_PRO_YEAR: 'y' })).toEqual({ open: true, year: true });
+  for (const key of Object.keys(env)) expect(billingState({ ...env, [key]: '', STRIPE_PRICE_PRO_YEAR: 'y' })).toEqual({ open: false, year: false });
 });
