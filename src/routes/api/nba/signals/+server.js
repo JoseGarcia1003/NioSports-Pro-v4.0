@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
-import { adminDatabase, getEntitlements } from '$lib/server/entitlements.js';
+import { adminDatabase, planFor } from '$lib/server/entitlements.js';
 import { gateEdition, gatingEnabled } from '$lib/server/access.js';
 import { requireIdentity } from '$lib/server/identity.js';
 import { ensureEdition } from '$lib/server/signal-edition.js';
@@ -15,7 +15,7 @@ export async function GET({ request }) {
   const history = await settledHistory(db, day);
   const seal = edition ? await sealFor(db, day) : null;
   const enabled = gatingEnabled(env);
-  const plan = enabled ? (await getEntitlements(uid)).plan : null;
+  const plan = enabled ? await planFor(uid, env) : null;
   const gated = gateEdition(edition, { plan, enabled });
   return json({ day, edition: gated.edition, locked: gated.locked, reason, history, seal }, { headers: { 'Cache-Control': 'no-store' } });
 }

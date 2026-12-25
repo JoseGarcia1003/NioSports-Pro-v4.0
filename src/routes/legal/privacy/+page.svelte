@@ -1,6 +1,6 @@
 <script>
   import { tr, link } from '$lib/i18n';
-  const lastUpdated = tr('Abril 2026');
+  const lastUpdated = tr('Diciembre 2026');
   const email = 'joseluisgarciafonseca@gmail.com';
 </script>
 
@@ -48,12 +48,12 @@
 
     <section>
       <h2>{tr('4. Retención de Datos')}</h2>
-      <p>{tr('Tus datos se mantienen mientras tu cuenta esté activa. Al solicitar eliminación de cuenta, borramos todos tus datos en un plazo de 30 días, excepto los requeridos por obligaciones legales o fiscales.')}</p>
+      <p>{tr('Tus datos se mantienen mientras tu cuenta esté activa. Si la eliminas desde la sección Cuenta, se borran en ese momento; si nos lo pides por correo, en un plazo de 30 días. Solo se conserva lo que exijan obligaciones legales o fiscales.')}</p>
     </section>
 
     <section>
       <h2>{tr('5. Tus Derechos')}</h2>
-      <p>{tr('Tienes derecho a acceder, corregir o eliminar tus datos personales. Para ejercer estos derechos, contáctanos en')} <a href="mailto:{email}">{email}</a>.</p>
+      <p>{tr('Tienes derecho a acceder, corregir o eliminar tus datos personales. En la sección Cuenta puedes descargarlos, cambiar tu nombre y borrar la cuenta. Para cualquier otra petición, contáctanos en')} <a href="mailto:{email}">{email}</a>.</p>
     </section>
 
     <section>

@@ -26,7 +26,7 @@ export async function POST({ request }) {
     const priceId = sub.items?.data?.[0]?.price?.id;
     const active = ['active','trialing'].includes(sub.status);
     const plan = active && priceId && priceId === env.STRIPE_PRICE_ELITE ? 'elite'
-      : active && priceId && priceId === env.STRIPE_PRICE_PRO ? 'pro' : 'free';
+      : active && priceId && [env.STRIPE_PRICE_PRO, env.STRIPE_PRICE_PRO_YEAR].includes(priceId) ? 'pro' : 'free';
     const end = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
     const { error } = await adminDatabase().rpc('billing_apply_event', {
       p_id: event.id, p_type: event.type, p_created: event.created, p_user: userId,
