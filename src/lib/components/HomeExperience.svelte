@@ -46,7 +46,7 @@
     const money = v => usd(Number(v || 0) / 100);
   /** Signed amount with a real minus sign: «+$38,20», «−$20,00». */
   const signed = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${usd(Math.abs(Number(v || 0)) / 100)}`;
-  const MOVES = { deposit: tr('Capital añadido'), withdraw: tr('Capital retirado'), stake: tr('Ticket registrado'), settle: tr('Ticket liquidado') };
+  const MOVES = { deposit: tr('Capital añadido'), withdraw: tr('Capital retirado'), stake: tr('Ticket registrado'), settle: tr('Ticket liquidado'), correct: tr('Resultado corregido') };
   const KIND = { streak: tr('Racha'), rest: tr('Descanso'), total: 'Total', last10: tr('Forma') };
 
   $: ({ state: slate, games, fetchedAt, lines } = $nbaToday);

@@ -15,7 +15,7 @@ export async function verifyFirebaseToken(token, projectId, keySet = keys) {
   if (typeof payload.sub !== 'string' || !payload.sub.length || payload.sub.length > 128 ||
       !Number.isInteger(payload.iat) || payload.iat > now ||
       !Number.isInteger(payload.auth_time) || payload.auth_time > now) throw new Error('Invalid identity claims');
-  return { uid: payload.sub, email: payload.email_verified === true ? payload.email : undefined };
+  return { uid: payload.sub, email: payload.email_verified === true ? payload.email : undefined, authTime: payload.auth_time };
 }
 
 export async function requireIdentity(request) {

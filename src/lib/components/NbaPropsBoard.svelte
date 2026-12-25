@@ -12,12 +12,14 @@
   import JerseyMark from './JerseyMark.svelte';
   import PlayerFigure from './PlayerFigure.svelte';
   import HitTiles from './HitTiles.svelte';
+  import ProLock from './ProLock.svelte';
   import ProjectionStrip from './ProjectionStrip.svelte';
   import PropChart from './PropChart.svelte';
   import PropReading from './PropReading.svelte';
   import PropSplits from './PropSplits.svelte';
   import { page } from '$app/stores';
   import NbaTeamsBoard from './NbaTeamsBoard.svelte';
+  import BetSheet from './BetSheet.svelte';
   import StaleNotice from './StaleNotice.svelte';
 
   let state = 'loading';
@@ -96,7 +98,7 @@
       const res = await authenticatedFetch(`/api/nba/player?id=${id}`);
       const body = await res.json();
       if (!res.ok) throw new Error();
-      history = { ...history, [id]: body.games.map(toGame) };
+      history = { ...history, [id]: body.locked ? 'locked' : body.games.map(toGame) };
       mates = { ...mates, [id]: Array.isArray(body.teammates) ? body.teammates : null };
     } catch { history = { ...history, [id]: 'error' }; }
   }
@@ -112,6 +114,14 @@
     if (sheet()) { opener = document.activeElement; await tick(); detailEl?.querySelector('.close')?.focus({ preventScroll: true }); }
   }
   function close() { selected = null; opener?.focus?.({ preventScroll: true }); opener = null; }
+
+  // Saves the open prop as a bet, with the line and side on screen.
+  let draft = null;
+  function betOn(r) {
+    const g = payload.games.find(x => x.id === r.p.gameId);
+    if (g) draft = { market: 'player', source: 'board', gameId: g.id, day: payload.day, tipoff: g.datetime, home: g.home, visitor: g.visitor, playerId: r.p.id, name: r.p.name, team: r.p.team, stat, side, line: r.line };
+  }
+  const canBet = r => payload?.day && !/final|postponed|cancel/i.test(payload.games.find(x => x.id === r.p.gameId)?.status ?? 'final');
 
   const key = (p, s) => `${p.id}:${s}`;
   function lineOf(p, s, overrides, _market) { return overrides[key(p, s)] ?? marketLine(p, s)?.consensus ?? referenceLine(p.games, s); }
@@ -144,7 +154,7 @@
   $: detail = rows.find(r => r.p.id === selected);
 </script>
 
-<svelte:window on:keydown={e => { if (e.key === 'Escape' && selected) close(); }} />
+<svelte:window on:keydown={e => { if (e.key === 'Escape' && selected && !draft) close(); }} />
 <section class="props" class:open={detail} aria-labelledby="props-title">
   <header class="head">
     <div>
@@ -217,7 +227,8 @@
   {:else if state === 'unavailable'}
     <div class="state"><p>{tr('No pudimos cargar las estadísticas ahora mismo. No mostramos cifras sin fuente.')}</p><button type="button" on:click={() => load()}>{tr('Reintentar')}</button></div>
   {:else if view === 'teams' && payload?.games?.length}
-    <NbaTeamsBoard games={payload.games} teams={payload.teams ?? null} through={payload.teamsThrough ?? null} source={payload.teamsSource ?? null} forecasts={teamsStale ? null : payload.gameForecasts ?? null} {gameFilter} bind:side />
+    {#if payload.locked}<ProLock title={tr('Estimación del modelo por partido.')} text={tr('Ganador, margen, total, mitades y cuartos de cada partido.')} />{/if}
+    <NbaTeamsBoard day={payload.day ?? null} games={payload.games} teams={payload.teams ?? null} through={payload.teamsThrough ?? null} source={payload.teamsSource ?? null} forecasts={teamsStale ? null : payload.gameForecasts ?? null} {gameFilter} bind:side />
   {:else if state === 'empty'}
     <p class="state">{tr('No hay partidos o jugadores con datos suficientes para este día.')}</p>
   {:else}
@@ -267,11 +278,14 @@
             <div><h2>{detail.p.name}</h2><p>{tr(STATS[stat].label)} · {side === 'over' ? tr('más de') : tr('menos de')} {fmt(detail.line)} · {detail.p.home ? 'vs' : '@'} {detail.p.opp}</p><a class="full" href={`/sports/nba/jugador/${detail.p.id}`}>{tr('Ficha completa')}</a></div>
           </div>
           <div class="kpis"><HitTiles tiles={[['L5', detail.l5], ['L10', detail.l10], ['L20', detail.l20], [tr('Temporada'), detail.season]].map(([label, h]) => ({ label, h }))} /></div>
+          {#if canBet(detail)}<button type="button" class="bet" on:click={() => betOn(detail)}>{tr('Guardar apuesta')}</button>{/if}
           {#if !statsStale && detail.p.projections?.stats?.[stat]}
             {@const projection = detail.p.projections.stats[stat]}
             <ProjectionStrip {projection} line={detail.line} odds={projectionLine(projection, detail.line)} {side} unit={tr(STATS[stat].label).toLowerCase()} />
+          {:else if payload.locked}
+            <ProLock title={tr('Estimación del modelo por jugador.')} text={tr('Resultado esperado e intervalo en once mercados.')} />
           {/if}
-          <PropReading {reading} {side} line={detail.line} stale={statsStale} through={payload.statsThrough} partial={!hist} />
+          <PropReading {reading} {side} line={detail.line} stale={statsStale} through={payload.statsThrough} partial={history[detail.p.id] === 'loading'} />
           {#key detail.p.id}
             <PropSplits {stat} line={detail.line} {side} history={history[detail.p.id]} mates={mates[detail.p.id]} opponent={detail.p.opp} position={detail.p.position} defense={payload?.defense} defenseByPosition={payload?.defenseByPosition} />
           {/key}
@@ -282,8 +296,12 @@
     </div>
   {/if}
 </section>
+{#if draft}<BetSheet {draft} onClose={() => (draft = null)} />{/if}
 
 <style>
+  .bet { width: 100%; min-height: 48px; margin: 14px 0; border-radius: 12px; border: 1px solid var(--nio-gold-border); background: var(--nio-gold-soft); color: var(--nio-ink); font: 600 15px/1 var(--font-sans); cursor: pointer; }
+  .bet:hover { border-color: var(--nio-gold); }
+  .bet:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 2px; }
   .props { max-width: 1320px; margin: auto; padding: 8px 24px 100px; color: var(--nio-ink); font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
   .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
   h1 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(34px, 4.2vw, 52px); line-height: .95; margin: 0 0 10px; }

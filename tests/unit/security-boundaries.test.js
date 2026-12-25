@@ -18,7 +18,7 @@ const routes = import.meta.glob('../../src/routes/api/**/+server.js');
 
 // Every scheduled-job endpoint must reject callers without the exact job secret
 // before touching the database or any provider.
-const endpoints = [['cron/daily', 'GET'], ['cron/nba-history', 'GET'], ['ingest/nba-player-games', 'POST'], ['ingest/nba-players', 'POST']];
+const endpoints = [['cron/daily', 'GET'], ['cron/nba-history', 'GET'], ['cron/settle', 'GET'], ['ingest/nba-player-games', 'POST'], ['ingest/nba-players', 'POST']];
 const statusOf = async promise => { try { return (await promise).status; } catch (e) { return e?.status; } };
 
 describe.each(endpoints)('%s authorization', (path, method) => {

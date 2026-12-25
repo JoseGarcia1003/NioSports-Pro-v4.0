@@ -6,7 +6,9 @@ import { readEdition } from './signal-edition.js';
 import { settledHistory } from './signal-results.js';
 import { limitsView } from './bankroll-limits.js';
 import { gateEdition, gatingEnabled } from './access.js';
-import { getEntitlements } from './entitlements.js';
+import { planFor } from './entitlements.js';
+import { settlePicks } from './bets.js';
+import { withDeadline } from './deadline.js';
 import { dayFor } from './nba-props.js';
 import { bankrollMetrics } from '$lib/bankroll/metrics.js';
 import { boxScoresFresh } from '$lib/nba/freshness.js';
@@ -17,7 +19,7 @@ async function editionBlock(db, env, uid, day) {
   const edition = await readEdition(db, day);
   if (!edition) return { sealed: false, count: 0, top: [], reason: null };
   const enabled = gatingEnabled(env);
-  const plan = enabled ? (await getEntitlements(uid)).plan : null;
+  const plan = enabled ? await planFor(uid, env) : null;
   const gated = gateEdition(edition, { plan, enabled }).edition;
   const { data: seal } = await db.from('prediction_seals').select('hash').eq('edition_key', `nba:points:${day}`).maybeSingle();
   return { sealed: true, count: edition.entries.length, sealedAt: edition.sealedAt, sealHash: seal?.hash ?? null,
@@ -32,7 +34,9 @@ async function recordBlock(db, day) {
     lastDay: lastSettled ? { day: lastSettled.day, hits: count(lastSettled, 'hit'), misses: count(lastSettled, 'miss'), voids: count(lastSettled, 'void'), decided: count(lastSettled, 'hit') + count(lastSettled, 'miss') } : null };
 }
 
-async function bankrollBlock(db, uid) {
+async function bankrollBlock(db, env, uid) {
+  // Finished games first, so the balance here matches the bankroll page.
+  await withDeadline(soft(settlePicks(db, env, { uid })), 4000, null);
   const { data, error } = await db.rpc('bankroll_snapshot', { p_user: uid });
   if (error) throw new Error('bankroll');
   if (!data?.wallet) return { started: false, pendingTickets: 0 };
@@ -55,7 +59,7 @@ async function dataBlock(db, day) {
 export async function buildDashboard(db, uid, env, now = Date.now()) {
   const day = dayFor(0, now);
   const [edition, record, bankroll, limits, data] = await Promise.all([
-    soft(editionBlock(db, env, uid, day)), soft(recordBlock(db, day)), soft(bankrollBlock(db, uid)), soft(limitsView(db, uid, now)), soft(dataBlock(db, day))
+    soft(editionBlock(db, env, uid, day)), soft(recordBlock(db, day)), soft(bankrollBlock(db, env, uid)), soft(limitsView(db, uid, now)), soft(dataBlock(db, day))
   ]);
   // Why there is no edition, without calling any provider from the dashboard.
   if (edition && !edition.sealed && data && !data.fresh) edition.reason = 'data_stale';

@@ -16,9 +16,11 @@
   import { loadNbaSeason, nbaSeason } from '$lib/stores/nba-season.js';
   import { shortName, trendText } from '$lib/trends/text.js';
   import AccountInvite from './AccountInvite.svelte';
+  import BetSheet from './BetSheet.svelte';
   import HitTiles from './HitTiles.svelte';
   import PlayerFigure from './PlayerFigure.svelte';
   import ProjectionStrip from './ProjectionStrip.svelte';
+  import ProLock from './ProLock.svelte';
   import PropChart from './PropChart.svelte';
   import PropReading from './PropReading.svelte';
   import PropSplits from './PropSplits.svelte';
@@ -48,7 +50,7 @@
     try {
       const res = await authenticatedFetch(`/api/nba/player?id=${id}`), body = await res.json();
       if (!res.ok) throw new Error('unavailable');
-      details = body; history = body.games.map(toGame);
+      details = body; history = body.locked ? 'locked' : body.games.map(toGame);
     } catch { history = 'error'; }
   }
   async function loadMarket() {
@@ -58,12 +60,13 @@
     } catch { /* the reference line stands in */ }
   }
 
-  $: games = Array.isArray(history) ? history : [];
+  // Without the full history (free plan) the page studies the recent games of the day's board.
+  $: games = Array.isArray(history) ? history : history === 'locked' && entry ? entry.games.map(toGame) : [];
   $: name = row?.name ?? details?.name ?? '';
   $: team = row?.team ?? games[0]?.team ?? null;
   $: number = jerseyNumber(name, team);
   $: position = details?.position ?? null;
-  $: missing = !row && !name && $nbaSeason.state === 'ready' && ($authLoading ? false : !$isAuthenticated || Array.isArray(history));
+  $: missing = !row && !name && $nbaSeason.state === 'ready' && ($authLoading ? false : !$isAuthenticated || Array.isArray(history) || history === 'locked');
   $: failed = !name && $nbaSeason.state === 'unavailable' && (!$isAuthenticated || history === 'error');
   $: ranks = row ? Object.fromEntries(FIGURES.map(([key]) => [key, withRanks(sortBy(season.players, key), key, 1).find(p => p.id === id)?.rank])) : {};
 
@@ -105,14 +108,22 @@
   $: stale = !!season?.stale || board?.statsFresh === false;
   $: projections = !stale && entry?.projections?.stats ? entry.projections.stats : null;
   $: projection = projections?.[stat] ?? null;
-  $: reading = next && games.length ? analyseProp({ games, history: games, stat, side, line, opponent: next.opponent, home: next.home, defense: board?.defense }) : null;
+  $: reading = next && games.length ? analyseProp({ games, history: Array.isArray(history) ? history : null, stat, side, line, opponent: next.opponent, home: next.home, defense: board?.defense }) : null;
   $: markets = games.length ? Object.entries(STATS).map(([key, s]) => {
     const l = lineFor(key), model = projections?.[key];
     return { key, label: s.label, season: average(ofSeason, key), l10: average(games, key, 10), line: l, h: sided(hitRate(games, key, l, 10), side), mean: model?.mean ?? null, odds: model ? projectionLine(model, l)?.[side] : null };
   }) : [];
 
+  // Saves the prop on screen as a bet; the server has the last word on the deadline.
+  let draft = null;
+  $: canBet = !!next && !!board?.day && !!entry;
+  function betOn() {
+    const g = next.game;
+    draft = { market: 'player', source: 'board', gameId: g.id, day: board.day, tipoff: g.datetime, home: g.home_team.abbreviation, visitor: g.visitor_team.abbreviation, playerId: id, name, team, stat, side, line };
+  }
+
   let studyEl;
-  function study(key) { stat = key; studyEl?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  function study(key) { stat = key; studyEl?.scrollIntoView({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth' }); }
 
   // ── What the trends of the next game say about this player ──
   $: mine = trends ? [
@@ -145,7 +156,7 @@
       </div>
       {#if row}
         <dl class="figures">
-          {#each FIGURES as [key, label]}<div><dt>{label}</dt><dd>{num(row[key], 1, 1)}</dd>{#if ranks[key] <= 50}<small>{tr('{rank}º de la liga', { rank: ranks[key] })}</small>{/if}</div>{/each}
+          {#each FIGURES as [key, label]}<div><dt>{label}</dt><dd>{num(row[key], 1, 1)}{#if ranks[key] <= 50}<small>{tr('{rank}º de la liga', { rank: ranks[key] })}</small>{/if}</dd></div>{/each}
         </dl>
       {/if}
     </header>
@@ -158,7 +169,9 @@
       <div class="wait" role="status"><span class="sr-only">{tr('Cargando historial completo…')}</span><i></i><i class="tall"></i></div>
     {:else if history === 'error'}
       <div class="empty" role="alert"><p>{tr('No se pudo cargar el historial completo.')}</p><button type="button" class="act" on:click={loadHistory}>{tr('Reintentar')}</button></div>
-    {:else if games.length}
+    {:else}
+      {#if history === 'locked'}<ProLock title={tr('Historial completo del jugador.')} text={tr('Local, visitante, contra este rival y con o sin un compañero.')} />{/if}
+    {#if games.length}
       <section class="study" bind:this={studyEl} aria-labelledby="study-title">
         <div class="chips" role="group" aria-label={tr('Estadística')}>
           {#each Object.entries(STATS) as [key, s]}<button type="button" class:on={stat === key} aria-pressed={stat === key} on:click={() => (stat = key)}>{tr(s.short)}</button>{/each}
@@ -175,6 +188,7 @@
             <button type="button" aria-label={tr('Subir línea')} on:click={() => move(0.5)}><Plus size={18} aria-hidden="true" /></button>
           </div>
           <p class="origin">{#if stat in lines}{tr('Línea ajustada por ti')}. <button type="button" on:click={reset}>{tr('Restablecer')}</button>{:else if stat === 'pts' && book != null}{tr('Línea real de las casas (mediana)')}{:else}{tr('Línea de referencia: mediana de sus últimos 10 partidos. No es la línea de una casa.')}{/if}</p>
+          {#if canBet}<button type="button" class="bet" on:click={betOn}>{tr('Guardar apuesta')}</button>{/if}
         </div>
 
         <div class="cols" class:single={!next}>
@@ -184,18 +198,20 @@
             <p class="muted">{tr('Del más antiguo (izquierda) al más reciente (derecha). Los partidos exactamente en la línea no cuentan. Fuente: stats.nba.com.')}</p>
           </div>
           <div class="aside">
-            {#if projection}<ProjectionStrip {projection} {line} odds={projectionLine(projection, line)} {side} unit={tr(STATS[stat].label).toLowerCase()} />{/if}
+            {#if projection}<ProjectionStrip {projection} {line} odds={projectionLine(projection, line)} {side} unit={tr(STATS[stat].label).toLowerCase()} />
+            {:else if board?.locked && entry}<ProLock title={tr('Estimación del modelo por jugador.')} text={tr('Resultado esperado e intervalo en once mercados.')} />{/if}
             {#if reading}<PropReading {reading} {side} {line} {stale} through={season?.through ?? board?.statsThrough} />
             {:else if next === null}<p class="muted">{tr('La lectura y la estimación del modelo aparecen cuando su equipo juega hoy o mañana.')}</p>{/if}
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="p-splits">
+      {#if Array.isArray(history)}<section aria-labelledby="p-splits">
         <h2 id="p-splits" class="slash">{tr('Según las circunstancias')}</h2>
         <p class="lead">{tr('{stat}, {side} de {line}.', { stat: tr(STATS[stat].label), side: side === 'over' ? tr('más') : tr('menos'), line: num(line) })}</p>
         <PropSplits {stat} {line} {side} {history} mates={details?.teammates} opponent={next?.opponent ?? null} {position} defense={board?.defense} defenseByPosition={board?.defenseByPosition} />
-      </section>
+      </section>{/if}
+    {/if}
     {/if}
 
     {#if mine.length}
@@ -249,8 +265,11 @@
     <p class="source foot">{tr('Ilustración propia; no es una imagen oficial.')} {tr('Dorsales: Wikipedia (CC BY-SA), {date}.', { date: longDay(jerseys.asOf) })} {tr('No conocemos lesiones ni alineaciones: confirma si juega.')}</p>
   {/if}
 </div>
+{#if draft}<BetSheet {draft} onClose={() => (draft = null)} />{/if}
 
 <style>
+  .bet { min-height: 48px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--nio-gold-border); background: var(--nio-gold-soft); color: var(--nio-ink); font: 600 15px/1 var(--font-sans); cursor: pointer; }
+  .bet:hover { border-color: var(--nio-gold); }
   .page { max-width: 1320px; margin: auto; padding: 14px 24px 100px; color: var(--nio-ink); font-variant-numeric: tabular-nums; }
   h1, h2 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; line-height: 1; margin: 0; }
   h2 { font-size: 28px; margin-bottom: 12px; }
@@ -273,7 +292,7 @@
   .figures div { display: grid; align-content: start; min-width: 74px; }
   .figures dt { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .8); }
   .figures dd { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 50px; line-height: .95; }
-  .figures small { margin-top: 4px; font-size: 13px; color: #ffd77a; }
+  .figures small { display: block; margin-top: 4px; font: 400 13px/1.4 var(--font-sans); color: #ffd77a; }
   .source { margin: 14px 0 18px; font-size: 13px; line-height: 1.6; color: var(--nio-muted); }
   .foot { margin-top: 44px; }
 
@@ -339,7 +358,7 @@
     .team { margin-bottom: 10px; font-size: 14px; }
     h1 { font-size: clamp(44px, 14.5vw, 68px); }
     .figures { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 20px; }
-    .figures div { min-width: 0; } .figures dd { font-size: 32px; } .figures small { font-size: 12px; line-height: 1.25; }
+    .figures div { min-width: 0; } .figures dd { font-size: 29px; } .figures small { font-size: 12px; line-height: 1.25; }
     .study { margin-top: 18px; } .chips { margin-inline: -16px; padding-inline: 16px; }
     .prop h2 { flex: 1 1 100%; font-size: 34px; } .line b { min-width: 68px; font-size: 40px; }
     th, td { padding: 0 11px; font-size: 14px; }

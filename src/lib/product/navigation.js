@@ -3,6 +3,7 @@ export const PRIMARY_NAV = [
   { href:'/today', label:msg('Hoy'), icon:'Home', paths:['/today'] },
   { href:'/sports/nba', label:'NBA', icon:'Dribbble', paths:['/sports/nba'] },
   { href:'/predictions', label:msg('Señales'), icon:'Signal', paths:['/predictions','/methodology','/verificar','/transparencia'] },
+  { href:'/apuestas', label:msg('Apuestas'), icon:'Ticket', paths:['/apuestas'] },
   { href:'/bankroll', label:'Bankroll', icon:'Wallet', paths:['/bankroll'] },
   { href:'/account', label:msg('Cuenta'), icon:'User', paths:['/account','/pricing'] }
 ];
@@ -31,7 +32,8 @@ export function navActive(item, path) {
 export function planLabel(sub) {
   if (sub.status==='loading') return tr('Consultando plan…');
   if (sub.status==='unavailable') return tr('Plan por verificar');
-  return ['pro','elite'].includes(sub.plan)&&['active','trialing'].includes(sub.status)?`Premium · ${sub.plan==='elite'?'Elite':'Pro'}`:tr('Beta gratuita');
+  if (sub.owner) return tr('Propietario');
+  return ['pro','elite'].includes(sub.plan)&&['active','trialing'].includes(sub.status)?`Premium · ${sub.plan==='elite'?'Elite':'Pro'}`:sub.beta===false?tr('Plan gratuito'):tr('Beta gratuita');
 }
 
 /** Destination after signing in: only same-site paths, never back to /login. */

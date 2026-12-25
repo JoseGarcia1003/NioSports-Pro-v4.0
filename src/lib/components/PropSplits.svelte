@@ -2,11 +2,12 @@
   import { num, tr } from '$lib/i18n';
   import { STATS, defenseFor, defenseForPosition, sided, splitRate, teammateSplit } from '$lib/nba/props.js';
   import HitTiles from './HitTiles.svelte';
+  import ProLock from './ProLock.svelte';
   // The same prop under each circumstance: venue, rival, minutes and a missing teammate.
   export let stat = 'pts';
   export let line = 0;
   export let side = 'over';
-  /** Full history from toGame(), 'loading' or 'error'. */
+  /** Full history from toGame(), 'loading', 'error' or 'locked'. */
   export let history = 'loading';
   export let mates = null;
   /** Rival of the next game; null when there is none. */
@@ -37,6 +38,8 @@
     <p class="muted" role="status">{tr('Cargando historial completo…')}</p>
   {:else if history === 'error'}
     <p class="muted">{tr('No se pudo cargar el historial completo.')}</p>
+  {:else if history === 'locked'}
+    <ProLock title={tr('Historial completo del jugador.')} text={tr('Local, visitante, contra este rival y con o sin un compañero.')} />
   {:else if hist}
     <HitTiles {tiles} compact />
     {#if mates?.length}

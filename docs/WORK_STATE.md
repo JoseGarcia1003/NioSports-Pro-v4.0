@@ -1,5 +1,13 @@
 # Punto de control — leer antes de continuar
 
+## VIGENTE — Apuestas guardadas y liquidación automática (25 de diciembre de 2026)
+
+- «Guardar apuesta» en Señales, Props y Mercado de puntos; historial en `/apuestas`. La selección viaja con el ticket (`bankroll_tickets.pick`) y el servidor la comprueba contra el calendario: nombres, equipos y horas nunca salen de la petición.
+- Liquidación en `src/lib/server/bets.js`: al abrir Hoy, Apuestas o Bankroll, al llegar box scores del PC, en el proceso diario y en `/api/cron/settle` (tres veces cada madrugada). Mercados de equipo: minutos después del final (balldontlie gratis). Jugadores: cuando llega el box score.
+- No se liquida solo, y lo decide el usuario: partido aplazado o cambiado de día, y 2.ª mitad con prórroga cuando el resultado depende de contarla. El jugador que no juega anula la apuesta. Un resultado equivocado se corrige con un movimiento nuevo (`bankroll_correct`); el libro no se edita.
+- **Vivo real de jugadores**: exige balldontlie ALL-STAR NBA (9,99 USD al mes, precio visto el 24/12/2026). Sin contratar ni programar.
+- La migración `20261225221500_bankroll_picks.sql` debe aplicarse ANTES de publicar el código.
+
 ## VIGENTE — Envío diario de estadísticas NBA desde el PC (25 de diciembre de 2026)
 
 - Tarea de Windows activa desde el 23/12 (9:00 de Guayaquil). Dos envíos se cortaron: uno por conexión interrumpida (WinError 10054, sin reintentos) y otro porque se interrumpió el proceso.
@@ -44,6 +52,15 @@
 - Sentry se empaqueta en el servidor (`ssr.noExternal` en `vite.config.js`) para que las funciones de Vercel no incluyan Vite. Reevaluar al pasar a `@sentry/sveltekit` 11.
 - Quedan avisos de `npm audit` que exigen SvelteKit 3: migración propia, sin fecha.
 
+## VIGENTE — Planes y cuenta (25 de diciembre de 2026)
+
+- Planes Gratis y Pro (`src/lib/product/plans.js`: precios y reparto; `src/lib/server/access.js`: límites en el servidor). **Precio y reparto son una propuesta**: los confirma el propietario. Elite no se ofrece.
+- Con `PREMIUM_GATING_ENABLED` apagado, todo sigue gratis. Cobrar exige además `BILLING_ENABLED`, las claves de Stripe y `STRIPE_PRICE_PRO`; `STRIPE_PRICE_PRO_YEAR` es opcional. Las cuentas de `OWNER_USER_IDS` tienen siempre todo abierto y ven en Cuenta el panel «Lanzamiento de Pro».
+- La persona puede cambiar su nombre, verificar su correo, descargar sus datos y borrar la cuenta. Una tabla nueva con `user_id` se añade a `account_erase` (migración) y a `/api/account/export`; `tests/unit/account-erase-database.test.js` lo comprueba para las migraciones que carga.
+- La migración `20261225223000_account_erase.sql` debe aplicarse en Supabase **antes** de publicar.
+
 ## Pendiente antes de cobrar
+
+- Procesador de pagos: Stripe no admite cuentas de Ecuador. Candidato por confirmar: Whop.
 
 - Revisión legal por jurisdicción, plan comercial de Vercel, copias de seguridad de la base de datos y prueba real de pagos. `BILLING_ENABLED` y `PREMIUM_GATING_ENABLED` siguen apagados.

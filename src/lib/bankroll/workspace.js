@@ -60,6 +60,20 @@ export function createBankrollWorkspace({ session, request, example, makeKey = (
     }
   }
 
+  /** Brings scores and settlements without hiding what is on screen. Returns the bets settled since the last load. */
+  async function refresh() {
+    if (!started || disposed || !activeUser || state.demo || state.saving || state.loading || !state.data) return [];
+    const run = begin();
+    try {
+      const response = await request('/api/bankroll', { signal: run.signal });
+      const body = await response.json();
+      if (!response.ok || !current(run)) return [];
+      const waiting = new Set((state.data.tickets || []).map(t => t.id));
+      update({ data: body });
+      return (body.history || []).filter(t => waiting.has(t.id));
+    } catch { return []; }
+  }
+
   async function transact(body) {
     if (!started || disposed || !activeUser || state.demo || state.saving || state.loading) return false;
     const run = begin();
@@ -84,5 +98,5 @@ export function createBankrollWorkspace({ session, request, example, makeKey = (
 
   function setFailure(message) { if (!disposed) update({ failure: message }); }
   function destroy() { disposed = true; invalidate(); unsubscribe?.(); }
-  return { subscribe: store.subscribe, start, load, showDemo, transact, setFailure, destroy };
+  return { subscribe: store.subscribe, start, load, refresh, showDemo, transact, setFailure, destroy };
 }

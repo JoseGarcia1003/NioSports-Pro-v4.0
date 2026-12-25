@@ -2,6 +2,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { ArrowRight } from 'lucide-svelte';
   import { clock, day, link, longDay, num, pct, tr } from '$lib/i18n';
+  import { gameSlip } from '$lib/bankroll/picks.js';
   import { average, toGame } from '$lib/nba/props.js';
   import { PERIODS, forPeriod, marketTotalFor, teamReferenceLine, toTeamGame } from '$lib/nba/team-props.js';
   import { gameStatus, totalLineFor } from '$lib/product/teams.js';
@@ -14,10 +15,12 @@
   import { trendText } from '$lib/trends/text.js';
   import { topAbsences } from '$lib/trends/top.js';
   import AccountInvite from './AccountInvite.svelte';
+  import BetSheet from './BetSheet.svelte';
   import GameDuel from './GameDuel.svelte';
   import GameForecast from './GameForecast.svelte';
   import JerseyMark from './JerseyMark.svelte';
   import MatchPreview from './MatchPreview.svelte';
+  import ProLock from './ProLock.svelte';
   import StaleNotice from './StaleNotice.svelte';
   import StarDuel from './StarDuel.svelte';
   import TeamMark from './TeamMark.svelte';
@@ -84,6 +87,11 @@
     home: teamReferenceLine(scored(home).map(g => g.pf)), visitor: teamReferenceLine(scored(visitor).map(g => g.pf))
   } : { total: null, home: null, visitor: null };
 
+  // Saving a bet on this game, in any of its markets and with the lines on screen.
+  let slip = null;
+  $: canBet = !!boardGame && !!board.day && !/final|postponed|cancel/i.test(boardGame.status ?? '') && !final;
+  const betOn = () => (slip = gameSlip(boardGame, { day: board.day, period, lines: references, spread: market?.spread ?? null }));
+
   const PROJECTED = [['pts', 'PTS'], ['reb', 'REB'], ['ast', 'AST'], ['fg3m', '3PM']];
   $: statsStale = board?.statsFresh === false;
   $: squads = board ? [visitor, home].map(code => ({ code, players: board.players.filter(p => p.gameId === id && p.team === code).map(p => {
@@ -113,7 +121,8 @@
     <h1 class="sr-only">{tr('{visitor} en {home}', { visitor: game.visitor_team.full_name, home: game.home_team.full_name })}</h1>
     <GameDuel {game} line={totalLineFor(game, lines)} {preview} label={when} />
     <p class="source">{tr('Partidos: balldontlie')}{#if data.fetchedAt}, {clock(data.fetchedAt)}{/if}{#if lines && !status.score && totalLineFor(game, lines)}{tr('. Líneas de total: {source}, mediana entre casas', { source: lines.source })}{/if}{tr('. Hora local.')}{#if status.live}{' '}{tr('Se actualiza cada minuto.')}{/if}</p>
-    {#if parts.length > 1}<nav class="parts" aria-label={tr('En esta página')}>{#each parts as [anchor, label]}<a href={`#${anchor}`}>{label}</a>{/each}</nav>{/if}
+    <div class="bar">{#if parts.length > 1}<nav class="parts" aria-label={tr('En esta página')}>{#each parts as [anchor, label]}<a href={`#${anchor}`}>{label}</a>{/each}</nav>{/if}
+      {#if canBet}<button type="button" class="bet" on:click={betOn}>{tr('Guardar apuesta')}</button>{/if}</div>
 
     {#if boxes.length}
       <section id="box" aria-labelledby="g-box">
@@ -165,6 +174,8 @@
             </div>
             <a class="go" href={`/sports/nba/puntos?game=${id}`}>{tr('Mover las líneas en Mercado de puntos')} <ArrowRight size={16} aria-hidden="true" /></a>
           </section>
+        {:else if board.locked}
+          <section id="model"><ProLock title={tr('Estimación del modelo por partido.')} text={tr('Ganador, margen, total, mitades y cuartos de cada partido.')} /></section>
         {/if}
         {#if squads.some(s => s.players.length)}
           <section id="players" aria-labelledby="g-players">
@@ -212,8 +223,13 @@
     {#if preview}<section id="form"><MatchPreview {preview} through={context.through} /></section>{/if}
   {/if}
 </div>
+{#if slip}<BetSheet {...slip} onClose={() => (slip = null)} />{/if}
 
 <style>
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 18px; }
+  .bar nav { min-width: 0; }
+  .bet { min-height: 48px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--nio-gold-border); background: var(--nio-gold-soft); color: var(--nio-ink); font: 600 15px/1 var(--font-sans); cursor: pointer; }
+  .bet:hover { border-color: var(--nio-gold); }
   .page { max-width: 1320px; margin: auto; padding: 14px 24px 100px; color: var(--nio-ink); font-variant-numeric: tabular-nums; }
   h1, h2, h3 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; line-height: 1; margin: 0; }
   h2 { font-size: 30px; margin-bottom: 16px; }
@@ -222,7 +238,7 @@
   .page :global(.duel) { view-transition-name: duel; }
   .source, .muted { margin: 14px 0 0; max-width: 820px; font-size: 13px; line-height: 1.6; color: var(--nio-muted); }
   h2 + .muted { margin: -6px 0 18px; } .late { margin-top: 30px; }
-  .parts { display: flex; gap: 8px; margin-top: 18px; overflow-x: auto; scrollbar-width: none; }
+  .parts { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
   .parts a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--nio-border); border-radius: 999px; color: var(--nio-ink); font-size: 14px; font-weight: 600; text-decoration: none; transition: border-color .18s; }
   .parts a:hover { border-color: var(--nio-gold); }
 
@@ -272,7 +288,7 @@
   @media (max-width: 980px) { .squads, .trends, .split { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) {
     .page { padding: 10px 16px 110px; } section { margin-top: 42px; } h2 { font-size: 26px; }
-    .parts { margin-inline: -16px; padding-inline: 16px; }
+    .parts { margin-inline: -16px; padding-inline: 16px; } .bar .bet { width: 100%; }
     .squad th, .squad td { padding: 0 4px; } .squad tr > :first-child { padding-left: 0; } .squad td { width: 46px; } .squad td b { font-size: 20px; } .squad th a { gap: 9px; } .squad th b { font-size: 14px; }
     .model :global(.forecast) { padding: 18px 16px; }
   }

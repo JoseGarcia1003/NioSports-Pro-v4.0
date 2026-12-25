@@ -51,6 +51,22 @@ describe('player page', () => {
     expect(screen.getByRole('heading', { name: 'Rebotes' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Estimación del modelo' }).textContent).toContain('8,1');
   });
+  it('saves the prop on screen as a bet', async () => {
+    signIn();
+    const screen = render(PlayerProfile, { id: 7 });
+    await fireEvent.click(await screen.findByRole('button', { name: 'Guardar apuesta' }));
+    expect(screen.getByRole('dialog').textContent).toContain('Jayson Tatum: más de 26,5 puntos');
+  });
+  it('says what the Pro plan adds and studies the recent games without it', async () => {
+    signIn();
+    answers['/api/nba/player'] = { id: 7, games: [], teammates: null, locked: true };
+    answers['/api/nba/props'] = { ...board, locked: true, gameForecasts: null, players: [{ ...board.players[0], projections: null }] };
+    const screen = render(PlayerProfile, { id: 7 });
+    await waitFor(() => expect(screen.getByText('Historial completo del jugador.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Estimación del modelo por jugador.')).toBeTruthy());
+    expect(screen.getByRole('button', { name: /^L10/ }).textContent).toContain('5 de 10');
+    expect(screen.queryByRole('heading', { name: 'Según las circunstancias' })).toBeNull();
+  });
   it('gives no estimate nor verdict on old statistics', async () => {
     signIn(); answers['/api/nba/props'] = { ...board, statsFresh: false }; answers['/api/nba/stats'] = { ...stats, stale: true };
     const screen = render(PlayerProfile, { id: 7 });
@@ -80,6 +96,19 @@ describe('game page', () => {
     expect(players.textContent).toContain('26,4');
     expect(players.querySelector('a[href="/sports/nba/jugador/7"]')).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Las figuras, frente a frente' }).textContent).toContain('Banchero');
+  });
+  it('opens the bet slip with every market of the game', async () => {
+    signIn();
+    const screen = render(GameReport, { id: 1 });
+    await fireEvent.click(await screen.findByRole('button', { name: 'Guardar apuesta' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Gana ORL' }));
+    expect(screen.getByRole('dialog').textContent).toContain('Gana ORL');
+  });
+  it('explains the closed forecast on the free plan and keeps the players', async () => {
+    signIn(); answers['/api/nba/props'] = { ...board, locked: true, gameForecasts: null };
+    const screen = render(GameReport, { id: 1 });
+    await waitFor(() => expect(screen.getByText('Estimación del modelo por partido.')).toBeTruthy());
+    expect(screen.getByRole('region', { name: 'Jugador por jugador' })).toBeTruthy();
   });
   it('replaces the forecast with the box score once finished', async () => {
     const p = (id, name) => ({ id, name, min: 34, pts: 31, reb: 8, ast: 5, fgm: 11, fga: 20, fg3m: 3, fg3a: 8, stl: 1, blk: 0, tov: 2, pm: 6 });

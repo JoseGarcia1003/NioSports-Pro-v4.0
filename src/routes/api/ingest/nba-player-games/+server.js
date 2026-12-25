@@ -2,6 +2,8 @@ import { json } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { adminDatabase } from '$lib/server/entitlements.js';
 import { authorized, parseBatch } from '$lib/server/nba-ingest.js';
+import { settlePicks } from '$lib/server/bets.js';
+import { withDeadline } from '$lib/server/deadline.js';
 import { recordRun } from '$lib/server/ingest-runs.js';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -20,5 +22,7 @@ export async function POST({ request }) {
   await recordRun(db, { sport: 'nba', kind: 'boxscores', provider: 'nba-stats-ingest', trigger: 'push', status: error ? 'failed' : 'ok', started_at: started,
     records_in: parsed.rows.length, records_valid: error ? 0 : parsed.rows.length, data_as_of: asOf, error_code: error ? 'database' : null });
   if (error) return json({ error: 'database', detail: error.message }, { status: 500, headers: NO_STORE });
+  // New box scores settle the player bets that were waiting for them; the scheduled job repeats it if this fails.
+  await withDeadline(settlePicks(db, env), 8000, null).catch(() => {});
   return json({ ok: true, stored: parsed.rows.length }, { headers: NO_STORE });
 }

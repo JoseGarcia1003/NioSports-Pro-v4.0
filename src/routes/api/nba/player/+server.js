@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { adminDatabase } from '$lib/server/entitlements.js';
+import { adminDatabase, fullAccess } from '$lib/server/entitlements.js';
 import { requireIdentity } from '$lib/server/identity.js';
 import { rotationTeammates } from '$lib/server/nba-props.js';
 
@@ -9,9 +9,10 @@ import { rotationTeammates } from '$lib/server/nba-props.js';
 // segments collide with the legacy root api/ folder routing on Vercel.
 // Games saved while still being played are left out (view nba_complete_player_games).
 export async function GET({ url, request }) {
-  await requireIdentity(request);
+  const { uid } = await requireIdentity(request);
   const id = Number(url.searchParams.get('id'));
   if (!Number.isInteger(id) || id <= 0) return json({ error: 'invalid player' }, { status: 400 });
+  if (!(await fullAccess(uid))) return json({ id, games: [], teammates: null, locked: true });
   const db = adminDatabase();
   const { data, error } = await db
     .from('nba_complete_player_games')

@@ -5,11 +5,15 @@
   import { duelStyle } from '$lib/product/duel.js';
   import TeamMark from './TeamMark.svelte';
   import LineStrip from './LineStrip.svelte';
+  import BetSheet from './BetSheet.svelte';
   import GameForecast from './GameForecast.svelte';
+  import { gameSlip } from '$lib/bankroll/picks.js';
   import { toTeamGame, rateVs, mean, teamReferenceLine, marketTotalFor, PERIODS, forPeriod } from '$lib/nba/team-props.js';
 
   /** Board games ({id, home, visitor, homeName, visitorName, datetime}). */
   export let games = [];
+  /** NBA calendar day of those games; without it bets cannot be saved. */
+  export let day = null;
   /** { [team]: [[date, opp, home, pf, pa, season], ...] } newest first. */
   export let teams = null;
   /** Model forecasts by game id (server/nba-forecast.js), when the data is recent. */
@@ -57,6 +61,14 @@
   const WINDOWS = [['L5', 5], ['L10', 10], ['L20', 20]];
 
   function teamSample(code, p) { return Array.isArray(teams?.[code]) ? forPeriod(teams[code].map(toTeamGame), p) : []; }
+
+  // Saving a bet on this game: the card's lines and period, in any of its markets.
+  let slip = null;
+  const canBet = g => day && !/final|postponed|cancel/i.test(g.status ?? '');
+  function betOn(c) {
+    const line = code => c.rows.find(r => r.code === code).line;
+    slip = gameSlip(c.g, { day, period, side, spread: c.market?.spread ?? null, lines: { total: c.totalLine, home: line(c.g.home), visitor: line(c.g.visitor) } });
+  }
 
   $: cards = games
     .filter(g => gameFilter === 'all' || String(g.id) === gameFilter)
@@ -159,6 +171,7 @@
               {/if}
             </div>
           {/each}
+          {#if canBet(c.g)}<div class="block"><button type="button" class="bet" on:click={() => betOn(c)}>{tr('Guardar apuesta')}</button></div>{/if}
         </article>
       {:else}
         <p class="state">{tr('No hay partidos para este filtro.')}</p>
@@ -166,8 +179,11 @@
     </div>
   {/if}
 </section>
+{#if slip}<BetSheet {...slip} onClose={() => (slip = null)} />{/if}
 
 <style>
+  .bet { width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--nio-gold-border); background: var(--nio-gold-soft); color: var(--nio-ink); font: 600 15px/1 var(--font-sans); cursor: pointer; }
+  .bet:hover { border-color: var(--nio-gold); }
   .teams { font-variant-numeric: tabular-nums; }
   .bar { display: flex; flex-wrap: wrap; gap: 10px; }
   .notice { margin: 14px 0 22px; max-width: 860px; color: var(--nio-muted); font-size: 13px; line-height: 1.6; }
