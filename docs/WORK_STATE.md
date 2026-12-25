@@ -1,5 +1,13 @@
 # Punto de control — leer antes de continuar
 
+## VIGENTE — Mejoras tras la auditoría (25 de diciembre de 2026)
+
+- Sin cuenta se ven Planes, Metodología, la página de error y, de la NBA, partidos, tendencias, estadísticas y clasificación.
+- Fútbol y tenis se sellan a diario (`docs/ARCHITECTURE.md`, 4 ter). **Falta comprobar la primera edición real en producción.**
+- Los partidos NBA con box score incompleto no entran en props ni señales (vista `nba_complete_player_games`).
+- La portada muestra un análisis real del próximo partido de fútbol, tenis o NBA (`src/lib/server/featured.js`).
+- Wikipedia solo figura como conectada si se guardó en los últimos tres días (`feed-status.js`).
+
 ## VIGENTE — Fútbol, tenis y béisbol completos (24 de diciembre de 2026)
 
 - Rama `claude/project-thread-4cl2j4`. Quince páginas públicas nuevas: `/deportes/{futbol,mlb,tenis}` y sus secciones. Modelos, pruebas, qué tendencias se repiten y cómo reconstruir los datos: `docs/ARCHITECTURE.md`, sección 4 ter.

@@ -1,14 +1,18 @@
 <script>
   import { tr, intlTag, trn } from '$lib/i18n';
   import { onMount } from 'svelte';
+  import { trendText } from '$lib/trends/text.js';
+  import { topAbsences } from '$lib/trends/top.js';
+  import { gameStatus } from '$lib/product/teams.js';
   import { nbaToday, loadNbaToday, hasLiveGames, pollLive } from '$lib/stores/nba-today.js';
   import { totalLineFor } from '$lib/product/teams.js';
   import { featuredGame } from '$lib/product/duel.js';
   import GameDuel from './GameDuel.svelte';
   import GameRail from './GameRail.svelte';
 
-  /** Visitors are sent to sign in instead of the app. */
   export let cta = { href: '/sports/nba', label: tr('Ver todos los partidos') };
+  /** Adds what the stored games say about the featured matchup. */
+  export let insight = false;
 
   // Today's real NBA slate with consensus total lines; never filled with samples.
   let chosen = null;
@@ -17,6 +21,17 @@
   $: ({ state, games, fetchedAt, lines } = $nbaToday);
   $: busy = state === 'loading' || state === 'idle';
   $: featured = games.find(g => g.id === chosen) || featuredGame(games);
+  // The firmest findings of the featured game; silent when there are none.
+  let findings = [], asked = null;
+  async function explain(game) {
+    asked = game.id; findings = [];
+    try {
+      const res = await fetch(`/api/nba/trends?home=${game.home_team.abbreviation}&visitor=${game.visitor_team.abbreviation}&day=0`), body = await res.json();
+      if (res.ok && asked === game.id) findings = topAbsences(body.absences, 2);
+    } catch { /* the board stands without it */ }
+  }
+  $: if (insight && featured && featured.id !== asked && !gameStatus(featured, () => '').score) explain(featured);
+  $: shown = featured && asked === featured.id ? findings : [];
 </script>
 
 <section class="board" aria-labelledby="board-title" aria-busy={busy}>
@@ -30,8 +45,11 @@
   {:else if state === 'ready' && featured}
     {#if games.length > 1}<GameRail {games} {lines} selectedId={featured.id} onSelect={id => (chosen = id)} />{/if}
     <GameDuel game={featured} line={totalLineFor(featured, lines)} label={chosen ? tr('NBA hoy') : tr('Partido destacado')} level={3}>
-      <a class="cta" href={cta.href}>{cta.label}</a>
+      <a class="cta" href={insight ? `${cta.href}?game=${featured.id}` : cta.href}>{cta.label}</a>
     </GameDuel>
+    {#if shown.length}
+      <ul class="findings">{#each shown as { t, a }}<li><b>{trendText(t)}</b><span>{tr('En {n} partidos sin él.', { n: t.sample.n })}{#if a.missedLast}{' '}{tr('No jugó el último de {team}.', { team: a.team })}{/if}{' '}{tr('Confirma antes si juega: no tenemos parte de lesiones.')}</span></li>{/each}</ul>
+    {/if}
   {:else if state === 'empty'}
     <p class="state">{tr('No hay partidos programados hoy según el proveedor.')}</p>
   {:else}
@@ -55,6 +73,9 @@
   .skeleton { background: linear-gradient(100deg, var(--nio-surface) 30%, var(--nio-raised) 50%, var(--nio-surface) 70%) 0 0 / 220% 100%; animation: shimmer 1.4s linear infinite; }
   .rail-wait { height: 92px; border-radius: 14px; } .duel-wait { height: 420px; border-radius: 24px; }
   @keyframes shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
+  .findings { list-style: none; margin: 6px 0 4px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px 36px; }
+  .findings b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1.08; text-wrap: balance; }
+  .findings span { display: block; margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--nio-muted); }
   .state { margin: 0; padding: 34px 28px; border: 1px solid var(--nio-border); border-radius: 24px; background: var(--nio-surface); color: var(--nio-muted); font-size: 15px; }
   .state p { margin: 0 0 14px; }
   .state button { min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--nio-border); background: none; color: var(--nio-ink); font: 600 14px/1 var(--font-sans); cursor: pointer; }

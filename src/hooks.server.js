@@ -41,8 +41,8 @@ export const handleError = Sentry.handleErrorWithSentry(
   }
 );
 
-/** Identity-independent, read-only endpoints (seal ledger, track record, schedules, feed status). */
-const PUBLIC_API = ['/api/public/', '/api/sports/', '/api/nba/schedule', '/api/odds/nba-totals'];
+/** Identity-independent, read-only endpoints (seal ledger, track record, schedules, NBA team pages, feed status). */
+const PUBLIC_API = ['/api/public/', '/api/sports/', '/api/nba/schedule', '/api/nba/stats', '/api/nba/trends', '/api/nba/context', '/api/odds/nba-totals'];
 
 export async function handle({ event, resolve }) {
   const i18n = requestLocale(event);

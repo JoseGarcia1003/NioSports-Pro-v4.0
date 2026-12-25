@@ -76,15 +76,16 @@ export const ADAPTERS = Object.freeze({
         score: { home: g.home_team_data?.runs ?? null, away: g.away_team_data?.runs ?? null }, provenance: provenance('balldontlie-mlb', at, { externalId: String(g.id) }) }));
     }
   },
-  // Read by wikipedia-refresh.js, not through schedule(): checked on 2026-12-24
-  // with the real pages of the nine leagues, both rankings and the calendars.
+  // Read by wikipedia-refresh.js, not through schedule(). Until a daily run has
+  // been stored in production it is not announced as connected (feed-status.js).
   wikipedia: {
-    id: 'wikipedia', sport: ['football', 'tennis'], kinds: ['schedule', 'results'], tier: 'free_cc_by_sa', env: [], verified: true,
+    id: 'wikipedia', sport: ['football', 'tennis'], kinds: ['schedule', 'results'], tier: 'free_cc_by_sa', env: [], verified: false,
     docs: 'https://www.mediawiki.org/wiki/API:Etiquette'
   },
   // Files that ship with the site and are rebuilt once per season.
   openfootball: { id: 'openfootball', sport: ['football'], kinds: ['schedule', 'results', 'lineups'], tier: 'free_public_domain', env: [], mode: 'file', verified: true, docs: 'https://github.com/openfootball' },
   retrosheet: { id: 'retrosheet', sport: ['mlb'], kinds: ['results', 'boxscores', 'lineups'], tier: 'free_with_notice', env: [], mode: 'file', verified: true, docs: 'https://www.retrosheet.org/notice.txt' },
+  'tennis-archive': { id: 'tennis-archive', sport: ['tennis'], kinds: ['results'], tier: 'free_cc_by_sa', env: [], mode: 'file', verified: true, docs: 'https://creativecommons.org/licenses/by-sa/4.0/' },
   'tennis-feed': {
     id: 'tennis-feed', sport: ['tennis'], kinds: ['schedule', 'results'], tier: 'to_be_contracted', env: ['TENNIS_FEED_URL', 'TENNIS_API_KEY', 'TENNIS_PROVIDER_ID'], verified: false,
     docs: msg('Contrato propio de dataset validado en src/lib/tennis/domain.js (validateDataset). Requiere un proveedor que lo entregue.')

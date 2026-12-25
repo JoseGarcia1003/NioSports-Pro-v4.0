@@ -59,3 +59,14 @@ describe('team monogram badges', () => {
     for (const code of Object.keys(TEAMS)) expect(contrast(teamInk(code), teamColor(code)), code).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+import { inkOn } from '../../src/lib/sports/core/duel-colors.js';
+import { readdirSync } from 'node:fs';
+describe('club and player badges', () => {
+  it('the text reaches AA (4.5:1) on every colour of football, baseball and tennis', () => {
+    const sports = resolve(process.cwd(), 'src/lib/sports');
+    const colours = ['football', 'mlb', 'tennis'].flatMap(s => readdirSync(resolve(sports, s)).filter(f => f.endsWith('.js')).flatMap(f => readFileSync(resolve(sports, s, f), 'utf8').match(/#[0-9a-f]{6}\b/gi) ?? []));
+    expect(colours.length).toBeGreaterThan(150);
+    for (const c of colours) expect(contrast(inkOn(c), c), c).toBeGreaterThanOrEqual(4.5);
+  });
+});

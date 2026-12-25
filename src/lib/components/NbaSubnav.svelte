@@ -1,10 +1,10 @@
 <script>
-  import { tr } from '$lib/i18n';
+  import { tr, link, appPath } from '$lib/i18n';
   import { page } from '$app/stores';
   import { afterUpdate, onMount } from 'svelte';
   import { NBA_NAV, nbaActive } from '$lib/product/navigation.js';
   // Same sections on every NBA page; scrolls sideways on phones.
-  $: path = $page?.url?.pathname ?? '';
+  $: path = appPath($page?.url?.pathname ?? '');
   let list;
   // On phones the bar scrolls sideways: keep the current section in view.
   function reveal() {
@@ -29,7 +29,7 @@
 <nav class="subnav" aria-label={tr('Secciones NBA')}>
   <ul bind:this={list}>
     {#each NBA_NAV as item}
-      <li><a href={item.href} class:active={nbaActive(item, path)} aria-current={nbaActive(item, path) ? 'page' : undefined}>{tr(item.label)}</a></li>
+      <li><a href={link(item.href)} class:active={nbaActive(item, path)} aria-current={nbaActive(item, path) ? 'page' : undefined}>{tr(item.label)}</a></li>
     {/each}
   </ul>
 </nav>

@@ -1,16 +1,18 @@
 # NioSports Pro
 
-Plataforma de análisis deportivo en español: props de jugadores y de equipo de la NBA, con cada cifra trazable a su fuente, pronósticos sellados criptográficamente antes de cada partido y rendimiento público calibrado. Arquitectura preparada para fútbol, tenis y MLB.
+Análisis deportivo en español e inglés de NBA, fútbol, tenis y béisbol: tendencias con los partidos que las sostienen, estimaciones probadas con partidos no vistos y pronósticos sellados antes de cada partido, con su acierto a la vista.
 
-**Estado (7/11/2026):** beta abierta y gratuita en producción (https://nio-sports-pro-v4-0.vercel.app). No cobra. No está certificada como modelo rentable: el modelo publicado mejora a una regla ingenua fuera de muestra, pero su ventaja sobre la tasa base es pequeña y no se ha medido frente a las líneas de las casas.
+**Estado (25/12/2026):** beta abierta y gratuita en producción (https://nio-sports-pro-v4-0.vercel.app). No cobra. No está certificada como modelo rentable: el modelo publicado mejora a una regla ingenua fuera de muestra, pero su ventaja sobre la tasa base es pequeña y no se ha medido frente a las líneas de las casas.
 
 ## Qué hay
 
-- **NBA**: partidos, props de jugadores (L5/L10/L20/temporada, local/visitante, con/sin compañero, defensa rival), mercado de puntos, estadísticas y clasificación desde el box score oficial.
-- **Modelo `nba-props@1.0.0`**: probabilidad e intervalo 80 % para puntos, rebotes, asistencias y triples, validado con prueba temporal (`scripts/train-nba-props.mjs`). `nba-points@1.0.0` queda como referencia histórica.
+- **NBA**: tendencias, partidos, props de jugadores (L5/L10/L20/temporada, local/visitante, con/sin compañero, defensa rival), mercado de puntos, estadísticas y clasificación desde el box score oficial.
+- **Modelo `nba-props@1.1.0`**: probabilidad e intervalo 80 % para puntos, rebotes, asistencias y triples, validado con prueba temporal (`scripts/train-nba-props.mjs`). `nba-points@1.0.0` queda como referencia histórica.
 - **Señales selladas**: cadena SHA-256 verificada por la base de datos, anclaje OpenTimestamps y verificación en el navegador (`/verificar`).
 - **Transparencia**: acierto con intervalos de Wilson, Brier, log loss y calibración (`/transparencia`).
-- **Multideporte**: adaptadores de proveedores con reintentos, límites, validación, caché y estado honesto por deporte (`/deportes`).
+- **Fútbol, tenis y MLB**: probabilidad por partido, enfrentamientos y qué cambia sin la figura (`docs/ARCHITECTURE.md`, 4 ter).
+- **Acceso**: tendencias, partidos, estadísticas y clasificación sin cuenta; props, señales y bankroll con cuenta gratuita.
+- **Conexiones**: adaptadores de proveedores con reintentos, límites, validación, caché y estado honesto por deporte (`/deportes`).
 - **Bankroll responsable**: registro contable con límites, enfriamiento de 24 h, pausas y alertas aplicados en servidor.
 - **Analista IA**: arquitectura y verificador de afirmaciones; desactivado hasta configurar un proveedor.
 
@@ -43,7 +45,7 @@ node scripts/backtest-nba-points.mjs ml/backtest/nba-points-sample-2025-26.json 
 
 ## Despliegue
 
-`main` se despliega automáticamente en Vercel. Las migraciones de `supabase/migrations/` se aplican al proyecto Supabase con el mismo número de versión. Tareas programadas en `vercel.json` (`/api/cron/daily`, `/api/cron/verify-results`), autorizadas con `CRON_SECRET`.
+`main` se despliega automáticamente en Vercel. Las migraciones de `supabase/migrations/` se aplican al proyecto Supabase con el mismo número de versión. Tareas programadas en `vercel.json` (`/api/cron/daily`), autorizadas con `CRON_SECRET`.
 
 ## Reglas del producto
 

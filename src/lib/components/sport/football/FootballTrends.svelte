@@ -4,6 +4,7 @@
   import { clock, day, num, pct, tr, trn } from '$lib/i18n';
   import { badgeStyle } from '$lib/sports/core/duel-colors.js';
   import { sportTrendText } from '$lib/sports/trend-text.js';
+  import TrendList from '$lib/components/TrendList.svelte';
   import TrendRow from '$lib/components/TrendRow.svelte';
   import SportShell from '../SportShell.svelte';
   import Versus from '../Versus.svelte';
@@ -84,7 +85,7 @@
       <div class="sp-chips" role="group" aria-label={tr('Jugador ausente')}>{#each data.absences as a (a.club + a.name)}<button type="button" aria-pressed={a === star} on:click={() => (starName = a.club + a.name)}><i class="sp-badge" style={badgeStyle(club(a.club).color)}>{club(a.club).abbr}</i><span>{a.name}<small>{trn(a.goals, '{n} gol', '{n} goles')} · {trn(a.missed, '{n} ausencia', '{n} ausencias')}</small></span></button>{/each}</div>
       {#if star?.team}<TrendRow trend={{ ...star.team, subject: { ...star.team.subject, name: club(star.club).name } }} expects={false} title={sportTrendText({ ...star.team, subject: { name: club(star.club).name } })} detail={tr('Puntos por partido')} usualLabel={tr('Con él')} valueLabel={tr('Sin él')} />
       {:else if star}<p class="sp-muted">{tr('{name} fue titular casi siempre: no hay partidos suficientes sin él para comparar.', { name: star.name })}</p>{/if}
-      {#each star?.mates ?? [] as t (t.id)}<TrendRow trend={t} expects={false} title={t.subject.name} detail={tr('Goles por partido como titular')} usualLabel={tr('Con él')} valueLabel={tr('Sin él')} />{/each}
+      <TrendList trends={star?.mates ?? []} let:trend={t}><TrendRow trend={t} expects={false} title={t.subject.name} detail={tr('Goles por partido como titular')} usualLabel={tr('Con él')} valueLabel={tr('Sin él')} /></TrendList>
     {:else}<p class="sp-muted">{tr('No tenemos alineaciones de esta liga: por ahora solo Premier League, LaLiga, Serie A, Bundesliga y Ligue 1.')}</p>{/if}
   </section>
 

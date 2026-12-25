@@ -4,6 +4,7 @@
   import { num, pct, tr, trn } from '$lib/i18n';
   import { badgeStyle } from '$lib/sports/core/duel-colors.js';
   import { SPORT_METRICS, sportTrendText } from '$lib/sports/trend-text.js';
+  import TrendList from '$lib/components/TrendList.svelte';
   import TrendRow from '$lib/components/TrendRow.svelte';
   import SportShell from '../SportShell.svelte';
   import Versus from '../Versus.svelte';
@@ -60,11 +61,12 @@
       <div class="sp-segment" role="group" aria-label={tr('Estadística')}>{#each ['bases', 'hits', 'strikeouts'] as m}<button type="button" aria-pressed={metric === m} on:click={() => (metric = m)}>{tr(SPORT_METRICS[m])}</button>{/each}</div></div>
     {#if search === 'vsHand' && rival && group}<p class="sp-muted">{tr('{name} lanza con la {hand}. En grupo, el efecto es pequeño pero constante cada temporada: ante un lanzador zurdo, un bateador zurdo cambia su media en {l} bases por partido y uno diestro en {r}.', { name: rival.name, hand: rival.throws === 'L' ? tr('izquierda') : tr('derecha'), l: effectBases(group.L.bases.gap), r: effectBases(group.R.bases.gap) })}</p>
     {:else}<p class="sp-muted">{tr('Titulares con al menos tres turnos, desde 2024. «Esperable» acerca lo observado a lo que suele mantenerse.')}</p>{/if}
-    {#each list as t (t.id)}<TrendRow trend={t} title={t.subject.name} detail={tr('{metric} por partido', { metric: tr(SPORT_METRICS[metric]) })} usualLabel={tr('El resto')} valueLabel={search === 'vsHand' ? (rival?.throws === 'L' ? tr('Ante zurdos') : tr('Ante diestros')) : tr('Este rival')} />{:else}<p class="sp-muted">{tr('No hay partidos suficientes para comparar.')}</p>{/each}
-    {#if list.length}<p class="sp-muted gap">{tr('Las {n} diferencias más marcadas de {all} comparaciones. Al buscar tanto, algunas aparecen por azar.', { n: list.length, all: num(data.batters[side].compared, 0) })}</p>{/if}
+    {#if list.length}<TrendList trends={list} keep={5} let:trend={t}><TrendRow trend={t} title={t.subject.name} detail={tr('{metric} por partido', { metric: tr(SPORT_METRICS[metric]) })} usualLabel={tr('El resto')} valueLabel={search === 'vsHand' ? (rival?.throws === 'L' ? tr('Ante zurdos') : tr('Ante diestros')) : tr('Este rival')} /></TrendList>
+    <p class="sp-muted gap">{tr('Las {n} diferencias más marcadas de {all} comparaciones. Al buscar tanto, algunas aparecen por azar.', { n: list.length, all: num(data.batters[side].compared, 0) })}</p>
+    {:else}<p class="sp-muted">{tr('No hay partidos suficientes para comparar.')}</p>{/if}
   </section>
 
-  {#if rival}<section aria-labelledby="duel"><h2 id="duel" class="slash">{tr('Cara a cara con {name}', { name: rival.name })}</h2>
+  {#if rival}<section><h2 class="slash">{tr('Cara a cara con {name}', { name: rival.name })}</h2>
     {#if duel.length}<DataTable ranked={false} columns={duelColumns} rows={duel} label={tr('Cara a cara con {name}', { name: rival.name })} first={tr('Bateador')} let:row>{row.name}</DataTable><p class="sp-muted gap">{tr('Desde 2021, con cinco turnos o más. Son muestras muy cortas: sirven de contexto, no de pronóstico.')}</p>
     {:else}<p class="sp-muted">{tr('Ningún bateador de este equipo tiene cinco turnos contra él desde 2021.')}</p>{/if}
   </section>{/if}
@@ -89,7 +91,7 @@
     <p class="sp-muted">{tr('Los tres titulares con más bases por partido de cada equipo en {season}, y lo que pasó los días que no fueron titulares.', { season: data.season })}</p>
     <div class="sp-chips" role="group" aria-label={tr('Jugador ausente')}>{#each data.absences as a (a.id)}<button type="button" aria-pressed={a === star} on:click={() => (starId = a.id)}><i class="sp-badge" style={badgeStyle(team(a.club).color)}>{team(a.club).abbr}</i><span>{a.name}<small>{trn(a.missed, '{n} ausencia', '{n} ausencias')}</small></span></button>{/each}</div>
     {#if star?.team}<TrendRow percent expects={false} trend={star.team} title={sportTrendText(star.team)} usualLabel={tr('Con él')} valueLabel={tr('Sin él')} />{:else if star}<p class="sp-muted">{tr('{name} fue titular casi siempre: no hay partidos suficientes sin él para comparar.', { name: star.name })}</p>{/if}
-    {#each star?.mates ?? [] as t (t.id)}<TrendRow trend={t} expects={false} title={t.subject.name} detail={tr('{metric} por partido', { metric: tr(SPORT_METRICS.bases) })} usualLabel={tr('Con él')} valueLabel={tr('Sin él')} />{/each}
+    <TrendList trends={star?.mates ?? []} let:trend={t}><TrendRow trend={t} expects={false} title={t.subject.name} detail={tr('{metric} por partido', { metric: tr(SPORT_METRICS.bases) })} usualLabel={tr('Con él')} valueLabel={tr('Sin él')} /></TrendList>
   </section>
 
   <Repeats kinds={KINDS} evidence={data.evidence} sample={tr('{n} partidos de MLB', { n: num(data.evidence.games, 0) })} />

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, cleanup, fireEvent, waitFor } from '@testing-library/svelte';
-const fetchMock = vi.hoisted(() => vi.fn());
-vi.mock('$lib/services/authenticated-fetch.js', () => ({ authenticatedFetch: fetchMock }));
+const fetchMock = vi.fn();
 import NbaStatsLeaders from '../../src/lib/components/NbaStatsLeaders.svelte';
 import NbaStandings from '../../src/lib/components/NbaStandings.svelte';
 import { resetNbaSeason } from '../../src/lib/stores/nba-season.js';
@@ -20,8 +19,8 @@ const body = {
   ],
   teams: teamRows(games), standings: standings(games)
 };
-beforeEach(() => { resetNbaSeason(); fetchMock.mockResolvedValue(new Response(JSON.stringify(body))); });
-afterEach(() => { cleanup(); fetchMock.mockReset(); });
+beforeEach(() => { vi.stubGlobal('fetch', fetchMock); resetNbaSeason(); fetchMock.mockResolvedValue(new Response(JSON.stringify(body))); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); fetchMock.mockReset(); });
 
 const firstNames = screen => [...screen.container.querySelectorAll('tbody th.name')].map(th => th.textContent.trim());
 

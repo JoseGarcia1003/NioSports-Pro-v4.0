@@ -31,7 +31,7 @@
     } catch { state = 'unavailable'; }
   }
   async function loadContext() {
-    try { const r = await authenticatedFetch('/api/nba/context'); const b = await r.json(); if (r.ok && b.games) context = b; } catch { /* the games stand on their own */ }
+    try { const r = await fetch('/api/nba/context'); const b = await r.json(); if (r.ok && b.games) context = b; } catch { /* the games stand on their own */ }
   }
   onMount(() => {
     load(); loadContext(); loadNbaToday();

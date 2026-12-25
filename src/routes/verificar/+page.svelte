@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import { ShieldCheck, ShieldAlert, Download, Lock, Clock } from 'lucide-svelte';
   import { verifyChain, sha256Hex, GENESIS } from '$lib/integrity/seal.js';
-  import { modelLabel } from '$lib/product/labels.js';
+  import { marketLabel, modelLabel, sportLabel } from '$lib/product/labels.js';
 
   // Public verification: the browser re-computes every SHA-256 itself and checks
   // the chain links. Nothing here trusts a "verified" flag sent by our server.
@@ -13,8 +13,8 @@
   const dt = new Intl.DateTimeFormat(intlTag(), { dateStyle: 'medium', timeStyle: 'short' });
   const when = v => (v ? dt.format(new Date(v)) : '—');
   const short = h => `${h.slice(0, 10)}…${h.slice(-6)}`;
-  const MARKET = { points: tr('Puntos de jugador'), team_points: tr('Puntos de equipo'), game_total: tr('Total del partido') };
-  const SPORT = { nba: 'NBA', football: tr('Fútbol'), tennis: tr('Tenis'), mlb: 'MLB' };
+  // The predicted side of a sealed football or tennis match, in words.
+  const pickOf = (s, e) => (s.sport === 'tennis' ? (e.pick === e.a.id ? e.a.name : e.b.name) : e.pick === 'draw' ? tr('Empate||fútbol') : e[e.pick].name);
   const num = v => (typeof v === 'number' ? v.toLocaleString(intlTag(), { maximumFractionDigits: 1 }) : v);
 
   onMount(async () => {
@@ -76,7 +76,7 @@
             <div class="row">
               <span class="seq">#{s.seq}</span>
               <div class="what">
-                <strong>{SPORT[s.sport] ?? s.sport} · {MARKET[s.market] ?? s.market} · {s.day}</strong>
+                <strong>{sportLabel(s.sport)} · {marketLabel(s.market)} · {s.day}</strong>
                 <small>{trn(s.entryCount, '{n} pronóstico', '{n} pronósticos')} · <span title={s.model}>{modelLabel(s.model)}</span></small>
               </div>
               <span class="badge" class:ok={v?.ok} class:fail={!v?.ok}>{v?.ok ? (v.content === 'verified' ? tr('Verificado') : tr('Huella encadenada')) : 'Error'}</span>
@@ -98,10 +98,13 @@
               {#if open === s.seq}
                 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
                 <div class="scroller" tabindex="0" role="region" aria-label={tr('Contenido sellado del registro {seq}', { seq: s.seq })}>
-                  <table>
+                  {#if s.sport !== 'nba'}<table>
+                    <thead><tr><th scope="col">{tr('Partido')}</th><th scope="col">{tr('Pronóstico')}</th><th scope="col">{tr('Prob. modelo')}</th></tr></thead>
+                    <tbody>{#each entries(s) as e}<tr><th scope="row">{e.name}</th><td>{pickOf(s, e)}</td><td>{pct(e.model.p, 0)}</td></tr>{/each}</tbody>
+                  </table>{:else}<table>
                     <thead><tr><th scope="col">{tr('Jugador')}</th><th scope="col">{tr('Lado')}</th><th scope="col">{tr('Línea')}</th><th scope="col">{tr('Prob. modelo')}</th></tr></thead>
                     <tbody>{#each entries(s) as e}<tr><th scope="row">{e.name}</th><td>{e.side === 'over' ? tr('Más de') : tr('Menos de')}</td><td>{num(e.line)}</td><td>{e.model?.p != null ? pct(e.model.p, 0) : '—'}</td></tr>{/each}</tbody>
-                  </table>
+                  </table>{/if}
                 </div>
               {/if}
             {:else}

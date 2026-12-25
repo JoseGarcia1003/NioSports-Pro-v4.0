@@ -20,6 +20,9 @@
   export let when = e => day(e.date);
   export let sided = true;
 
+  // Green and red mean «this tends to hold»: a figure without that support, or
+  // equal once rounded, stays neutral.
+  $: firm = expects && trend.strength !== 'anecdotal' && show(trend.value, signed) !== show(trend.baseline.value, signed);
   $: up = trend.value >= trend.baseline.value;
   $: recent = trend.evidence.slice(0, 12).map(e => e.value).reverse();
   $: listed = trend.evidence.length;
@@ -32,10 +35,10 @@
     <span class="who"><b>{title}</b>{#if detail}<small>{detail}</small>{/if}</span>
     <span class="figures">
       <span class="usual"><small>{usualLabel}</small><b>{show(trend.baseline.value, signed)}</b></span>
-      <span class="now" class:up class:down={!up}><small>{valueLabel}</small><b>{show(trend.value, signed)}</b></span>
+      <span class="now" class:up={firm && up} class:down={firm && !up}><small>{valueLabel}</small><b>{show(trend.value, signed)}</b></span>
       {#if expects}<span class="expected"><small>{tr('Esperable')}</small><b>{show(trend.adjusted, signed)}</b></span>{/if}
     </span>
-    <span class="shape"><LineStrip values={recent} line={trend.baseline.value} label={tr('Últimos {n} partidos, frente a su cifra habitual', { n: recent.length })} /></span>
+    <span class="shape"><LineStrip values={recent} line={trend.baseline.value} neutral={!firm} label={tr('Últimos {n} partidos, frente a su cifra habitual', { n: recent.length })} /></span>
     <span class="tag {trend.strength}" title={tr(STRENGTH[trend.strength].hint)}>{tr(STRENGTH[trend.strength].label)}<small>{tr('{n} partidos', { n: trend.sample.n })}</small></span>
     <ChevronDown size={18} aria-hidden="true" />
   </summary>
@@ -43,7 +46,7 @@
     <p>{tr('Del {from} al {to}. Quedó por encima de su cifra habitual en {hits} de {n}. Comparado con {m} partidos.', { from: day(trend.sample.from, { day: 'numeric', month: 'short', year: 'numeric' }), to: day(trend.sample.to, { day: 'numeric', month: 'short', year: 'numeric' }), hits: listed < trend.sample.n ? trend.sample.hits : trend.evidence.filter(e => e.value > trend.baseline.value).length, n: trend.sample.n, m: trend.baseline.n })}{#if listed < trend.sample.n}{' '}{tr('Abajo, los {n} más recientes.', { n: listed })}{/if}</p>
     <ul>
       {#each trend.evidence as e}
-        <li><span>{when(e)}</span><span>{e.home || !sided ? 'vs' : '@'} {e.opponent}</span>{#if e.minutes != null}<span class="min">{num(e.minutes, 0)} min</span>{/if}<b class:up={e.value > trend.baseline.value} class:down={e.value < trend.baseline.value}>{#if e.score}{e.score}{:else}{signed && e.value > 0 ? '+' : ''}{num(e.value, 0)}{/if}</b></li>
+        <li><span>{when(e)}</span><span>{e.home || !sided ? 'vs' : '@'} {e.opponent}</span>{#if e.minutes != null}<span class="min">{num(e.minutes, 0)} min</span>{/if}<b class:up={firm && e.value > trend.baseline.value} class:down={firm && e.value < trend.baseline.value}>{#if e.score}{e.score}{:else}{signed && e.value > 0 ? '+' : ''}{num(e.value, 0)}{/if}</b></li>
       {/each}
     </ul>
   </div>

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/svelte';
-const fetchMock = vi.hoisted(() => vi.fn());
-vi.mock('$lib/services/authenticated-fetch.js', () => ({ authenticatedFetch: fetchMock }));
+const fetchMock = vi.fn();
 import NbaTrends from '../../src/lib/components/NbaTrends.svelte';
 import { loadMessages } from '../../src/lib/i18n/index.js';
 import evidence from '../../src/lib/nba/trend-evidence.json';
@@ -17,7 +16,7 @@ const body = { home: 'OKC', visitor: 'SAS', fromSeason: '2025-26', through: '202
 
 beforeEach(async () => {
   await loadMessages('es');
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: [] }), { headers: { 'X-Data-Source': 'balldontlie' } })));
+  vi.stubGlobal('fetch', async url => (String(url).startsWith('/api/nba/trends') ? fetchMock(url) : new Response(JSON.stringify({ data: [] }), { headers: { 'X-Data-Source': 'balldontlie' } })));
   fetchMock.mockImplementation(async () => new Response(JSON.stringify(body)));
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); fetchMock.mockReset(); });

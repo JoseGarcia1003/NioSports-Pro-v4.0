@@ -7,7 +7,6 @@
   import { totalLineFor } from '$lib/product/teams.js';
   import { featuredGame } from '$lib/product/duel.js';
   import { hasLiveGames, nbaToday, pollLive } from '$lib/stores/nba-today.js';
-  import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
   import GameDuel from './GameDuel.svelte';
   import GameRail from './GameRail.svelte';
   import MatchPreview from './MatchPreview.svelte';
@@ -21,7 +20,7 @@
   let previews={};
   async function loadPreviews(day){
     if(day<0||previews[day])return;
-    try{const r=await authenticatedFetch(`/api/nba/context${day?'?day=1':''}`);const b=await r.json();if(r.ok&&b.games)previews={...previews,[day]:b};}catch{/* the calendar stands on its own */}
+    try{const r=await fetch(`/api/nba/context${day?'?day=1':''}`);const b=await r.json();if(r.ok&&b.games)previews={...previews,[day]:b};}catch{/* the calendar stands on its own */}
   }
   $: preview=selected&&previews[dayIndex]?.games?.[selected.id];
   // Market totals (cached server-side, public): the O/U next to each game.

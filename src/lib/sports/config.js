@@ -23,7 +23,7 @@ export const SPORTS_CONFIG = Object.freeze({
     id: 'tennis', name: msg('Tenis'), timezone: 'UTC',
     markets: ['match_winner', 'total_games'],
     modelled: { match_winner: 'tennis-elo@1.0.0' },
-    providers: { schedule: ['wikipedia', 'tennis-feed'], results: ['wikipedia', 'tennis-feed'], boxscores: [], odds: [], injuries: [], lineups: [] },
+    providers: { schedule: ['wikipedia', 'tennis-feed'], results: ['wikipedia', 'tennis-archive', 'tennis-feed'], boxscores: [], odds: [], injuries: [], lineups: [] },
     freshness: { boxScores: { maxAgeDays: 14 }, odds: { maxAgeHours: 6 }, schedule: { maxAgeHours: 12 } }
   },
   mlb: {
