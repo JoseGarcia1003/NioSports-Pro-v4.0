@@ -5,7 +5,7 @@ export function sameTeam(oddsName, nickname) {
   return typeof oddsName === 'string' && typeof nickname === 'string' && nickname.length > 2 && oddsName.toLowerCase().endsWith(nickname.toLowerCase());
 }
 
-// Primary team colours for the monogram badges (no league or team logos are used).
+// Primary team colours for our own emblems (no league or team logos are used).
 const TEAM_COLORS = {
   ATL: '#D9373B', BOS: '#007A33', BKN: '#2A2A2A', CHA: '#1D1160', CHI: '#CE1141', CLE: '#860038',
   DAL: '#00538C', DEN: '#0E2240', DET: '#C8102E', GSW: '#1D428A', HOU: '#CE1141', IND: '#002D62',

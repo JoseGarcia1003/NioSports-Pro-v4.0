@@ -4,13 +4,16 @@ import { msg } from '$lib/i18n';
 const r5 = x => Math.round(x * 2) / 2;
 
 /** Periods a team line can refer to. */
-export const PERIODS = [['game', msg('Partido')], ['h1', msg('1.ª mitad')], ['q1', msg('1.er cuarto')]];
+export const PERIODS = [['game', msg('Partido')], ['h1', msg('1.ª mitad')], ['h2', msg('2.ª mitad')], ['q1', msg('1.er cuarto')], ['q2', msg('2.º cuarto')], ['q3', msg('3.er cuarto')], ['q4', msg('4.º cuarto')]];
 
-/** [date, opp, home, for, against, season, q1For, q1Against, h1For, h1Against] → object (period fields only when known). */
+/** [date, opp, home, for, against, season, q1For, q1Against, h1For, h1Against, then q2, q3, q4 for/against]
+ *  → object (period fields only when known). The second half adds the last two quarters, without overtime. */
 export function toTeamGame(t) {
   const game = { date: t[0], opponent: t[1], home: t[2], pf: Number(t[3]), pa: Number(t[4]), season: t[5], total: Number(t[3]) + Number(t[4]) };
   if (t[6] != null && t[7] != null) game.q1 = { pf: t[6], pa: t[7], total: t[6] + t[7] };
   if (t[8] != null && t[9] != null) game.h1 = { pf: t[8], pa: t[9], total: t[8] + t[9] };
+  for (const [key, i] of [['q2', 10], ['q3', 12], ['q4', 14]]) if (t[i] != null && t[i + 1] != null) game[key] = { pf: t[i], pa: t[i + 1], total: t[i] + t[i + 1] };
+  if (game.q3 && game.q4) game.h2 = { pf: game.q3.pf + game.q4.pf, pa: game.q3.pa + game.q4.pa, total: game.q3.total + game.q4.total };
   return game;
 }
 

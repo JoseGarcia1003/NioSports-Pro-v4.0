@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import { nbaSeason, loadNbaSeason } from '$lib/stores/nba-season.js';
   import StaleNotice from './StaleNotice.svelte';
-  import { teamStyle } from '$lib/product/teams.js';
+  import TeamMark from './TeamMark.svelte';
   import { teamBright } from '$lib/product/duel.js';
 
   // Conference standings computed from official box scores.
@@ -72,7 +72,7 @@
                 {#each data.standings[c] as t (t.team)}
                   <tr class:cut-po={t.rank === 6} class:cut-pi={t.rank === 10}>
                     <td class="rk">{t.rank}</td>
-                    <th class="name" scope="row"><span class="team"><i class="badge" style={teamStyle(t.team)}>{t.team}</i><span class="tname">{t.name}</span></span></th>
+                    <th class="name" scope="row"><span class="team"><TeamMark team={t.team} size={38} /><span class="tname">{t.name}</span></span></th>
                     <td>{t.w}</td><td>{t.l}</td><td class="strong"><span class="wp" style={`--n:${t.winPct};--team:${teamBright(t.team)}`}>{pctText(t.winPct)}</span></td><td>{gbText(t.gb)}</td>
                     <td>{t.confRecord}</td><td>{t.home}</td><td>{t.away}</td><td>{t.last10}</td>
                     <td class:win={t.streak.startsWith('G')} class:loss={t.streak.startsWith('P')}>{t.streak ? `${tr(t.streak[0])}${t.streak.slice(1)}` : '—'}</td>
@@ -116,8 +116,7 @@
   .rk { left: 0; }
   .name { left: 32px; box-shadow: 1px 0 var(--nio-border); }
   thead .rk, thead .name { background: var(--nio-raised); z-index: 2; }
-  .team { display: inline-flex; align-items: center; gap: 8px; }
-  .badge { display: inline-grid; place-items: center; width: 38px; height: 22px; border-radius: 5px; background: var(--team); color: var(--team-ink, #fff); font-style: normal; font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: .04em; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); flex: none; }
+  .team { vertical-align: middle; display: inline-flex; align-items: center; gap: 12px; }
   .name + td, .name + th { padding-left: 14px; }
   .strong { font-weight: 700; }
   .win { color: var(--nio-hit); font-weight: 700; }
@@ -131,7 +130,7 @@
   .legend .pi { border-top: 2px dashed var(--nio-muted); margin-left: 6px; }
   .state { color: var(--nio-muted); margin: 24px 0; }
   .state button { margin-top: 10px; min-height: var(--tap, 44px); padding: 0 16px; border-radius: 10px; border: 1px solid var(--nio-border); background: var(--nio-raised); color: var(--nio-ink); font: inherit; font-weight: 600; cursor: pointer; }
-  @media (max-width: 640px) { .lead { display: none; } h1 { margin: 0; } .standings { padding: 10px 16px 100px; } .name { min-width: 76px; } .tname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } th, td { padding: 9px 6px; } }
+  @media (max-width: 640px) { .lead { display: none; } h1 { margin: 0; } .standings { padding: 10px 16px 100px; } .name { min-width: 62px; } .tname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } th, td { padding: 9px 6px; } }
   .wait { display: grid; gap: 10px; }
   .wait i { height: 46px; border-radius: 10px; background: linear-gradient(100deg, var(--nio-surface) 30%, var(--nio-raised) 50%, var(--nio-surface) 70%) 0 0 / 220% 100%; animation: shimmer 1.4s linear infinite; }
   @keyframes shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }

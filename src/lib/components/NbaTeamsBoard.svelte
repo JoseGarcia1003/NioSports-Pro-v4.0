@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import { startLabel } from '$lib/product/teams.js';
   import { duelStyle } from '$lib/product/duel.js';
+  import TeamMark from './TeamMark.svelte';
   import LineStrip from './LineStrip.svelte';
   import { toTeamGame, rateVs, mean, teamReferenceLine, marketTotalFor, PERIODS, forPeriod } from '$lib/nba/team-props.js';
 
@@ -15,12 +16,20 @@
   export let through = null;
   export let source = null;
 
-  // Full game, first half or first quarter; only the full game has a market line.
+  // Full game, halves or quarters; only the full game has a market line.
   let period = 'game';
   $: hasPeriods = Object.values(teams || {}).some(list => list.some(t => t[6] != null));
   $: if (!hasPeriods) period = 'game';
-  const POINTS_TEXT = { game: tr('Puntos de cada equipo y total del partido'), h1: tr('Puntos de cada equipo y total de la 1.ª mitad'), q1: tr('Puntos de cada equipo y total del 1.er cuarto') };
-  const TOTAL_TEXT = { game: tr('Total del partido'), h1: tr('Total de la 1.ª mitad'), q1: tr('Total del 1.er cuarto') };
+  const POINTS_TEXT = {
+    game: tr('Puntos de cada equipo y total del partido'),
+    h1: tr('Puntos de cada equipo y total de la 1.ª mitad'),
+    h2: tr('Puntos de cada equipo y total de la 2.ª mitad'),
+    q1: tr('Puntos de cada equipo y total del 1.er cuarto'),
+    q2: tr('Puntos de cada equipo y total del 2.º cuarto'),
+    q3: tr('Puntos de cada equipo y total del 3.er cuarto'),
+    q4: tr('Puntos de cada equipo y total del 4.º cuarto')
+  };
+  const TOTAL_TEXT = { game: tr('Total del partido'), h1: tr('Total de la 1.ª mitad'), h2: tr('Total de la 2.ª mitad'), q1: tr('Total del 1.er cuarto'), q2: tr('Total del 2.º cuarto'), q3: tr('Total del 3.er cuarto'), q4: tr('Total del 4.º cuarto') };
   const longDate = d => new Date(`${d}T12:00:00Z`).toLocaleDateString(intlTag(), { day: 'numeric', month: 'long' });
 
   // Market game totals (cached server-side; no credits per visit).
@@ -81,7 +90,7 @@
   </div>
   </div>
   <p class="notice">
-    {POINTS_TEXT[period]}{#if through}{tr(', con resultados hasta el {through}', { through: longDate(through) })}{/if}{#if source}{' '}({source}){/if}. {#if period === 'game'}<b>{tr('«Casa»')}</b>{tr(': total real del partido, mediana entre casas')}{#if totals}{' '}({totals.source}, {timeFormat.format(new Date(totals.fetchedAt))}){/if}.{:else}{tr('No consultamos líneas de casas para este periodo.')}{/if} <b>{tr('«Ref.»')}</b>{tr(': mediana de sus últimos 10 partidos ajustada a ,5,')} <b>{tr('no es una línea de casa')}</b>.
+    {POINTS_TEXT[period]}{#if through}{tr(', con resultados hasta el {through}', { through: longDate(through) })}{/if}{#if source}{' '}({source}){/if}. {#if period === 'game'}<b>{tr('«Casa»')}</b>{tr(': total real del partido, mediana entre casas')}{#if totals}{' '}({totals.source}, {timeFormat.format(new Date(totals.fetchedAt))}){/if}.{:else}{tr('No consultamos líneas de casas para este periodo.')}{#if period === 'h2' || period === 'q4'}{' '}{tr('Sin contar la prórroga.')}{/if}{/if} <b>{tr('«Ref.»')}</b>{tr(': mediana de sus últimos 10 partidos ajustada a ,5,')} <b>{tr('no es una línea de casa')}</b>.
   </p>
   {#if !teams}
     <p class="state">{tr('No pudimos cargar los partidos por equipo. No mostramos cifras sin fuente.')}</p>
@@ -90,7 +99,7 @@
       {#each cards as c (c.g.id)}
         <article class="card">
           <header style={duelStyle({ visitor_team: { abbreviation: c.g.visitor }, home_team: { abbreviation: c.g.home } })}>
-            <h2><span>{c.g.visitor}</span><span class="sr-only"> {tr('en')} </span><span>{c.g.home}</span></h2>
+            <h2><span><TeamMark team={c.g.visitor} size={44} decorative />{c.g.visitor}</span><span class="sr-only"> {tr('en')} </span><span>{c.g.home}<TeamMark team={c.g.home} size={44} decorative /></span></h2>
             <small>{startLabel(c.g, timeFormat)}</small>
           </header>
 
@@ -162,6 +171,7 @@
   header::before { background: color-mix(in srgb, var(--v) 60%, #0a0c10); clip-path: polygon(0 0, 54% 0, 46% 100%, 0 100%); }
   header::after { background: #f5c04a; clip-path: polygon(calc(54% - 1px) 0, calc(54% + 1px) 0, calc(46% + 1px) 100%, calc(46% - 1px) 100%); }
   h2 { display: flex; justify-content: space-between; margin: 0; padding: 16px 20px; font-family: var(--font-display); font-weight: 800; font-size: 40px; line-height: .9; }
+  h2 span { display: inline-flex; align-items: center; gap: 10px; }
   header small { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 6px 12px; border-radius: 999px; background: #0a0c10; font-size: 13px; font-weight: 600; white-space: nowrap; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .block { padding: 16px 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -186,8 +196,8 @@
   .rate.miss b { color: var(--nio-miss); }
   .hint { margin: 0; font-size: 13px; color: var(--nio-muted); line-height: 1.5; }
   .state { color: var(--nio-muted); }
-  .segment { display: inline-flex; padding: 3px; border-radius: 13px; border: 1px solid var(--nio-border); background: var(--nio-surface); }
-  .segment button { min-height: var(--tap, 44px); padding: 0 14px; border-radius: 10px; border: 0; background: none; color: var(--nio-muted); font: 600 14px/1 var(--font-sans); cursor: pointer; transition: background-color .18s, color .18s; }
+  .segment { max-width: 100%; overflow-x: auto; scrollbar-width: none; display: inline-flex; padding: 3px; border-radius: 13px; border: 1px solid var(--nio-border); background: var(--nio-surface); }
+  .segment button { flex: none; min-height: var(--tap, 44px); padding: 0 14px; border-radius: 10px; border: 0; background: none; color: var(--nio-muted); font: 600 14px/1 var(--font-sans); cursor: pointer; transition: background-color .18s, color .18s; }
   .segment button.on { background: var(--nio-selection); color: var(--nio-ink); box-shadow: inset 0 0 0 1px var(--nio-gold-border); }
   @media (prefers-reduced-motion: reduce) { .line button, .segment button { transition: none; } .line button:active { transform: none; } }
 </style>

@@ -14,6 +14,8 @@
   import GameDuel from './GameDuel.svelte';
   import GameRail from './GameRail.svelte';
   import BalanceChart from './BalanceChart.svelte';
+  import JerseyMark from './JerseyMark.svelte';
+  import TeamMark from './TeamMark.svelte';
   import EditionSteps from './EditionSteps.svelte';
 
   // Hoy: the games first, then what stands out in them, then the member's own
@@ -135,10 +137,10 @@
           <ul class="picks">
             {#each d.edition.top as s}
               {#if s.locked}
-                <li class="locked"><i class="badge" style={teamStyle(s.team)}>{s.team}</i><span class="who"><b>{tr('Selección premium')}</b><small>vs {s.opponent} · {time.format(new Date(s.tipoff))}</small></span></li>
+                <li class="locked"><TeamMark team={s.team} size={44} /><span class="who"><b>{tr('Selección premium')}</b><small>vs {s.opponent} · {time.format(new Date(s.tipoff))}</small></span></li>
               {:else}
                 <li>
-                  <i class="badge" style={teamStyle(s.team)}>{s.team}</i>
+                  <JerseyMark name={s.name} team={s.team} size={48} />
                   <span class="who"><b>{s.name}</b><small>{s.home ? 'vs' : '@'} {s.opponent} · {time.format(new Date(s.tipoff))}</small></span>
                   <span class="call"><b>{s.side === 'over' ? tr('Más de') : tr('Menos de')} {num(s.line)}</b><small>{s.p != null ? tr('{v} % según el modelo', { v: Math.round(s.p * 100) }) : tr('puntos')}</small></span>
                 </li>
@@ -261,7 +263,6 @@
   .picks { list-style: none; margin: 0; padding: 0; display: grid; }
   .picks li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 66px; padding: 10px 0; border-top: 1px solid var(--nio-border); }
   .picks li:first-child { border-top: 0; }
-  .badge { display: inline-grid; place-items: center; width: 46px; height: 30px; border-radius: 7px; background: var(--team); color: var(--team-ink, #fff); font-style: normal; font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: .04em; }
   .who, .call { display: grid; min-width: 0; }
   .who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
   .who small, .call small { color: var(--nio-muted); font-size: 13px; }

@@ -1,6 +1,6 @@
 <script>
   import { tr, intlTag, trn } from '$lib/i18n';
-  import { teamStyle } from '$lib/product/teams.js';
+  import TeamMark from './TeamMark.svelte';
   import { teamBright } from '$lib/product/duel.js';
 
   /** { home, visitor, meetings } from /api/nba/context; form objects may be null. */
@@ -35,7 +35,7 @@
     <div>
     <h2 class="slash" id="preview-title">{tr('Cómo llegan')}</h2>
     <table aria-labelledby="preview-title">
-      <thead><tr><th scope="col"><i style={teamStyle(v.team)}>{v.team}</i></th><td></td><th scope="col"><i style={teamStyle(h.team)}>{h.team}</i></th></tr></thead>
+      <thead><tr><th scope="col"><TeamMark team={v.team} size={46} /></th><td></td><th scope="col"><TeamMark team={h.team} size={46} /></th></tr></thead>
       <tbody>
         {#each rows as r}<tr><td class="a" class:more={r.x === 1 && r.y < 1}>{#if r.x != null}<span class="bar" style={`--n:${r.x}`}></span>{/if}<b>{r.a}</b></td><th scope="row">{r.label}</th><td class="b" class:more={r.y === 1 && r.x < 1}>{#if r.y != null}<span class="bar" style={`--n:${r.y}`}></span>{/if}<b>{r.b}</b></td></tr>{/each}
       </tbody>
@@ -67,7 +67,7 @@
   h2, h3 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 24px; line-height: 1; letter-spacing: .01em; color: var(--nio-ink); margin: 0; padding: 0; margin-bottom: 14px; }
   h3 { font-size: 18px; margin-bottom: 12px; }
   td, th { padding: 0; height: 44px; text-align: center; vertical-align: middle; }
-  thead th { height: 34px; }
+  thead th { height: 50px; } thead th:last-child :global(svg) { margin-left: auto; }
   thead th:first-child { text-align: left; } thead th:last-child { text-align: right; }
   tbody th { font-weight: 500; font-size: 13px; line-height: 1.25; color: var(--nio-muted); width: 34%; padding: 0 8px; }
   td.a { text-align: left; } td.b { text-align: right; }
@@ -80,7 +80,6 @@
   .b .bar { left: 0; background: var(--hb); transform-origin: left; }
   .more .bar { opacity: 1; }
   @keyframes extend { from { transform: scaleX(0); } }
-  i { display: inline-grid; place-items: center; width: 54px; height: 30px; border-radius: 7px; background: var(--team); color: var(--team-ink, #fff); font-style: normal; font-family: var(--font-display); font-weight: 700; font-size: 17px; }
   aside { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 20px; }
   .meet { grid-column: 1 / -1; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font-size: 14px; }

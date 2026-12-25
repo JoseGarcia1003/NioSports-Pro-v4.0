@@ -3,10 +3,13 @@
   import { day, longDay, num, pct, tr, trn } from '$lib/i18n';
   import { nbaCalendarRows, nbaCalendarUrl } from '$lib/product/calendar.js';
   import { featuredGame, teamBright } from '$lib/product/duel.js';
-  import { teamStyle } from '$lib/product/teams.js';
   import { TEAMS } from '$lib/nba/season.js';
   import { METRICS, STRENGTH, shortName, trendText } from '$lib/trends/text.js';
   import { topAbsences } from '$lib/trends/top.js';
+  import { backdrop } from '$lib/product/uniforms.js';
+  import JerseyMark from './JerseyMark.svelte';
+  import PlayerFigure from './PlayerFigure.svelte';
+  import TeamMark from './TeamMark.svelte';
   import GameRail from './GameRail.svelte';
   import StaleNotice from './StaleNotice.svelte';
   import TrendList from './TrendList.svelte';
@@ -98,7 +101,7 @@
   {:else if state === 'unavailable'}
     <div class="empty" role="alert"><p>{tr('No pudimos cargar las tendencias. No mostramos cifras sin fuente.')}</p><button type="button" on:click={() => open(home, visitor)}>{tr('Reintentar')}</button></div>
   {:else}
-    {#if data.stale}<StaleNotice through={data.through} />{/if}
+    {#if data.stale}<div class="stale"><StaleNotice through={data.through} /></div>{/if}
 
     {#if top.length}
       <section class="lead" aria-labelledby="t-top">
@@ -116,13 +119,17 @@
       {#if absences.length}
         <div class="chips" role="group" aria-label={tr('Jugador ausente')}>
           {#each absences as a (a.player.id)}
-            <button type="button" style={teamStyle(a.team)} aria-pressed={star?.player.id === a.player.id} disabled={!a.onMates.length} on:click={() => (starId = a.player.id)}>
-              <i>{a.team}</i><span>{shortName(a.player.name)}<small>{a.missedLast ? tr('No jugó el último') : trn(a.missed, '{n} ausencia', '{n} ausencias')}</small></span>
+            <button type="button" aria-pressed={star?.player.id === a.player.id} disabled={!a.onMates.length} on:click={() => (starId = a.player.id)}>
+              <JerseyMark name={a.player.name} team={a.team} size={42} /><span>{shortName(a.player.name)}<small>{a.missedLast ? tr('No jugó el último') : trn(a.missed, '{n} ausencia', '{n} ausencias')}</small></span>
             </button>
           {/each}
         </div>
       {/if}
       {#if star}
+        <div class="star" style={`--team:${backdrop(star.team)}`}>
+          <div class="fig"><PlayerFigure name={star.player.name} team={star.team} decorative /></div>
+          <div><h3>{tr('Sin {name}', { name: star.player.name })}</h3><p>{trn(star.missed, '{n} partido sin él desde {season}', '{n} partidos sin él desde {season}', { season: data.fromSeason })}{#if star.missedLast}{'. '}{tr('No jugó el último')}{/if}</p></div>
+        </div>
         {#if star.onTeam}
           <TrendRow trend={star.onTeam} title={trendText(star.onTeam)} detail={tr('Diferencia media de puntos, descontados rival y sede')} usualLabel={tr('Con él')} valueLabel={tr('Sin él')} />
         {/if}
@@ -164,8 +171,8 @@
           <table>
             <thead><tr><td></td><th scope="col">{tr('En casa')}</th><th scope="col">{tr('Fuera')}</th></tr></thead>
             <tbody>
-              <tr><th scope="row"><i style={teamStyle(visitor)}>{visitor}</i></th><td>{wins(data.venue.visitor, false)}</td><td class="here">{wins(data.venue.visitor, true)}</td></tr>
-              <tr><th scope="row"><i style={teamStyle(home)}>{home}</i></th><td class="here">{wins(data.venue.home, true)}</td><td>{wins(data.venue.home, false)}</td></tr>
+              <tr><th scope="row"><TeamMark team={visitor} size={42} /></th><td>{wins(data.venue.visitor, false)}</td><td class="here">{wins(data.venue.visitor, true)}</td></tr>
+              <tr><th scope="row"><TeamMark team={home} size={42} /></th><td class="here">{wins(data.venue.home, true)}</td><td>{wins(data.venue.home, false)}</td></tr>
             </tbody>
           </table>
           {#if clash}
@@ -214,8 +221,13 @@
   .chips button[aria-pressed="true"] { border-color: var(--nio-gold); box-shadow: 0 0 0 1px var(--nio-gold); }
   .chips button:disabled { opacity: .5; cursor: default; }
   .chips small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--nio-muted); }
-  i { font-style: normal; }
-  .chips i, table i { display: inline-grid; place-items: center; width: 46px; height: 34px; border-radius: 8px; background: var(--team); color: var(--team-ink, #fff); font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+  .stale { margin-top: 24px; }
+  .star { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; min-height: 220px; margin: 14px 0 18px; padding: 22px 26px; border-radius: 22px; color: #fff; background: radial-gradient(60% 130% at 80% 30%, color-mix(in srgb, var(--team) 90%, #fff), color-mix(in srgb, var(--team) 40%, #0a0c10) 64%, color-mix(in srgb, var(--team) 20%, #0a0c10)); }
+  .star::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgba(10, 12, 16, .84), rgba(10, 12, 16, .46) 46%, transparent 72%); }
+  /* The missing player fades: he is the one who is not there. */
+  .star .fig { position: absolute; z-index: -2; right: 5%; bottom: -40px; width: 232px; opacity: .72; }
+  .star h3 { margin: 0; max-width: 11ch; font: 800 clamp(38px, 5vw, 64px)/.9 var(--font-display); text-transform: uppercase; }
+  .star p { margin: 10px 0 0; font-size: 14px; color: rgba(255, 255, 255, .86); }
   .empty button { min-height: var(--tap, 44px); margin-top: 14px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--nio-border); background: none; color: var(--nio-ink); font: 600 14px/1 var(--font-sans); cursor: pointer; }
   .empty button:hover { border-color: var(--nio-gold); }
   .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; }
@@ -246,6 +258,6 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   button:focus-visible, select:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 2px; }
   @media (max-width: 860px) { .pair { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 760px) { .page { padding: 10px 16px 100px; } .head p { display: none; } h1 { margin: 0; } .head { margin-bottom: 16px; } .picker label { flex: 1; } section { margin-top: 38px; } h2 { font-size: 25px; } }
+  @media (max-width: 760px) { .star { padding: 18px; } .star h3 { font-size: 32px; } .star .fig { right: -34px; } .star p { max-width: 56%; } .page { padding: 10px 16px 100px; } .head p { display: none; } h1 { margin: 0; } .head { margin-bottom: 16px; } .picker label { flex: 1; } section { margin-top: 38px; } h2 { font-size: 25px; } }
   @media (prefers-reduced-motion: reduce) { .wait i { animation: none; } .days button, .segment button, .chips button { transition: none; } }
 </style>

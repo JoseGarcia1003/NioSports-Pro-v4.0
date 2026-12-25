@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import { gameStatus } from '$lib/product/teams.js';
   import { countdown, duelStyle, periodsOf } from '$lib/product/duel.js';
+  import TeamMark from './TeamMark.svelte';
   import RollingNumber from './RollingNumber.svelte';
 
   // The signature of NioSports: both teams collide along a gold seam, like the
@@ -47,7 +48,7 @@
         <span class="abbr" aria-hidden="true">{s.team.abbreviation}</span>
         {#if scored}<b class="pts"><RollingNumber value={s.pts} /></b>{/if}
         <div class="who">
-          <svelte:element this={`h${level}`} class="name">{s.team.full_name}</svelte:element>
+          <div class="id"><TeamMark team={s.team.abbreviation} size={40} decorative /><svelte:element this={`h${level}`} class="name">{s.team.full_name}</svelte:element></div>
           <span class="role">{s.role}{#if s.form}{' · '}{wl(s.form.record)}{/if}</span>
           {#if s.form?.recent?.length}
             <span class="form" role="img" aria-label={tr('Últimos {length}: {length2} ganados', { length: s.form.recent.length, length2: s.form.recent.filter(g => g.pts > g.oppPts).length })}>{#each [...s.form.recent].reverse() as g}<i class:w={g.pts > g.oppPts}></i>{/each}</span>
@@ -109,6 +110,7 @@
   .lost .pts { opacity: .55; }
   .who { grid-column: 1 / -1; margin-top: 18px; display: grid; gap: 5px; min-width: 0; }
   .side.h .who { justify-items: end; }
+  .id { display: flex; align-items: center; gap: 12px; } .side.h .id { flex-direction: row-reverse; }
   .name { margin: 0; font: 700 18px/1.2 var(--font-sans); letter-spacing: -.01em; text-transform: none; color: var(--ink); }
   .role { font-size: 13px; color: var(--soft); }
   .form { display: inline-flex; gap: 4px; margin-top: 3px; }

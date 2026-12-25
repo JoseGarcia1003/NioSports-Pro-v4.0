@@ -17,6 +17,12 @@
 - **Se conserva a propósito**: los pronósticos de fútbol ya sellados (la cadena no se reescribe; `/transparencia` los cuenta aparte), las migraciones antiguas y las tablas de Supabase.
 - **Pendiente del propietario**: autorizar o no el borrado de filas de `provider_cache` de otros deportes (`sched:*`, `football:season:*`, `tennis:season:*`) y de las tablas vacías de tenis.
 
+## VIGENTE — Diseño solo NBA (25 de diciembre de 2026)
+
+- Decisiones del propietario: ilustración propia para los jugadores (de espaldas, con apellido, dorsal y colores) y emblemas propios para los 30 equipos, en lugar de fotos y logos oficiales.
+- Portada nueva con los máximos anotadores del partido destacado y los líderes de la temporada. Mercado de puntos cubre partido, dos mitades y cuatro cuartos (2.ª mitad y 4.º cuarto, sin prórroga).
+- Dorsales en `src/lib/nba/jerseys.json`: copia de Wikipedia del 25/12/2026. **Hay que refrescarla tras los traspasos**; mientras tanto un jugador traspasado sale sin número.
+
 ## VIGENTE — Claves y envío diario
 
 - `INGEST_SECRET` y `BALLDONTLIE_API_KEY` se reemplazaron el 23/12; las expuestas en noviembre ya no sirven.

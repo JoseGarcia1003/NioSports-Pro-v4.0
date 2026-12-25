@@ -2,12 +2,15 @@
   import { tr, intlTag, trn } from '$lib/i18n';
   import { onMount, tick } from 'svelte';
   import { STATS, toGame, hitRate, average, referenceLine, seasonGames, statValue, defenseFor, splitRate, sided, sortRows, teammateSplit, defenseForPosition } from '$lib/nba/props.js';
-  import { teamColor, teamStyle, playerKey, startLabel } from '$lib/product/teams.js';
+  import { playerKey, startLabel } from '$lib/product/teams.js';
   import { duelStyle } from '$lib/product/duel.js';
   import { analyseProp } from '$lib/nba/analysis.js';
   import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
   import { fetchBoard, keptBoard } from '$lib/stores/nba-board.js';
   import { projectionLine } from '$lib/stats/calibration.js';
+  import { backdrop } from '$lib/product/uniforms.js';
+  import JerseyMark from './JerseyMark.svelte';
+  import PlayerFigure from './PlayerFigure.svelte';
   import ProjectionStrip from './ProjectionStrip.svelte';
   import { page } from '$app/stores';
   import NbaTeamsBoard from './NbaTeamsBoard.svelte';
@@ -224,8 +227,8 @@
         {#each rows.slice(0, shown) as r (r.p.id)}
           <div class="tr" role="row" class:active={selected === r.p.id}>
             <span role="cell" class="player-cell"><button type="button" class="player" on:click={() => select(r.p.id)} aria-expanded={selected === r.p.id}>
-              <i class="badge" style={teamStyle(r.p.team)}>{r.p.team}</i>
-              <span><b>{r.p.name}</b><small>{r.p.home ? 'vs' : '@'} {r.p.opp} · {fmt(r.p.minutesL5)} min L5{#if r.def}{' '}<em class="def" class:good={r.def.rank <= 10} class:bad={r.def.rank > r.def.of - 10} title={tr('{opp} permite {value} por partido; puesto {rank} de {of} (1 = permite más)', { opp: r.p.opp, value: fmt(r.def.value), rank: r.def.rank, of: r.def.of })}>{tr('DEF {rank}º', { rank: r.def.rank })}</em>{/if}</small></span>
+              <JerseyMark name={r.p.name} team={r.p.team} size={44} />
+              <span><b>{r.p.name}</b><small>{r.p.team} {r.p.home ? 'vs' : '@'} {r.p.opp} · {fmt(r.p.minutesL5)} min L5{#if r.def}{' '}<em class="def" class:good={r.def.rank <= 10} class:bad={r.def.rank > r.def.of - 10} title={tr('{opp} permite {value} por partido; puesto {rank} de {of} (1 = permite más)', { opp: r.p.opp, value: fmt(r.def.value), rank: r.def.rank, of: r.def.of })}>{tr('DEF {rank}º', { rank: r.def.rank })}</em>{/if}</small></span>
             </button></span>
             <span class="line" role="cell">
               <button type="button" aria-label={tr('Bajar línea')} on:click={() => nudge(r.p, -0.5)}>−</button>
@@ -257,11 +260,11 @@
         {@const reading = analyseProp({ games: detail.p.games, history: hist, stat, side, line: detail.line, opponent: detail.p.opp, home: detail.p.home, defense: payload?.defense })}
         {@const max = Math.max(detail.line * 1.6, ...games20.map(g => statValue(g, stat)), 1)}
         <button type="button" class="veil" tabindex="-1" aria-label={tr('Cerrar')} on:click={close}></button>
-        <aside class="detail" style={teamStyle(detail.p.team)} bind:this={detailEl} aria-label={tr('Detalle de {name}', { name: detail.p.name })}>
+        <aside class="detail" style={`--team:${backdrop(detail.p.team)}`} bind:this={detailEl} aria-label={tr('Detalle de {name}', { name: detail.p.name })}>
+          <div class="close-bar"><button type="button" class="close" aria-label={tr('Cerrar detalle')} on:click={close}>✕</button></div>
           <div class="detail-head">
-            <span class="mark-team" aria-hidden="true">{detail.p.team}</span>
+            <div class="fig"><PlayerFigure name={detail.p.name} team={detail.p.team} decorative /></div>
             <div><h2>{detail.p.name}</h2><p>{tr(STATS[stat].label)} · {side === 'over' ? tr('más de') : tr('menos de')} {fmt(detail.line)} · {detail.p.home ? 'vs' : '@'} {detail.p.opp}</p></div>
-            <button type="button" class="close" aria-label={tr('Cerrar detalle')} on:click={close}>✕</button>
           </div>
           <div class="kpis">
             {#each [['L5', detail.l5], ['L10', detail.l10], ['L20', detail.l20], [tr('Temporada'), detail.season]] as [label, h]}
@@ -408,8 +411,6 @@
   .player span { display: grid; min-width: 0; }
   .player b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .player small { font-size: 12px; color: var(--nio-muted); }
-  .badge { flex: none; display: inline-grid; place-items: center; width: 38px; height: 24px; border-radius: 6px; background: var(--team); color: var(--team-ink, #fff); font-style: normal; font-family: var(--font-display); font-weight: 700; font-size: 13px; letter-spacing: .04em; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
-  .badge.big { width: 52px; height: 34px; font-size: 17px; }
   .line { display: inline-flex; align-items: center; gap: 4px; }
   .line button { width: var(--tap, 44px); height: var(--tap, 44px); flex: none; position: relative; border-radius: 50%; border: 1px solid transparent; background: none; color: var(--nio-muted); font-size: 20px; line-height: 1; transition: border-color .18s, color .18s; }
   .line button:hover { border-color: var(--nio-gold); color: var(--nio-ink); }
@@ -437,12 +438,15 @@
   .detail { position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border: 1px solid var(--nio-border); border-radius: 20px; background: var(--nio-surface); padding: 0 20px 20px; animation: aside-in .28s var(--ease-out); }
   @keyframes aside-in { from { opacity: 0; transform: translateX(16px); } }
   .veil { display: none; }
-  .detail-head { position: sticky; top: 0; z-index: 3; isolation: isolate; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 34px; margin: 0 -20px 18px; padding: 18px 16px 18px 20px; background: var(--nio-raised); }
-  .detail-head::before { content: ''; position: absolute; z-index: -1; inset: 0 auto 0 0; width: 104px; background: var(--team); clip-path: polygon(0 0, 100% 0, 78% 100%, 0 100%); }
-  .mark-team { font-family: var(--font-display); font-weight: 800; font-size: 34px; line-height: 1; color: var(--team-ink); min-width: 56px; }
-  .detail-head h2 { font-family: var(--font-display); text-transform: uppercase; font-size: 28px; line-height: 1; margin: 0; }
-  .detail-head p { margin: 4px 0 0; font-size: 14px; color: var(--nio-muted); }
-  .close { width: var(--tap, 44px); height: var(--tap, 44px); border-radius: 50%; border: 1px solid var(--nio-border); background: var(--nio-surface); color: var(--nio-ink); }
+  .detail-head { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; min-height: 232px; margin: 0 -20px 18px; padding: 18px 20px; color: #fff; background: radial-gradient(80% 110% at 76% 34%, color-mix(in srgb, var(--team) 90%, #fff), color-mix(in srgb, var(--team) 42%, #0a0c10) 66%, color-mix(in srgb, var(--team) 20%, #0a0c10)); }
+  .detail-head::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgba(10, 12, 16, .84), rgba(10, 12, 16, .5) 44%, transparent 68%); }
+  .detail-head::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: #f5c04a; }
+  .detail-head .fig { position: absolute; z-index: -2; right: -20px; bottom: -34px; width: 238px; }
+  .detail-head h2 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: 40px; line-height: .92; margin: 0; max-width: 210px; }
+  .detail-head p { margin: 8px 0 0; font-size: 14px; max-width: 190px; color: rgba(255, 255, 255, .86); }
+  /* The button stays reachable while the panel scrolls, without taking height. */
+  .close-bar { position: sticky; top: 12px; z-index: 4; height: 0; display: flex; justify-content: flex-end; }
+  .close { flex: none; width: var(--tap, 44px); height: var(--tap, 44px); border-radius: 50%; border: 1px solid var(--nio-border); background: var(--nio-surface); color: var(--nio-ink); }
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0; }
   .kpis div { display: grid; justify-items: center; padding: 10px 4px; border-radius: 12px; background: var(--nio-raised); }
   .kpis .hit, .splits .hit { background: color-mix(in srgb, var(--nio-hit) 11%, transparent); }

@@ -22,7 +22,7 @@ const body = {
 beforeEach(() => { vi.stubGlobal('fetch', fetchMock); resetNbaSeason(); fetchMock.mockResolvedValue(new Response(JSON.stringify(body))); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); fetchMock.mockReset(); });
 
-const firstNames = screen => [...screen.container.querySelectorAll('tbody th.name')].map(th => th.textContent.trim());
+const firstNames = screen => [...screen.container.querySelectorAll('tbody th.name .who')].map(th => th.textContent.trim());
 
 describe('Estadísticas', () => {
   it('ranks players by points and re-sorts when a column is clicked', async () => {
@@ -47,7 +47,7 @@ describe('Estadísticas', () => {
     await waitFor(() => expect(firstNames(screen).length).toBe(4));
     await fireEvent.click(screen.getByRole('tab', { name: 'Equipos' }));
     // Boston and Memphis are both 1-0: equal win % ties break alphabetically.
-    expect(firstNames(screen).slice(0, 2).map(n => n.slice(3))).toEqual(['Boston Celtics', 'Memphis Grizzlies']);
+    expect(firstNames(screen).slice(0, 2)).toEqual(['Boston Celtics', 'Memphis Grizzlies']);
   });
   it('says so when the data is unavailable', async () => {
     fetchMock.mockResolvedValue(new Response('{}', { status: 503 }));
