@@ -107,7 +107,7 @@ La IA no produce probabilidades: solo explica una ficha de datos y su texto pasa
 | Jugador contra un rival | 5 % | 1–8 % | No |
 
 - Límites: dos temporadas; ausencia = no jugó (incluye descansos); sin parte de lesiones; asociación, no causa. La medición no publica probabilidades ni alimenta el modelo.
-- Repetir la medición cuando `nba_results` tenga las cinco temporadas anteriores, que `syncPastResults` carga sola (dos peticiones por minuto como máximo, tarea diaria y visitas a la página). Exportar filas a CSV con la cabecera indicada en el script.
+- Repetir la medición cuando `nba_results` tenga las cinco temporadas anteriores, que `syncPastResults` carga sola (tarea diaria, visitas a la página y `/api/cron/nba-history`, 12 veces al día con cuatro peticiones; no hace nada cuando están completas y entonces se puede quitar de `vercel.json`). Exportar filas a CSV con la cabecera indicada en el script.
 - Color y posición: solo las tendencias que se repiten llevan color y quedan a la vista; las demás son grises y se agrupan (`TrendRow.svelte`, `TrendList.svelte`).
 - Son públicas `/api/nba/stats`, `/api/nba/trends` y `/api/nba/context`, con caché compartida y sin datos de la cuenta. Props, señales y bankroll exigen identidad.
 - Los box scores incompletos (menos de 235 minutos por equipo o puntos distintos del resultado final) se excluyen.

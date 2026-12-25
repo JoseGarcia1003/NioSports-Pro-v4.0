@@ -42,3 +42,10 @@ it('never breaks the page when the provider fails or another visit holds the tur
   expect(await syncPastResults(db, { today, apiKey: 'k', fetchImpl: bad })).toMatchObject({ complete: false, stored: 0, failed: true });
   expect(await catchUpHistory(db, { today, apiKey: 'k', locks: { lock: async () => false } })).toEqual({ complete: false, stored: 0 });
 });
+
+it('lets the scheduled job take a longer turn than a visit', async () => {
+  const asked = [], options = { today, apiKey: 'k', locks: { lock: async () => true }, fetchImpl: provider(asked) };
+  await catchUpHistory(memoryDb(), options); expect(asked).toHaveLength(2);
+  asked.length = 0;
+  await catchUpHistory(memoryDb(), { ...options, maxRequests: 4 }); expect(asked).toHaveLength(4);
+});

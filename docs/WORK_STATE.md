@@ -43,7 +43,7 @@
 
 - Nueva sección `/sports/nba/tendencias`. Método, medición y límites: `docs/ARCHITECTURE.md`, sección 4 bis.
 - Migración `20261224230612_nba_trend_inputs` aplicada en producción (dos funciones de solo lectura). No repetirla.
-- Pendiente: comprobar en producción la carga de temporadas anteriores y repetir la medición con ellas.
+- Publicada (PR 8). La carga de temporadas anteriores funciona en producción (25/12) y la acelera `/api/cron/nba-history`. Pendiente: que termine y repetir la medición con ellas.
 
 ## VIGENTE — Modelo de predicción NBA (24 de diciembre de 2026)
 
