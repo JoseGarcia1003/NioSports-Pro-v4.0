@@ -7,19 +7,10 @@ export const LOCALE_COOKIE = 'nio_lang';
 export const ZONE_COOKIE = 'nio_tz';
 export const isLocale = v => LOCALES.some(l => l.id === v);
 
-// The five sections every sport has.
-function sportPaths(es, en) {
-  return { [es]: en, [`${es}/tendencias`]: `${en}/trends`, [`${es}/jugadores`]: `${en}/players`, [`${es}/estadisticas`]: `${en}/stats`, [`${es}/clasificacion`]: `${en}/standings` };
-}
-
 // Pages search engines may index: each one exists in Spanish (no prefix) and in
 // English (under /en). A new public page needs one line here.
 export const PUBLIC_PATHS = {
   '/': '/en',
-  '/deportes': '/en/sports',
-  ...sportPaths('/deportes/futbol', '/en/sports/soccer'),
-  ...sportPaths('/deportes/mlb', '/en/sports/mlb'),
-  ...sportPaths('/deportes/tenis', '/en/sports/tennis'),
   '/sports/nba': '/en/sports/nba',
   '/sports/nba/tendencias': '/en/sports/nba/trends',
   '/sports/nba/estadisticas': '/en/sports/nba/stats',

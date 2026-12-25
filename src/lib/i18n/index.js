@@ -85,7 +85,6 @@ export function day(value, options = { day: 'numeric', month: 'short' }) {
 }
 export const longDay = value => day(value, { day: 'numeric', month: 'long' });
 export const clock = (value, timeZone) => day(value, { hour: '2-digit', minute: '2-digit', ...(timeZone ? { timeZone } : {}) });
-export const dateTime = value => day(value, { dateStyle: 'medium', timeStyle: 'short' });
 
 /** Public pages have an English address (/en/…); every other link is unchanged. */
 export const link = path => (locale() === 'en' ? enPath(path) ?? path : path);

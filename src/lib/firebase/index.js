@@ -6,7 +6,6 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, sendPasswordResetEmail } from 'firebase/auth';
 import { env } from '$env/dynamic/public';
 import { authStore } from '$lib/stores/auth';
-import { firebaseStatus } from '$lib/stores/ui';
 import { browser } from '$app/environment';
 
 let _app = null;
@@ -21,14 +20,13 @@ export function initFirebase() {
   if (!config.apiKey) {
     authStore.setUser(null);
     authStore.setError(tr('Autenticación no configurada'));
-    firebaseStatus.set('error');
     return;
   }
   _app = getApps()[0] ?? initializeApp(config);
   _auth = getAuth(_app);
   onAuthStateChanged(_auth,
-    user => { authStore.setUser(user); firebaseStatus.set('ready'); },
-    error => { console.error('[auth]', error?.code || error?.message); authStore.setUser(null); authStore.setError(error.message); firebaseStatus.set('error'); });
+    user => authStore.setUser(user),
+    error => { console.error('[auth]', error?.code || error?.message); authStore.setUser(null); authStore.setError(error.message); });
 }
 
 function requireAuth() {

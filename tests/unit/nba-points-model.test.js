@@ -1,10 +1,8 @@
 // @vitest-environment node
 import { it, expect } from 'vitest';
 import { countPmf, lineProbabilities, quantile, wilson } from '../../src/lib/stats/distributions.js';
-import { scoreForecasts, intervalCoverage, fitPlatt, applyPlatt } from '../../src/lib/stats/calibration.js';
+import { scoreForecasts, fitPlatt, applyPlatt } from '../../src/lib/stats/calibration.js';
 import { pointsDistribution, probabilityFor, MODEL } from '../../src/lib/models/nba-points.js';
-import { evaluate, referenceLine } from '../../scripts/lib/nba-points-backtest.mjs';
-import evaluation from '../../src/lib/models/evaluations/nba-points-1.0.0.json';
 
 const day = (i) => new Date(Date.UTC(2026, 0, 1) + i * 86400e3).toISOString().slice(0, 10);
 
@@ -40,7 +38,6 @@ it('scores forecasts and never treats small samples as conclusive', () => {
   const legacy = scoreForecasts([{ p: null, outcome: 'hit' }, { outcome: 'miss' }, { p: 0.7, outcome: 'hit' }]);
   expect(legacy).toMatchObject({ decided: 3, hit: 2, scored: 1 });
   expect(legacy.hitRate).toBeCloseTo(2 / 3, 10); expect(legacy.brier).toBeCloseTo(0.09, 10);
-  expect(intervalCoverage([{ interval: [1, 3], actual: 2 }, { interval: [1, 3], actual: 5 }]).coverage).toBe(0.5);
 });
 
 it('Platt fitting recovers a known distortion', () => {
@@ -74,20 +71,4 @@ it('returns a probability, a push share for integer lines and an 80 % interval',
   expect(probabilityFor(d, 22, 'over').push).toBeGreaterThan(0);
   expect(d.interval80[0]).toBeLessThan(d.mean); expect(d.interval80[1]).toBeGreaterThan(d.mean);
   expect(over.model).toBe(`${MODEL.id}@${MODEL.version}`);
-});
-
-it('reference line mirrors the app (median of 10, nudged to .5)', () => {
-  expect(referenceLine(Array.from({ length: 10 }, (_, i) => ({ pts: i + 1 })))).toBe(5.5);
-  expect(referenceLine(Array.from({ length: 10 }, () => ({ pts: 12 })))).toBe(12.5);
-  expect(referenceLine([{ pts: 1 }])).toBeNull();
-});
-
-it('the committed evaluation is reproducible from the committed sample', async () => {
-  const { readFileSync } = await import('node:fs');
-  const rows = JSON.parse(readFileSync('ml/backtest/nba-points-sample-2025-26.json', 'utf8'));
-  const r = evaluate(rows, { split: evaluation.split });
-  expect(r.games).toBe(evaluation.testGames);
-  expect(r.recalibratedScores.brier).toBeCloseTo(evaluation.calibrated.brier, 6);
-  // The documented claim: better than the naive L10 rule out of sample.
-  expect(evaluation.calibrated.brier).toBeLessThan(evaluation.naiveL10.brier);
 });

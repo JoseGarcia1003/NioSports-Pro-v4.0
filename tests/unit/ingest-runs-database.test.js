@@ -13,15 +13,15 @@ beforeAll(async () => {
 afterAll(() => db?.close());
 
 it('records runs, rejects malformed ones and is append-only', async () => {
-  await db.query("insert into ingest_runs(sport,kind,provider,trigger,status,started_at,records_in,records_valid) values('mlb','schedule','balldontlie-mlb','cron','ok',now(),3,3)");
-  await expect(db.query("insert into ingest_runs(sport,kind,provider,trigger,status,started_at,records_in,records_valid) values('mlb','schedule','x','cron','ok',now(),1,3)")).rejects.toThrow();
+  await db.query("insert into ingest_runs(sport,kind,provider,trigger,status,started_at,records_in,records_valid) values('nba','schedule','balldontlie','cron','ok',now(),3,3)");
+  await expect(db.query("insert into ingest_runs(sport,kind,provider,trigger,status,started_at,records_in,records_valid) values('nba','schedule','x','cron','ok',now(),1,3)")).rejects.toThrow();
   await expect(db.query("insert into ingest_runs(sport,kind,provider,trigger,status,started_at) values('cricket','schedule','x','cron','ok',now())")).rejects.toThrow();
   await expect(db.exec("update ingest_runs set status='failed'")).rejects.toThrow();
   await expect(db.exec('delete from ingest_runs')).rejects.toThrow();
 });
 it('ops_health exposes seals and the latest run per sport and kind', async () => {
   const { rows } = await db.query('select ops_health() as h');
-  expect(rows[0].h.runs[0]).toMatchObject({ sport: 'mlb', kind: 'schedule', status: 'ok' });
+  expect(rows[0].h.runs[0]).toMatchObject({ sport: 'nba', kind: 'schedule', status: 'ok' });
   expect(rows[0].h.seals).toMatchObject({ count: 0 });
 });
 

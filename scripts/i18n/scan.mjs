@@ -10,7 +10,7 @@ import { parseAst } from 'vite';
 const CALLS = { tr: 1, msg: 1, trn: 3 };
 const TEXT_ATTRS = new Set(['title', 'aria-label', 'aria-description', 'aria-roledescription', 'aria-valuetext', 'placeholder', 'alt', 'label', 'text', 'message', 'heading', 'description', 'note', 'caption', 'detail']);
 // Brand names, statistics and symbols that are the same in every language.
-const SAME = /^(NioSports|Pro|Elite|Premium|Bankroll|NBA|MLB|ATP|WTA|ITF|NFL|Props?|Google|balldontlie|openfootball|Wikipedia|CC BY-SA 4\.0|The Odds API|Tennis|OpenTimestamps|SHA-256|USD|OK|O\/U|vs|v|x|L\d+|PTS|REB|AST|3PM|MIN|DEF|Brier|Log loss|Email|min|h|pts?|FAQ|Total|Ticket|Bitcoin|JSON|ots|Elo|DD-MM|Stripe|Firebase|Supabase|Vercel|ROI|Yield|Beta|N|n|p|vs\.)$/i;
+const SAME = /^(NioSports|Pro|Elite|Premium|Bankroll|NBA|Props?|Google|balldontlie|The Odds API|OpenTimestamps|SHA-256|USD|OK|O\/U|vs|v|x|L\d+|PTS|REB|AST|3PM|MIN|DEF|Brier|Log loss|Email|min|h|pts?|FAQ|Total|Ticket|Bitcoin|JSON|ots|DD-MM|Stripe|Firebase|Supabase|Vercel|ROI|Yield|Beta|N|n|p|vs\.)$/i;
 const SPANISH = /[áéíóúñ¿¡]|(?:^|[\s(«"'])(el|la|los|las|un|una|de|del|al|en|con|sin|por|para|que|no|se|su|sus|tu|tus|es|son|hoy|más|menos|y|o|ya|hasta|desde|partidos?|jugador(es)?|equipos?|datos|línea|cuenta|señales)(?=$|[\s,.;:)»"'!?])/i;
 
 export function files(dir, out = []) {
@@ -86,7 +86,7 @@ export function scanAll(root = process.cwd()) {
   const out = {};
   for (const f of files(join(root, 'src'))) {
     const name = relative(root, f).replaceAll('\\', '/');
-    if (name.startsWith('src/lib/i18n/') || name.startsWith('src/tests/')) continue;
+    if (name.startsWith('src/lib/i18n/')) continue;
     out[name] = scanSource(readFileSync(f, 'utf8'), name);
   }
   return out;

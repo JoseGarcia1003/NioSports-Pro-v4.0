@@ -12,7 +12,7 @@
   <p class="lead">{notFound ? tr('El enlace puede estar mal escrito o la página cambió de sitio.') : tr('Prueba de nuevo en un momento. Si sigue igual, vuelve más tarde.')}</p>
   <div class="actions">
     {#if notFound}<a class="primary" href="/">{tr('Ir al inicio')}</a>{:else}<button type="button" class="primary" on:click={() => location.reload()}>{tr('Reintentar')}</button><a href="/">{tr('Ir al inicio')}</a>{/if}
-    <a href="/deportes">{tr('Ver deportes')}</a>
+    <a href="/sports/nba">{tr('Ver los partidos')}</a>
   </div>
 </section>
 

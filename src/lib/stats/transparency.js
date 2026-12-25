@@ -4,13 +4,13 @@
 import { settle } from '../nba/signals.js';
 import { scoreForecasts } from './calibration.js';
 
-/** Settled rows for one revealed seal record. boxFor(entry, day) → box score or null; matchFor(doc, entry) → outcome of a football or tennis entry. */
-export function settledEntries(seal, boxFor, matchFor = () => ({ status: 'pending' })) {
+/** Settled rows for one revealed seal record. boxFor(entry, day) → box score or null. */
+export function settledEntries(seal, boxFor) {
   const doc = JSON.parse(seal.text);
   return doc.entries.map(e => {
-    const r = doc.sport === 'nba' ? settle(e, boxFor(e, doc.day)) : matchFor(doc, e);
+    const r = settle(e, boxFor(e, doc.day));
     return { sport: doc.sport, market: doc.market, day: doc.day, model: e.model?.model || `${doc.model.id}@${doc.model.version}`,
-      p: Number.isFinite(e.model?.p) ? e.model.p : null, outcome: r.status, actual: r.actual ?? null, interval: e.model?.interval80 ?? null, reference: r.reference ?? null,
+      p: Number.isFinite(e.model?.p) ? e.model.p : null, outcome: r.status, actual: r.actual ?? null, interval: e.model?.interval80 ?? null,
       backfilled: !!seal.backfilled, seq: seal.seq, hash: seal.hash };
   });
 }
@@ -26,11 +26,6 @@ export function weekOf(day) {
   const t = Date.parse(`${day}T12:00:00Z`), back = (new Date(t).getUTCDay() + 6) % 7;
   return new Date(t - back * 86400e3).toISOString().slice(0, 10);
 }
-/** What a simple rule would have hit on the same settled entries, where one exists. */
-function referenceOf(rows) {
-  const list = rows.filter(r => r.reference);
-  return list.length ? { n: list.length, hitRate: list.filter(r => r.reference === 'hit').length / list.length } : null;
-}
 
 export function trackRecord(rows) {
   const withP = rows.filter(r => r.p != null);
@@ -40,10 +35,9 @@ export function trackRecord(rows) {
     probabilistic: scoreForecasts(withP),
     sealedBeforeEvent: scoreForecasts(rows.filter(r => !r.backfilled)),
     retroactive: scoreForecasts(rows.filter(r => r.backfilled)),
-    bySport: group(rows, r => r.sport).map(g => ({ ...g, reference: referenceOf(rows.filter(r => r.sport === g.key)) })),
     byMarket: group(rows, r => `${r.sport}:${r.market}`),
     byModel: group(rows, r => r.model),
-    byWeek: group(rows, r => `${weekOf(r.day)}:${r.sport}`).map(({ key, ...g }) => ({ week: key.slice(0, 10), sport: key.slice(11), ...g })).sort((a, b) => b.week.localeCompare(a.week) || a.sport.localeCompare(b.sport)),
+    byWeek: group(rows, r => weekOf(r.day)).map(({ key, ...g }) => ({ week: key, ...g })).sort((a, b) => b.week.localeCompare(a.week)),
     byMonth: group(rows, r => r.day.slice(0, 7)).sort((a, b) => a.key.localeCompare(b.key))
   };
 }

@@ -1,22 +1,15 @@
-import { calendarDays } from '$lib/tennis/domain.js';
+import { calendarDays } from '$lib/nba/days.js';
 import { recentByTeam } from '$lib/nba/results.js';
 import { seasonFor } from '$lib/nba/season.js';
-import { freshness } from '$lib/sports/core/freshness.js';
-import { SPORTS_CONFIG } from '$lib/sports/config.js';
+import { boxScoresFresh } from '$lib/nba/freshness.js';
 import { seasonResults } from './nba-results.js';
-
-import { fetchSchedule, nbaSchedule } from './nba-schedule.js';
+import { nbaSchedule } from './nba-schedule.js';
 
 // Builds today's (or tomorrow's) props board: cached provider schedule + ingested box scores.
 
 export const MIN_MINUTES_L5 = 12;
 
 const toGame = g => ({ id: g.id, datetime: g.datetime, status: g.status_state || g.status, home: g.home_team.abbreviation, visitor: g.visitor_team.abbreviation, homeName: g.home_team.full_name, visitorName: g.visitor_team.full_name });
-
-/** Direct provider read (no cache); the site uses the shared cached schedule below. */
-export async function scheduleFor(day, apiKey, fetchImpl = fetch) {
-  return (await fetchSchedule(day, apiKey, fetchImpl)).map(toGame);
-}
 
 /** Keeps rotation players of the current season and attaches tonight's opponent. */
 export function selectPlayers(rows, games) {
@@ -88,10 +81,9 @@ export async function loadBoard(db, apiKey, offset = 0) {
   const useResults = !!resultsThrough && (!boxThrough || resultsThrough >= boxThrough);
   const teamGames = useResults ? recentByTeam(results, teams, boxGames) : boxGames;
   const teamsThrough = useResults ? resultsThrough : boxThrough;
-  const policy = SPORTS_CONFIG.nba.freshness.boxScores;
   return { day, games, players, statsThrough, season, defense, defenseByPosition, teams: teamGames,
     teamsThrough, teamsSource: useResults ? 'balldontlie' : 'stats.nba.com',
-    statsFresh: freshness(policy, statsThrough, day).usable, teamsFresh: freshness(policy, teamsThrough, day).usable };
+    statsFresh: boxScoresFresh(statsThrough, day), teamsFresh: boxScoresFresh(teamsThrough, day) };
 }
 
 /** Rows {team, pos, games, pts, reb, ast, fg3m} → { [team]: { [pos]: {...} } }. */

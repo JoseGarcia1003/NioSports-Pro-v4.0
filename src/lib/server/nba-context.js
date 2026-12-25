@@ -1,8 +1,7 @@
 // Match previews for a whole day from the stored final results.
 import { matchPreview } from '$lib/nba/results.js';
 import { seasonFor } from '$lib/nba/season.js';
-import { freshness } from '$lib/sports/core/freshness.js';
-import { SPORTS_CONFIG } from '$lib/sports/config.js';
+import { boxScoresFresh } from '$lib/nba/freshness.js';
 import { nbaSchedule } from './nba-schedule.js';
 import { seasonResults } from './nba-results.js';
 import { dayFor } from './nba-props.js';
@@ -20,7 +19,7 @@ export async function loadContext(db, apiKey, offset = 0, now = Date.now()) {
     nbaSchedule(db, day, apiKey, { now }), seasonResults(db, seasonFor(Date.parse(`${day}T12:00:00Z`))), upToDate(db, today)
   ]);
   const through = results.reduce((max, r) => (r.game_date > max ? r.game_date : max), '') || null;
-  const fresh = freshness(SPORTS_CONFIG.nba.freshness.boxScores, through, day).usable;
+  const fresh = boxScoresFresh(through, day);
   // Old results would describe a form the team no longer has: show none instead.
   if (!fresh) return { day, through, fresh, games: {} };
   // Tomorrow's rest depends on tonight's games, which have no final result yet.

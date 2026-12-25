@@ -7,32 +7,6 @@ on:
     branches: [main]
 
 jobs:
-  model-fixtures:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: ml/experiments/requirements.txt
-      - name: Install isolated experiment dependencies
-        run: python -m pip install -r ml/experiments/requirements.txt
-      - name: Model fixture tests (not predictive validation)
-        run: python -m unittest discover -s tests/experiments -v
-      - name: Reproducible fixture matrix (no winner selected)
-        run: python -m ml.experiments.run > phase04-fixture-smoke.json
-      - name: Temporal isolation report (final test stays locked)
-        run: python -m ml.validation.experiment > phase05-temporal.json
-      - name: Development metrics and ablations (fixture only)
-        run: python -m ml.evaluation.run > phase06-comparison.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fixture-software-report-not-nba-performance
-          path: |
-            phase04-fixture-smoke.json
-            phase05-temporal.json
-            phase06-comparison.json
   build:
     runs-on: ubuntu-latest
     steps:
@@ -54,13 +28,12 @@ jobs:
       - name: Unit tests
         run: npm run test:unit
 
-      - name: Python data contracts (stdlib only)
+      # The owner's upload script is the only Python here; it uses the standard library.
+      - name: Upload script tests
+        if: hashFiles('tests/python/**') != ''
         run: python3 -m unittest discover -s tests/python -v
 
       - name: Build
         env:
           VITE_APP_VERSION: '4.0.0'
         run: npm run build
-
-      - name: Build passed
-        run: echo "✅ Build successful"

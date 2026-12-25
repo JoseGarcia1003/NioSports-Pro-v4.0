@@ -20,11 +20,9 @@ export default {
   'No vendemos ni compartimos tus datos con terceros para marketing.': 'We do not sell your data or share it with third parties for marketing.',
   '3. Terceros': '3. Third Parties',
   'autenticación': 'authentication',
-  'base de datos (servidores AWS us-east-1)': 'database (AWS us-east-1 servers)',
   'procesamiento de pagos': 'payment processing',
   'Sentry:': 'Sentry:',
   'monitoreo de errores, solo si se activa (hoy no lo está)': 'error monitoring, only if enabled (it is not enabled today)',
-  'Vercel / Railway:': 'Vercel / Railway:',
   'infraestructura de hosting': 'hosting infrastructure',
   '4. Retención de Datos': '4. Data Retention',
   'Tus datos se mantienen mientras tu cuenta esté activa. Al solicitar eliminación de cuenta, borramos todos tus datos en un plazo de 30 días, excepto los requeridos por obligaciones legales o fiscales.': 'Your data is kept while your account is active. When you request deletion of your account, we delete all your data within 30 days, except what legal or tax obligations require us to keep.',
@@ -90,5 +88,6 @@ export default {
   'Compartir credenciales de cuenta': 'Share account credentials',
   '6. Limitación de Responsabilidad': '6. Limitation of Liability',
   '{appName} y su propietario no son responsables de pérdidas financieras derivadas del uso de las predicciones. El Servicio se proporciona "tal cual" sin garantías de ningún tipo.': '{appName} and its owner are not liable for financial losses arising from the use of the predictions. The Service is provided “as is” without warranties of any kind.',
-  'Para consultas sobre estos términos:': 'For questions about these terms:'
+  'Para consultas sobre estos términos:': 'For questions about these terms:',
+  'base de datos (servidores AWS us-west-2)': 'database (AWS us-west-2 servers)'
 };

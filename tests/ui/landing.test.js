@@ -76,20 +76,8 @@ describe('Landing shows today\'s real NBA slate', () => {
   });
 });
 
-describe('Landing explains a real match', () => {
-  const club = (id, name, rank) => ({ id, name, abbr: name.slice(0, 3).toUpperCase(), color: '#0057b8', rank, pts: 30 });
-  const featured = { sport: 'football', league: { id: 'eng1', name: 'Premier League' }, date: '2026-12-26', startsAt: '2026-12-26T15:00:00Z', home: club('everton', 'Everton', 9), away: club('fulham', 'Fulham', 11),
-    result: { home: 0.4, draw: 0.3, away: 0.3 }, expected: [1.4, 1.2], over25: 0.48, goals: [{ n: 10, gf: 1.5, ga: 1.1 }, { n: 10, gf: 1.2, ga: 1.6 }], meetings: { n: 10, home: 4, away: 3 }, asOf: '2026-12-21' };
-  it('shows chances, reasons and the link to the open analysis', () => {
-    vi.stubGlobal('fetch', router(() => ok([])));
-    const section = render(LandingExperience, { featured }).getByRole('region', { name: 'Un análisis real, sin registrarte' });
-    for (const text of ['Everton', 'Fulham', 'Premier League', '40', '4-3-3', 'modelo en prueba']) expect(section.textContent).toContain(text);
-    expect(section.querySelector('a.more').getAttribute('href')).toBe('/deportes/futbol/tendencias?league=eng1&home=everton&away=fulham');
-  });
-  it('without a match there is no section, and the record is never denied', () => {
-    vi.stubGlobal('fetch', router(() => ok([])));
-    const screen = render(LandingExperience);
-    expect(screen.queryByRole('region', { name: 'Un análisis real, sin registrarte' })).toBeNull();
-    expect(document.body.textContent).not.toContain('Todavía no publicamos una tasa');
-  });
+it('never denies the published record', () => {
+  vi.stubGlobal('fetch', router(() => ok([])));
+  render(LandingExperience);
+  expect(document.body.textContent).not.toContain('Todavía no publicamos una tasa');
 });

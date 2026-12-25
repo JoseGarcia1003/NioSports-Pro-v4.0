@@ -432,5 +432,8 @@ export default {
   'Supera la línea en {hits} de {h2hN} enfrentamientos guardados{v}.': 'Over the line in {hits} of {h2hN} stored meetings{v}.',
   'Queda por debajo de la línea en {hits} de {h2hN} enfrentamientos guardados{v}.': 'Under the line in {hits} of {h2hN} stored meetings{v}.',
   'fuera': 'on the road',
-  'Contra {opponent}': 'Against {opponent}'
+  'Contra {opponent}': 'Against {opponent}',
+  'Abajo, los {n} más recientes.': 'Below, the latest {n}.',
+  'Aplazado': 'Postponed',
+  'Cancelado': 'Cancelled'
 };

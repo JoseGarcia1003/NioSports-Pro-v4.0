@@ -3,9 +3,7 @@
 import { matchupTrends } from '$lib/nba/trends.js';
 import evidence from '$lib/nba/trend-evidence.json';
 import { previousSeason, seasonFor } from '$lib/nba/season.js';
-import { provenance } from '$lib/sports/core/contracts.js';
-import { freshness } from '$lib/sports/core/freshness.js';
-import { SPORTS_CONFIG } from '$lib/sports/config.js';
+import { boxScoresFresh } from '$lib/nba/freshness.js';
 import { teamResults } from './nba-results.js';
 
 const TTL_MS = 10 * 60 * 1000, MAX_ENTRIES = 60;
@@ -34,12 +32,12 @@ export async function loadTrends(db, { home, visitor, day, now = Date.now() }) {
     const latest = list => list.reduce((max, d) => (d > max ? d : max), '') || null;
     const through = latest(teams.filter(t => t.team === home || t.team === visitor).map(t => t.games[0]?.[1] ?? ''));
     const resultsThrough = latest(results.map(r => r.game_date));
+    const provenance = provider => ({ provider, fetchedAt: new Date(now).toISOString() });
     const asOf = through ?? resultsThrough ?? day;
     const trends = matchupTrends({ players: players.data || [], teams, results, home, visitor, day, season, evidence,
-      meta: { asOf, provenance: provenance('stats.nba.com', now) } });
-    for (const t of [trends.h2h, trends.venue.home, trends.venue.visitor]) if (t) { t.asOf = resultsThrough; t.provenance = provenance('balldontlie', now); }
-    const policy = SPORTS_CONFIG.nba.freshness.boxScores;
-    return { home, visitor, day, season, fromSeason: from, through, resultsThrough, stale: !freshness(policy, through, day).usable,
+      meta: { asOf, provenance: provenance('stats.nba.com') } });
+    for (const t of [trends.h2h, trends.venue.home, trends.venue.visitor]) if (t) { t.asOf = resultsThrough; t.provenance = provenance('balldontlie'); }
+    return { home, visitor, day, season, fromSeason: from, through, resultsThrough, stale: !boxScoresFresh(through, day),
       evidence: { measuredAt: evidence.measuredAt, from: evidence.from, to: evidence.to, games: evidence.games, kinds: evidence.kinds, clashGames: evidence.clash.n }, ...trends };
   });
 }

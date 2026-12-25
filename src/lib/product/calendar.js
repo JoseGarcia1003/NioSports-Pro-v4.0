@@ -1,5 +1,5 @@
 import { tr } from '$lib/i18n';
-import { calendarDays } from '$lib/tennis/domain.js';
+import { calendarDays } from '$lib/nba/days.js';
 export function nbaCalendarUrl(now=Date.now(), dayIndex=0) {
  if (![-1,0,1].includes(dayIndex)) throw new RangeError(tr('El calendario admite ayer, hoy y mañana.'));
  const days=calendarDays(now,'America/New_York');

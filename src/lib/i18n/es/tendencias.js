@@ -1,4 +1,4 @@
-// Sentences of the trend records (src/lib/trends/text.js), shared by every sport.
+// Sentences of the trend records (src/lib/trends/text.js).
 export default {
   'trend.absence_player.up': 'Sin {absent}, {subject} sube de {usual} a {value} {metric}',
   'trend.absence_player.down': 'Sin {absent}, {subject} baja de {usual} a {value} {metric}',

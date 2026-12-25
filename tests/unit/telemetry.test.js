@@ -16,8 +16,8 @@ beforeEach(() => { vi.clearAllMocks(); adminDatabase.mockReturnValue({ rpc }); }
 describe('telemetry privacy and validation', () => {
   it('keeps only the route pattern', () => {
     expect(cleanRoute('/sports/nba/props?game=12#x')).toBe('/sports/nba/props');
-    expect(cleanRoute('/tennis/player/[id]')).toBe('/tennis/player/[id]');
-    expect(cleanRoute('/tennis/player/12345')).toBe('/tennis/player/[id]');
+    expect(cleanRoute('/sports/nba/player/[id]')).toBe('/sports/nba/player/[id]');
+    expect(cleanRoute('/sports/nba/player/12345')).toBe('/sports/nba/player/[id]');
     expect(cleanRoute('https://evil.test/')).toBeNull();
     expect(cleanRoute('/<script>')).toBeNull();
   });

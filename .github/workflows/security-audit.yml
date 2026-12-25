@@ -11,7 +11,7 @@ name: Auditoría de Seguridad — Dependencias
 # ─────────────────────────────────────────────────────────────────
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     paths:
       - 'package.json'
       - 'package-lock.json'
