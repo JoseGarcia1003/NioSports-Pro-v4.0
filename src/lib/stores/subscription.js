@@ -1,6 +1,5 @@
 // src/lib/stores/subscription.js
-import { writable, derived } from 'svelte/store';
-import { PLANS } from '$lib/config/plans.js';
+import { writable } from 'svelte/store';
 
 // Current user subscription state
 export const subscription = writable({
@@ -9,22 +8,6 @@ export const subscription = writable({
   stripeCustomerId: null,
   stripeSubscriptionId: null,
   currentPeriodEnd: null,
-});
-
-// Derived: current plan config
-export const currentPlan = derived(subscription, ($sub) => {
-  return PLANS[$sub.plan] || PLANS.free;
-});
-
-// Derived: is premium (pro or elite)
-export const isPremium = derived(subscription, ($sub) => {
-  return $sub.plan !== 'free' && $sub.status === 'active';
-});
-
-// Derived: feature checker
-export const features = derived(subscription, ($sub) => {
-  const plan = PLANS[$sub.plan] || PLANS.free;
-  return plan.features;
 });
 
 let generation = 0;

@@ -13,8 +13,8 @@
   const dt = new Intl.DateTimeFormat(intlTag(), { dateStyle: 'medium', timeStyle: 'short' });
   const when = v => (v ? dt.format(new Date(v)) : '—');
   const short = h => `${h.slice(0, 10)}…${h.slice(-6)}`;
-  // The predicted side of a sealed football or tennis match, in words.
-  const pickOf = (s, e) => (s.sport === 'tennis' ? (e.pick === e.a.id ? e.a.name : e.b.name) : e.pick === 'draw' ? tr('Empate||fútbol') : e[e.pick].name);
+  // The predicted side of a football match (one edition sealed before the site was NBA only).
+  const pickOf = e => (e.pick === 'draw' ? tr('Empate||fútbol') : e[e.pick].name);
   const num = v => (typeof v === 'number' ? v.toLocaleString(intlTag(), { maximumFractionDigits: 1 }) : v);
 
   onMount(async () => {
@@ -100,7 +100,7 @@
                 <div class="scroller" tabindex="0" role="region" aria-label={tr('Contenido sellado del registro {seq}', { seq: s.seq })}>
                   {#if s.sport !== 'nba'}<table>
                     <thead><tr><th scope="col">{tr('Partido')}</th><th scope="col">{tr('Pronóstico')}</th><th scope="col">{tr('Prob. modelo')}</th></tr></thead>
-                    <tbody>{#each entries(s) as e}<tr><th scope="row">{e.name}</th><td>{pickOf(s, e)}</td><td>{pct(e.model.p, 0)}</td></tr>{/each}</tbody>
+                    <tbody>{#each entries(s) as e}<tr><th scope="row">{e.name}</th><td>{pickOf(e)}</td><td>{pct(e.model.p, 0)}</td></tr>{/each}</tbody>
                   </table>{:else}<table>
                     <thead><tr><th scope="col">{tr('Jugador')}</th><th scope="col">{tr('Lado')}</th><th scope="col">{tr('Línea')}</th><th scope="col">{tr('Prob. modelo')}</th></tr></thead>
                     <tbody>{#each entries(s) as e}<tr><th scope="row">{e.name}</th><td>{e.side === 'over' ? tr('Más de') : tr('Menos de')}</td><td>{num(e.line)}</td><td>{e.model?.p != null ? pct(e.model.p, 0) : '—'}</td></tr>{/each}</tbody>

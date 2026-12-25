@@ -4,6 +4,7 @@ import * as Sentry from '@sentry/sveltekit';
 import { adminDatabase } from '$lib/server/entitlements.js';
 import { recordServerError } from '$lib/server/telemetry.js';
 import { redirect } from '@sveltejs/kit';
+import { movedTo } from '$lib/product/redirects.js';
 import { requestLocale, withLocale } from '$lib/i18n/server.js';
 import { appPath, isEnPath, isPublicEnPath, LOCALE_COOKIE } from '$lib/i18n/locale.js';
 
@@ -41,10 +42,12 @@ export const handleError = Sentry.handleErrorWithSentry(
   }
 );
 
-/** Identity-independent, read-only endpoints (seal ledger, track record, schedules, NBA team pages, feed status). */
-const PUBLIC_API = ['/api/public/', '/api/sports/', '/api/nba/schedule', '/api/nba/stats', '/api/nba/trends', '/api/nba/context', '/api/odds/nba-totals'];
+/** Identity-independent, read-only endpoints (seal ledger, track record, NBA schedule and team pages). */
+const PUBLIC_API = ['/api/public/', '/api/nba/schedule', '/api/nba/stats', '/api/nba/trends', '/api/nba/context', '/api/odds/nba-totals'];
 
 export async function handle({ event, resolve }) {
+  const moved = movedTo(event.url.pathname);
+  if (moved) redirect(308, moved);
   const i18n = requestLocale(event);
   if (event.locals) event.locals.i18n = i18n;
   // Only public pages have an English address; the rest share one address.

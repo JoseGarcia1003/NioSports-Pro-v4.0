@@ -15,11 +15,11 @@
   $: paidPlan = $userId && ['active', 'trialing', 'past_due'].includes($subscription.status) && $subscription.plan !== 'free' ? $subscription.plan : null;
 
   const included = [
-    [tr('Props de jugadores NBA'), tr('L5, L10, L20 y temporada; local o visitante; con y sin un compañero; defensa del rival.')],
+    [tr('Props de jugadores'), tr('L5, L10, L20 y temporada; local o visitante; con y sin un compañero; defensa del rival.')],
     [tr('Props de equipo y totales'), tr('Puntos de cada equipo y total del partido frente a la línea real de las casas.')],
     [tr('Señales del día'), tr('Selladas antes del partido y liquidadas con el box score oficial, en un historial que no se edita.')],
     [tr('Bankroll personal'), tr('Capital disponible, comprometido y beneficio separados.')],
-    [tr('Fútbol, tenis, béisbol y tendencias NBA'), tr('Abiertos a cualquiera, también sin cuenta.')]
+    [tr('Partidos, tendencias, estadísticas y clasificación'), tr('Abiertos a cualquiera, también sin cuenta.')]
   ];
 
   const conditions = [

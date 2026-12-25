@@ -39,14 +39,6 @@ export function scoreForecasts(forecasts, { bins = 10 } = {}) {
     baselineBrier, skill: baselineBrier > 0 ? 1 - brier / baselineBrier : null, reliability };
 }
 
-/** Share of outcomes inside their predictive interval (80 % intervals should cover ~80 %). */
-export function intervalCoverage(rows) {
-  const valid = rows.filter(r => Array.isArray(r.interval) && Number.isFinite(r.actual));
-  if (!valid.length) return null;
-  const inside = valid.filter(r => r.actual >= r.interval[0] && r.actual <= r.interval[1]).length;
-  return { n: valid.length, coverage: inside / valid.length, ci: wilson(inside, valid.length) };
-}
-
 const logit = p => Math.log(p / (1 - p));
 const sigmoid = x => 1 / (1 + Math.exp(-x));
 /** Platt recalibration p' = σ(a + b·logit p), fitted by Newton's method on decided forecasts. */

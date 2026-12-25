@@ -8,10 +8,10 @@
   import { onMount, onDestroy } from 'svelte';
   import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
   import Logo from '$lib/components/Logo.svelte';
-  import { Home, Wallet, User, Sun, Moon, LogOut, Dribbble, Volleyball, Signal } from 'lucide-svelte';
+  import { Home, Wallet, User, Sun, Moon, LogOut, Dribbble, Signal } from 'lucide-svelte';
 
   import { PRIMARY_NAV, navActive } from '$lib/product/navigation.js';
-  const icons={Home,Dribbble,Volleyball,Signal,Wallet,User};
+  const icons={Home,Dribbble,Signal,Wallet,User};
   const NAV_LINKS=PRIMARY_NAV.map(item=>({...item,icon:icons[item.icon]}));
 
   let scrolled = false;
@@ -122,7 +122,7 @@
 
   .nav {
     --color-text-muted: var(--nio-muted); --color-text-secondary: var(--nio-ink); --color-bg-elevated: var(--nio-raised);
-    --nav-text: var(--nio-ink); --nav-surface: var(--nio-surface); --nav-accent: var(--nio-ink); --nav-active-bg: var(--nio-selection);
+    --nav-text: var(--nio-ink); --nav-surface: var(--nio-surface); --nav-accent: var(--nio-ink);
     --logo-text-color: var(--nav-text);
     --logo-accent: var(--nio-accent);
     background: var(--nio-chrome);

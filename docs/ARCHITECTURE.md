@@ -1,18 +1,19 @@
 # Arquitectura de NioSports Pro
 
-Estado al 7 de noviembre de 2026. Describe lo que existe en el código; lo pendiente está marcado como tal.
+Estado al 25 de diciembre de 2026. La página es solo de NBA. Describe lo que existe en el código; lo pendiente está marcado como tal.
 
 ## 1. Vista general
 
 ```
 Navegador (SvelteKit, Svelte 5)
-   │  páginas públicas: /, /verificar, /transparencia, /deportes, /legal
-   │  páginas con cuenta: /today, /sports/nba/*, /predictions, /bankroll, /account
+   │  páginas públicas: /, /sports/nba (partidos, tendencias, estadísticas, clasificación),
+   │                     /transparencia, /verificar, /methodology, /pricing, /legal
+   │  páginas con cuenta: /today, /sports/nba/props, /sports/nba/puntos, /predictions, /bankroll, /account
    ▼
 Servidor (funciones Vercel, Node 24)  ── src/routes/api/*
    ├─ identidad: token de Firebase verificado en servidor (src/lib/server/identity.js)
    ├─ permisos: plan desde billing_accounts (entitlements.js) + interruptor premium (access.js)
-   ├─ datos deportivos: adaptadores por proveedor (src/lib/sports)
+   ├─ datos NBA: calendario, resultados, box scores y líneas (src/lib/server/nba-*.js, odds-cache.js)
    ├─ modelos: src/lib/models (probabilidades), src/lib/stats (calibración)
    ├─ sellado: src/lib/integrity + src/lib/server/seals.js + OpenTimestamps
    └─ analista IA: src/lib/ai (desactivado sin clave)
@@ -20,34 +21,30 @@ Servidor (funciones Vercel, Node 24)  ── src/routes/api/*
 Supabase (PostgreSQL) — acceso solo con la clave de servicio desde el servidor; RLS sin políticas = clientes sin acceso.
 ```
 
-Tareas programadas (`vercel.json`): `/api/cron/daily` dos veces al día (10:10 y 16:40 UTC). Ejecuta en paralelo, con plazo y registro propios por paso: calendarios de los 4 deportes, anclajes pendientes, estado de los box scores y, al final, el sellado de la edición del día. El propietario puede lanzarla con `/api/ops/sync`. Los box scores de la NBA llegan desde el script del PC del propietario (los servidores de la NBA rechazan peticiones desde la nube).
+Tareas programadas (`vercel.json`): `/api/cron/daily` dos veces al día (10:10 y 16:40 UTC). Ejecuta en paralelo, con plazo y registro propios por paso: anclajes pendientes, estado de los box scores, resultados finales, temporadas anteriores y, al final, el sellado de la edición del día. El propietario puede lanzarla con `/api/ops/sync`. Los box scores de la NBA llegan desde el script del PC del propietario (los servidores de la NBA rechazan peticiones desde la nube).
 
 ## 2. Módulos
 
 | Carpeta | Responsabilidad |
 |---|---|
-| `src/lib/sports/config.js` | Deportes, mercados, proveedores por tipo de dato y política de frescura |
-| `src/lib/sports/providers/` | Un adaptador por proveedor: variables necesarias, límites, `schedule()` → contrato normalizado, `verified` |
-| `src/lib/sports/core/` | HTTP resiliente, contratos y validación, deduplicación, caché, frescura |
-| `src/lib/sports/registry.js` | Matriz de preparación (conectado / en verificación / pendiente de credenciales) |
-| `src/lib/server/sync.js` | Sincronización con conmutación de proveedor y registro en `ingest_runs` |
 | `src/lib/server/daily.js` | Tarea diaria: pasos independientes con plazos |
+| `src/lib/server/ingest-runs.js` | Registro de cada sincronización en `ingest_runs` |
+| `src/lib/server/nba-ingest.js` | Validación de los box scores que envía el PC del propietario |
+| `src/lib/server/nba-results.js` | Resultados finales y temporadas anteriores |
+| `src/lib/server/odds-cache.js` | Líneas de mercado con caché y reserva de créditos |
 | `src/lib/server/nba-schedule.js` | Una copia cacheada del calendario NBA para toda la web |
 | `src/lib/server/signal-edition.js`, `signal-results.js` | Construcción y sellado de la edición; resultados oficiales y anulaciones |
-| `src/lib/sports/{football,mlb,tennis}/` | Lectura de cada fuente, réplica de la historia, cruces y tendencias (funciones puras) |
-| `src/lib/server/{football,mlb,tennis}.js` | Vistas de cada sección; unen los archivos de `sports-data/` con la copia diaria |
-| `src/lib/server/wikipedia-refresh.js` | Actualización diaria de fútbol y tenis con controles antes de guardar |
 | `src/lib/server/dashboard.js` | Datos del panel Hoy en una sola petición |
 | `src/lib/bankroll/metrics.js` | Acierto, yield y ROI con definiciones explícitas |
-| `src/lib/nba/` | Lógica NBA existente: props, lectura por reglas, señales, temporada |
+| `src/lib/nba/` | Lógica NBA pura: props, lectura por reglas, señales, temporada, tendencias, días y frescura de los datos |
 | `src/lib/models/nba-props-model.js` | Modelo probabilístico de props vigente (`nba-props-coefficients.json` guarda los coeficientes) |
 | `src/lib/models/nba-points.js` | Modelo de puntos anterior; solo se usa como referencia en la evaluación |
+| `src/lib/trends/` | Contrato y textos de las tendencias |
+| `src/lib/product/` | Navegación, textos de cada página, equipos, redirecciones y estado del sistema |
 | `src/lib/stats/` | Distribuciones, Wilson, Brier, log loss, curva de calibración, Platt, historial público |
 | `src/lib/integrity/` | JSON canónico y cadena SHA-256 (se ejecuta igual en navegador y servidor) |
 | `src/lib/ai/` | Ficha de datos, verificador de afirmaciones, cliente del analista |
 | `src/lib/bankroll/responsible.js` | Límites, enfriamiento, pausas, alertas de riesgo |
-
-Añadir un proveedor: escribir su adaptador en `providers/index.js`, listarlo en `config.js` y añadir su prueba. Ninguna página ni modelo cambia.
 
 ## 3. Base de datos (tablas principales)
 
@@ -93,7 +90,7 @@ La IA no produce probabilidades: solo explica una ficha de datos y su texto pasa
 
 ## 4 bis. Tendencias (`src/lib/trends`, `src/lib/nba/trends.js`)
 
-- Página `/sports/nba/tendencias`, API `/api/nba/trends?home=&visitor=&day=0|1`. Registro común a todos los deportes en `src/lib/trends/contract.js`; textos por clave en `src/lib/i18n/{es,en}/tendencias.js`.
+- Página `/sports/nba/tendencias`, API `/api/nba/trends?home=&visitor=&day=0|1`. Registro común en `src/lib/trends/contract.js`; textos por clave en `src/lib/i18n/{es,en}/tendencias.js`.
 - Cada tendencia compara al jugador o equipo **consigo mismo** fuera de la condición y en la misma temporada, guarda todos sus partidos, corrige por el número de comparaciones (Benjamini-Hochberg por tipo y partido) y ofrece una cifra «esperable» = habitual + diferencia × n / (n + k).
 - `k` y `repeats` se miden, no se eligen: `scripts/measure-nba-trends.mjs` compara lo visto primero con lo ocurrido después y escribe `src/lib/nba/trend-evidence.json`. Un tipo se considera repetible si conserva al menos el 25 % de la diferencia y su intervalo del 95 % no incluye el cero; si no, nunca pasa de «dato histórico».
 - Medición del 24/12/2026 (1.676 partidos, 2025-26 y 2026-27):
@@ -112,42 +109,12 @@ La IA no produce probabilidades: solo explica una ficha de datos y su texto pasa
 - Son públicas `/api/nba/stats`, `/api/nba/trends` y `/api/nba/context`, con caché compartida y sin datos de la cuenta. Props, señales y bankroll exigen identidad.
 - Los box scores incompletos (menos de 235 minutos por equipo o puntos distintos del resultado final) se excluyen.
 
-## 4 ter. Fútbol, béisbol y tenis
-
-Cada deporte tiene las mismas cinco secciones (`src/lib/product/sport-sections.js`): partidos, tendencias, jugadores, estadísticas y clasificación (ranking en tenis). Son páginas públicas, en español e inglés.
-
-| Deporte | Modelo | Ajustes fijados con | Prueba fuera de muestra (pérdida logarítmica, modelo / referencia) | Acierta el favorito |
-|---|---|---|---|---|
-| Fútbol | `football-goals@1.0.0`: ataque, defensa y localía | 2021-2023 | 2024: 0,991 / 1,074 · 2025: 0,997 / 1,071 · 2026 en curso: 0,996 / 1,069 | 51-52 % (tres resultados) |
-| MLB | `mlb-runs@1.0.0`: bateo, abridor, relevo y estadio | 2022-2024 | 2025: 0,682 / 0,690 · 2026: 0,687 / 0,692 | 55 % |
-| Tenis | `tennis-elo@1.0.0`: nivel por superficie | 2018-2022 | 2023: 0,625 / 0,651 · 2024: 0,620 / 0,650 · 2025: 0,627 / 0,654 · 2026: 0,619 / 0,649 | 64-65 % |
-
-Ninguno se ha comparado con cuotas: superar a la referencia no demuestra ventaja sobre las casas. Evaluaciones completas en `src/lib/models/evaluations/`.
-
-**Qué se repite.** Se mide cuánto de una diferencia queda en los partidos siguientes (`scripts/sports/repeatability.mjs`; resultados en `trend-evidence.json` de cada deporte). Se repiten el efecto del estadio en MLB (41 %), el lado del lanzador como efecto de grupo y la superficie en tenis (27 %). No se repiten el historial entre dos rivales, la racha, las ausencias ni los desempates: se muestran como dato histórico y no cambian la estimación.
-
-**Datos.** `src/lib/server/sports-data/` contiene archivos que se sirven con la web. Los de fútbol (resultados de la temporada) y tenis derivan de Wikipedia y se comparten bajo CC BY-SA 4.0; los de MLB, de Retrosheet, con su aviso visible. Reconstrucción:
-
-```
-NODE_USE_ENV_PROXY=1 node scripts/sports/fetch-wikipedia.mjs <carpeta> <títulos.txt>
-node scripts/sports/build-football.mjs <openfootball> <páginas>
-node scripts/sports/build-tennis.mjs <temporadas y cuadros> <rankings> [--grid]
-node scripts/sports/build-mlb.mjs <retrosheet> && node scripts/sports/train-mlb.mjs <retrosheet>/seasons
-```
-
-Hay que hacerlo una vez por temporada: en enero (Brasil y tenis), en julio o agosto (ligas europeas) y tras publicarse Retrosheet (MLB). Los cuadros de tenis dan la semana del torneo, no el día: las rondas se reparten para conservar el orden.
-
-**Sellado.** `src/lib/server/match-editions.js`, en la tarea diaria y después de leer Wikipedia, sella cada partido una sola vez en `football:match_result:<día>` y `tennis:match_winner:<día>`.
-
-- Fútbol: partidos que empiezan entre 20 y 50 horas después. Se omite una liga con más de tres resultados atrasados.
-- Tenis: solo los primeros partidos de cada jugador en un cuadro que aún no puede haber empezado, porque los cuadros no traen la hora. Las rondas siguientes no se sellan.
-- El acierto se compara con una regla simple (`src/lib/stats/match-settle.js`) y se publica por deporte y por semana en `/transparencia`. MLB se sellará cuando haya calendario verificado.
-
 ## 5. Sellado y verificación
 
 - Texto exacto = JSON canónico (RFC 8785) con esquema, edición, modelo, datos usados, entradas y huella previa. Huella = SHA-256 del texto.
 - La base de datos recalcula la huella al insertar, impone la cadena (`prevHash` = última huella) y que el sello sea anterior al primer partido (salvo registros marcados `backfilled`).
 - Compromiso-revelación: la huella es pública al instante; el contenido se muestra después del último partido de la edición.
+- Los pronósticos de fútbol sellados antes de que la página fuera solo de NBA siguen en la cadena y se pueden verificar; `/transparencia` calcula el acierto solo con los de NBA y dice cuántos otros hay.
 - `/verificar` recalcula todas las huellas en el navegador con Web Crypto y permite descargar el texto y la prueba `.ots`.
 - OpenTimestamps ancla cada huella en Bitcoin a través de calendarios públicos; la prueba se verifica con `ots verify`.
 
@@ -159,7 +126,6 @@ Hay que hacerlo una vez por temporada: en enero (Brasil y tenis), en julio o ago
 - Restricciones premium aplicadas en servidor (`gateEdition`), interruptor `PREMIUM_GATING_ENABLED` desactivado durante la beta.
 - Límites del bankroll comprobados en servidor antes de registrar un ticket.
 - Registros de solicitudes a proveedores con claves ocultas; ninguna clave en el cliente ni en el repositorio.
-- Pendiente del propietario: rotar las claves expuestas en el pasado.
 
 ## 7. Pruebas
 

@@ -6,7 +6,6 @@ import { forPeriod, toTeamGame } from '../../src/lib/nba/team-props.js';
 import { syncNbaResults, catchUpResults, seasonResults } from '../../src/lib/server/nba-results.js';
 import { readAll } from '../../src/lib/server/paged.js';
 import { loadContext } from '../../src/lib/server/nba-context.js';
-import { withDeliveries } from '../../src/lib/server/feed-status.js';
 import { gameStatus } from '../../src/lib/product/teams.js';
 import { healthChecks } from '../../src/lib/product/ops-health.js';
 import { pageMeta } from '../../src/lib/product/page-meta.js';
@@ -164,15 +163,6 @@ describe('match context', () => {
     const old = [toResult(raw(1, '2026-10-31', 'BOS', 'NYK', W, L))];
     expect(await loadContext(db({ results: old, run: complete }), 'k', 0, NOW)).toMatchObject({ fresh: false, games: {} });
   });
-});
-
-it('public status stops calling a late feed connected', () => {
-  const sports = [{ sport: 'nba', kinds: [{ kind: 'boxscores', state: 'live', providers: [{ state: 'live' }] }, { kind: 'schedule', state: 'live', providers: [] }] }, { sport: 'mlb', kinds: [] }];
-  const state = (...a) => withDeliveries(sports, ...a)[0].kinds.map(k => k.state);
-  expect(state('2026-12-23', '2026-12-24')).toEqual(['live', 'live']);
-  expect(state('2026-10-31', '2026-12-24')).toEqual(['stale', 'live']);
-  expect(state(null, '2026-12-24')).toEqual(['stale', 'live']);
-  expect(state(undefined, '2026-12-24')).toEqual(['unverified', 'live']);
 });
 
 it('names each game state in Spanish', () => {

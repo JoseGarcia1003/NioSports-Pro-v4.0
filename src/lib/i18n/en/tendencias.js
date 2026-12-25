@@ -33,8 +33,6 @@ export default {
   '{team} · {usual} → {now} min': '{team} · {usual} → {now} min',
   'Los demás': 'Others',
   'Contra {rival}': 'Vs {rival}',
-  'Ver menos': 'Show fewer',
-  'Ver los {n} jugadores': 'Show all {n} players',
   'Ningún jugador de la rotación tiene tres partidos o más contra este rival desde {season}.': 'No rotation player has three or more games against this opponent since {season}.',
   'Últimos {n} entre ellos': 'Last {n} meetings',
   'Prórroga': 'Overtime',

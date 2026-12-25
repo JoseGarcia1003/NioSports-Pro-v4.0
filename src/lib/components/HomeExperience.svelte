@@ -66,7 +66,7 @@
     ['/sports/nba/puntos', tr('Mercado de puntos'), tr('Equipos, mitades y totales')],
     ['/sports/nba/estadisticas', tr('Estadísticas'), tr('Líderes de la temporada')],
     ['/sports/nba/clasificacion', tr('Clasificación'), tr('Este, Oeste y forma')],
-    ['/deportes', tr('Otros deportes'), tr('Fútbol, tenis y MLB')]
+    ['/sports/nba/tendencias', tr('Tendencias'), tr('Quién crece cuando falta la figura')]
   ];
 </script>
 

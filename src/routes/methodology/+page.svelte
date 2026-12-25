@@ -1,39 +1,27 @@
 <script>
   import { tr, link } from '$lib/i18n';
   const status = [
-    { label: tr('Datos deportivos'), value: tr('Cuatro deportes'), note: tr('NBA: calendario y resultados (balldontlie), estadísticas por jugador y partido (stats.nba.com) y líneas de las casas (The Odds API). Fútbol: openfootball y Wikipedia. Tenis: Wikipedia. MLB: Retrosheet. No tenemos parte de lesiones de ningún deporte.') },
-    { label: tr('Modelos predictivos'), value: tr('Uno por deporte'), note: tr('NBA estima puntos, rebotes, asistencias y triples; fútbol, goles; tenis, el nivel en cada superficie; MLB, carreras. Ninguno conoce lesiones. La «lectura de los datos» es aparte: un resumen por reglas, no una probabilidad.') },
-    { label: tr('Probabilidades'), value: tr('Probadas con partidos no vistos'), note: tr('Cada modelo supera a una referencia sencilla en partidos que no había visto. No hemos demostrado que supere a las casas de apuestas: en NBA, con una muestra muy corta, todavía pierde. Detalle en Transparencia.') },
-    { label: tr('Historial sellado'), value: tr('En marcha'), note: tr('NBA, fútbol y tenis se sellan antes de los partidos, no se editan y se comparan con el resultado final. La muestra aún es pequeña para medir acierto.') }
+    { label: tr('Datos deportivos'), value: tr('Tres fuentes de la NBA'), note: tr('Calendario y resultados (balldontlie), estadísticas por jugador y partido (stats.nba.com) y líneas de las casas (The Odds API). No tenemos parte de lesiones.') },
+    { label: tr('Modelo predictivo'), value: tr('Cuatro estadísticas'), note: tr('Estima puntos, rebotes, asistencias y triples de cada jugador. No conoce las lesiones. La «lectura de los datos» es aparte: un resumen por reglas, no una probabilidad.') },
+    { label: tr('Probabilidades'), value: tr('Probadas con partidos no vistos'), note: tr('El modelo supera a una referencia sencilla en partidos que no había visto. No hemos demostrado que supere a las casas de apuestas: con una muestra muy corta, todavía pierde. Detalle en Transparencia.') },
+    { label: tr('Historial sellado'), value: tr('En marcha'), note: tr('Las señales se sellan antes de los partidos, no se editan y se comparan con el resultado final. La muestra aún es pequeña para medir acierto.') }
   ];
 
   // ok = available today with real data; false = we do not have it.
   const scopes = [
     {
-      title: tr('Props de jugadores NBA'),
+      title: tr('Props de jugadores'),
       items: [[tr('Minutos recientes frente a la temporada'), true], [tr('Acierto L5, L10, L20 y temporada'), true], [tr('Local, visitante y cara a cara'), true], [tr('Con y sin un compañero'), true], [tr('Puntos, rebotes, asistencias y triples que permite el rival'), true], [tr('Ritmo del partido y del rival'), true], [tr('Lesiones y ausencias confirmadas'), false]]
     },
     {
-      title: tr('Props de equipo y totales NBA'),
+      title: tr('Props de equipo y totales'),
       items: [[tr('Puntos por equipo y total frente a la línea'), true], [tr('Puntos permitidos por el rival'), true], [tr('Tendencia reciente frente a la temporada'), true], [tr('Primera mitad y primer cuarto por separado'), true], [tr('Días de descanso'), true], [tr('Viajes'), false]]
-    },
-    {
-      title: tr('Fútbol'),
-      items: [[tr('Ataque y defensa descontando el rival'), true], [tr('Ventaja de jugar en casa'), true], [tr('Enfrentamientos entre los dos equipos'), true], [tr('Qué cambia sin el goleador'), true], [tr('Alineaciones y bajas del próximo partido'), false], [tr('Remates y ocasiones'), false]]
-    },
-    {
-      title: tr('Tenis'),
-      items: [[tr('Nivel en cada superficie'), true], [tr('Historial entre los dos jugadores'), true], [tr('Último set y desempates'), true], [tr('Ranking ATP y WTA'), true], [tr('Puntos de saque y de resto ganados'), false], [tr('Carga de partidos y fatiga'), false]]
-    },
-    {
-      title: tr('Béisbol'),
-      items: [[tr('Bateo, abridor y relevo'), true], [tr('Efecto de cada estadio'), true], [tr('Bateadores ante zurdos y diestros'), true], [tr('Cara a cara con el abridor'), true], [tr('Partidos en vivo de 2027'), false], [tr('Clima y alineación del día'), false]]
     }
   ];
 
   const steps = [
     [tr('Datos con fuente'), tr('Cada cifra indica de dónde viene y hasta qué hora está actualizada. Si falta un dato, se muestra la ausencia.')],
-    [tr('Contexto'), tr('Se estudia por qué una cifra es como es: rival, superficie, minutos, ausencias, calendario.')],
+    [tr('Contexto'), tr('Se estudia por qué una cifra es como es: rival, minutos, ausencias, calendario.')],
     [tr('Estimación'), tr('Se calcula un rango de resultados posibles, no un número aislado.')],
     [tr('Comparación con la línea'), tr('La estimación se contrasta con la línea y la cuota publicadas en ese momento.')],
     [tr('Decisión o abstención'), tr('Si la evidencia no es suficiente, no se publica pick. Abstenerse también es un resultado del análisis.')],
@@ -49,7 +37,7 @@
   ];
 
   const glossary = [
-    [tr('Proyección'), tr('Valor esperado de la estadística (puntos, rebotes, juegos…) según los datos disponibles.')],
+    [tr('Proyección'), tr('Valor esperado de la estadística (puntos, rebotes, asistencias…) según los datos disponibles.')],
     [tr('Línea'), tr('Umbral publicado por la casa de apuestas, por ejemplo 2,5 triples.')],
     [tr('Probabilidad'), tr('Frecuencia con la que el resultado superaría la línea si la situación se repitiera muchas veces.')],
     [tr('Cuota decimal'), tr('Pago total por unidad apostada. Una cuota de 2,00 implica una probabilidad del 50 % sin margen.')],
