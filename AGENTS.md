@@ -18,6 +18,7 @@
 ## Diseño
 
 - Oscuro por defecto: grafito casi negro, un único acento dorado propio; verde y rojo solo con significado (supera / no supera la línea). Titulares y cifras grandes en Barlow Condensed; texto en DM Sans. Colores en `src/lib/styles/brand.css`.
+- Equipos y jugadores se muestran con dibujos propios: `TeamMark` (emblema), `JerseyMark` (camiseta pequeña) y `PlayerFigure` (jugador de espaldas). Sin logos oficiales ni fotos mientras no haya licencia. Los dorsales salen de `src/lib/nba/jerseys.json`; si falta uno, no se inventa.
 - Revisar escritorio, móvil, ambos temas y las acciones reales en el navegador. La aceptación estética es del propietario.
 
 ## Código y entregas

@@ -3,7 +3,9 @@
   import { onMount } from 'svelte';
   import { ArrowUpRight } from 'lucide-svelte';
   import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
-  import { teamColor, teamStyle } from '$lib/product/teams.js';
+  import { teamStyle } from '$lib/product/teams.js';
+  import JerseyMark from './JerseyMark.svelte';
+  import TeamMark from './TeamMark.svelte';
   import EditionSteps from './EditionSteps.svelte';
   import { modelLabel } from '$lib/product/labels.js';
 
@@ -62,11 +64,11 @@
         <ul class="cards">
           {#each data.edition.entries as s}
             {#if s.locked}
-            <li class="card locked"><div class="top"><i class="badge" style={teamStyle(s.team)}>{s.team}</i><div class="who"><b>{tr('Selección premium')}</b><small>vs {s.opponent} · {time(s.tipoff)}</small></div></div><p class="state">{tr('Disponible con la suscripción. Su huella está en el')} <a href="/verificar">{tr('registro público')}</a>.</p></li>
+            <li class="card locked"><div class="top"><TeamMark team={s.team} size={44} /><div class="who"><b>{tr('Selección premium')}</b><small>vs {s.opponent} · {time(s.tipoff)}</small></div></div><p class="state">{tr('Disponible con la suscripción. Su huella está en el')} <a href="/verificar">{tr('registro público')}</a>.</p></li>
             {:else}
             <li class="card" style={teamStyle(s.team)}>
               <div class="top">
-                <i class="badge" style={teamStyle(s.team)}>{s.team}</i>
+                <JerseyMark name={s.name} team={s.team} size={48} />
                 <div class="who"><b>{s.name}</b><small>{s.home ? 'vs' : '@'} {s.opponent} · {time(s.tipoff)}</small></div>
                 <span class="tally" title={tr('{favour} datos a favor y {against} en contra', { favour: s.favour, against: s.against })}><b>{s.favour}</b> {tr('a favor')}<br /><b>{s.against}</b> {tr('en contra')}</span>
               </div>
@@ -144,7 +146,6 @@
   .card:not(.locked)::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: linear-gradient(110deg, var(--team) 58%, var(--nio-gold) 58% 59.5%, transparent 59.5%); }
   .card.locked { border-style: dashed; }
   .top { display: flex; align-items: center; gap: 12px; }
-  .badge { flex: none; display: inline-grid; place-items: center; width: 50px; height: 34px; border-radius: 8px; background: var(--team); color: var(--team-ink, #fff); font-style: normal; font-family: var(--font-display); font-weight: 700; font-size: 17px; letter-spacing: .04em; }
   .who { display: grid; min-width: 0; }
   .who b { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .who small { font-size: 13px; color: var(--nio-muted); }

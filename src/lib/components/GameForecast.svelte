@@ -3,6 +3,7 @@
   // reader has chosen and, when there are any, what the sportsbooks say.
   import { tr, num, pct, link } from '$lib/i18n';
   import { scoreLine } from '$lib/models/nba-games-model.js';
+  import TeamMark from './TeamMark.svelte';
 
   export let game;
   /** { total, margin, home, visitor: { mean, sd }, win: { home, draw, visitor } } */
@@ -25,9 +26,9 @@
 <section class="forecast" aria-label={tr('Estimación del modelo')}>
   <div class="top"><h3>{tr('Estimación del modelo')}</h3><span class="trial">{tr('En prueba')}</span></div>
   <div class="win">
-    <span><b>{share(forecast.win.visitor)}</b>{game.visitor}</span>
+    <span><b>{share(forecast.win.visitor)}</b><TeamMark team={game.visitor} size={24} decorative />{game.visitor}</span>
     {#if forecast.win.draw}<span class="draw"><b>{share(forecast.win.draw)}</b>{tr('Empate')}</span>{/if}
-    <span class="home"><b>{share(forecast.win.home)}</b>{game.home}</span>
+    <span class="home"><b>{share(forecast.win.home)}</b><TeamMark team={game.home} size={24} decorative />{game.home}</span>
   </div>
   <div class="bar" aria-hidden="true"><i style={`flex:${forecast.win.visitor}`}></i>{#if forecast.win.draw}<i class="even" style={`flex:${forecast.win.draw}`}></i>{/if}<i class="own" style={`flex:${forecast.win.home}`}></i></div>
   <p class="margin">{period === 'game' ? tr('Probabilidad de ganar.') : tr('Probabilidad de ganar el periodo.')} {tr('Margen esperado: {team} por {points}.', { team: favourite, points: points(Math.abs(forecast.margin.mean)) })}</p>
@@ -47,7 +48,7 @@
   h3 { margin: 0; font-size: 15px; font-weight: 600; }
   .trial { padding: 4px 10px; border-radius: 999px; background: var(--nio-gold-soft); border: 1px solid var(--nio-gold-border); font-size: 13px; font-weight: 600; white-space: nowrap; }
   .win { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--nio-muted); }
-  .win span { display: flex; align-items: baseline; gap: 8px; }
+  .win > span { display: flex; align-items: center; gap: 8px; }
   .win .home { flex-direction: row-reverse; }
   .win b { font-family: var(--font-display); font-weight: 800; font-size: 34px; line-height: 1; color: var(--nio-ink); }
   .win .draw b { font-size: 22px; }

@@ -1,11 +1,15 @@
 <script>
-  import { tr, intlTag, num } from '$lib/i18n';
+  import { tr, intlTag, longDay, num } from '$lib/i18n';
   import { onMount } from 'svelte';
   import { nbaSeason, loadNbaSeason } from '$lib/stores/nba-season.js';
   import { PLAYER_COLUMNS, TEAM_COLUMNS, QUICK_STATS, formatStat } from '$lib/nba/stat-columns.js';
   import { sortBy, withRanks, qualifies, PCT_QUALIFIER, TEAMS } from '$lib/nba/season.js';
+  import jerseys from '$lib/nba/jerseys.json';
   import StaleNotice from './StaleNotice.svelte';
-  import { teamColor, teamStyle } from '$lib/product/teams.js';
+  import { backdrop } from '$lib/product/uniforms.js';
+  import JerseyMark from './JerseyMark.svelte';
+  import PlayerFigure from './PlayerFigure.svelte';
+  import TeamMark from './TeamMark.svelte';
 
   // Leaders like the official NBA tables: click a column to rank by it.
   let view = 'players';
@@ -88,7 +92,7 @@
     {#if podium.length}
       {#key key}<ol class="podium" aria-label={tr('Líderes en {v}', { v: tr(col.title).toLowerCase() })}>
         {#each podium as p (p.id)}
-          <li style={teamStyle(p.team)}><span class="abbr" aria-hidden="true">{p.team}</span><b>{formatStat(col, p[key])}</b><span class="lead-name"><strong>{p.name}</strong><small>{tr('{rank}º en {v}', { rank: p.rank, v: tr(col.title).toLowerCase() })}</small></span></li>
+          <li style={`--team:${backdrop(p.team)}`}><div class="fig"><PlayerFigure name={p.name} team={p.team} decorative /></div><b>{formatStat(col, p[key])}</b><span class="lead-name"><strong>{p.name}</strong><small>{tr('{rank}º en {v}', { rank: p.rank, v: tr(col.title).toLowerCase() })}</small>{#if key !== 'gp'}<small>{tr('{n} partidos', { n: p.gp })}</small>{/if}</span></li>
         {/each}
       </ol>{/key}
     {/if}
@@ -117,9 +121,9 @@
             <tr>
               <td class="rk">{r.rank}</td>
               <th class="name" scope="row">
-                {#if view === 'players'}{r.name}{:else}<span class="team"><i class="badge" style={teamStyle(r.team)}>{r.team}</i>{r.name}</span>{/if}
+                <span class="team">{#if view === 'players'}<JerseyMark name={r.name} team={r.team} size={30} />{:else}<TeamMark team={r.team} size={32} />{/if}<span class="who">{r.name}</span></span>
               </th>
-              {#if view === 'players'}<td><i class="badge" style={teamStyle(r.team)}>{r.team}</i></td>{/if}
+              {#if view === 'players'}<td class="eq">{r.team}</td>{/if}
               {#each columns as c}<td class:active={c.key === key} class:pos={c.signed && r[c.key] > 0} class:neg={c.signed && r[c.key] < 0}>{formatStat(c, r[c.key])}</td>{/each}
             </tr>
           {:else}
@@ -131,7 +135,7 @@
     {#if ranked.length > limit}
       <button type="button" class="more" on:click={() => (limit += 50)}>{tr('Mostrar 50 más ({v} restantes)', { v: ranked.length - limit })}</button>
     {/if}
-    <p class="foot">{tr('Promedios por partido calculados con el box score oficial de cada partido (stats.nba.com). Los porcentajes salen de los totales de la temporada, como en las tablas oficiales. Pueden diferir en una décima por redondeo de minutos.')}</p>
+    <p class="foot">{tr('Promedios por partido calculados con el box score oficial de cada partido (stats.nba.com). Los porcentajes salen de los totales de la temporada, como en las tablas oficiales. Pueden diferir en una décima por redondeo de minutos.')}{' '}{tr('Dorsales: Wikipedia (CC BY-SA), {date}.', { date: longDay(jerseys.asOf) })}</p>
   {/if}
 </section>
 
@@ -150,16 +154,18 @@
   .quick { display: flex; gap: 24px; margin: 6px 0 18px; overflow-x: auto; scrollbar-width: none; }
   .quick::-webkit-scrollbar { display: none; }
   .podium { list-style: none; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 14px; }
-  .podium li { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px 14px; min-height: 172px; padding: 20px 22px; border-radius: 20px; background: linear-gradient(120deg, color-mix(in srgb, var(--team) 78%, #0a0c10), color-mix(in srgb, var(--team) 26%, #0a0c10)); color: #fff; animation: up .45s var(--ease-out) both; }
+  .podium li { position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: end; gap: 10px; min-height: 250px; padding: 20px 22px; border-radius: 20px; background: radial-gradient(90% 120% at 82% 30%, color-mix(in srgb, var(--team) 90%, #fff), color-mix(in srgb, var(--team) 44%, #0a0c10) 62%, color-mix(in srgb, var(--team) 22%, #0a0c10)); color: #fff; animation: up .45s var(--ease-out) both; }
   .podium li:nth-child(2) { animation-delay: .07s; } .podium li:nth-child(3) { animation-delay: .14s; }
   @keyframes up { from { opacity: 0; transform: translateY(16px); } }
-  .podium li:first-child::after { content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; right: 232px; width: 46px; background: #f5c04a; clip-path: polygon(calc(100% - 2px) 0, 100% 0, 2px 100%, 0 100%); }
-  .podium .abbr { align-self: start; font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1; }
-  .podium b { grid-row: 1 / span 2; grid-column: 2; font-family: var(--font-display); font-weight: 800; font-size: 72px; line-height: .8; }
+  .podium li::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, rgba(10, 12, 16, .82), rgba(10, 12, 16, .5) 42%, transparent 66%); }
+  .podium li:first-child::after { content: ''; position: absolute; inset: 0; z-index: -1; background: #f5c04a; clip-path: polygon(calc(52% - 1.5px) 0, calc(52% + 1.5px) 0, calc(40% + 1.5px) 100%, calc(40% - 1.5px) 100%); }
+  .fig { position: absolute; z-index: -2; right: -30px; bottom: -34px; width: 256px; }
+  .podium li:first-child .fig { right: 0; width: 256px; }
+  .podium b { font-family: var(--font-display); font-weight: 800; font-size: 72px; line-height: .8; }
   .podium li:first-child b { font-size: 108px; }
-  .lead-name { display: grid; gap: 2px; min-width: 0; }
+  .lead-name { display: grid; gap: 2px; min-width: 0; max-width: 56%; }
   .podium strong { font-size: 17px; line-height: 1.25; font-weight: 600; }
-  .podium small { font-size: 13px; color: rgba(255, 255, 255, .8); }
+  .podium small { font-size: 13px; color: rgba(255, 255, 255, .86); }
   .quick button { position: relative; flex: none; min-height: var(--tap, 44px); padding: 0 1px; border: 0; background: none; color: var(--nio-muted); font: 700 24px/1 var(--font-display); cursor: pointer; transition: color .18s; }
   .quick button:hover { color: var(--nio-ink); }
   .quick button.on { color: var(--nio-ink); }
@@ -182,13 +188,13 @@
   tbody th.name { font-weight: 600; }
   /* Rank and name stay visible while scrolling sideways. */
   .rk, .name { position: sticky; background: var(--nio-surface); z-index: 2; }
-  .rk { left: 0; }
+  .rk { left: 0; box-sizing: border-box; width: 36px; min-width: 36px; }
   .name + td { padding-left: 12px; }
   .name { left: 36px; min-width: 150px; box-shadow: 1px 0 var(--nio-border); }
   thead .rk, thead .name { background: var(--nio-raised); z-index: 3; }
   tbody tr:hover td, tbody tr:hover th { background: var(--nio-raised); }
-  .team { display: inline-flex; align-items: center; gap: 8px; }
-  .badge { display: inline-grid; place-items: center; width: 38px; height: 22px; border-radius: 5px; background: var(--team); color: var(--team-ink, #fff); font-style: normal; font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: .04em; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+  .team { vertical-align: middle; display: inline-flex; align-items: center; gap: 8px; }
+  .eq { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
   .pos { color: var(--nio-hit); }
   .neg { color: var(--nio-miss); }
   .empty { text-align: center; color: var(--nio-muted); padding: 24px; }
@@ -196,13 +202,19 @@
   .state { color: var(--nio-muted); margin: 24px 0; }
   .state button { margin-top: 10px; min-height: var(--tap, 44px); padding: 0 16px; border-radius: 10px; border: 1px solid var(--nio-border); background: var(--nio-raised); color: var(--nio-ink); font: inherit; font-weight: 600; cursor: pointer; }
   .foot { margin: 14px 0 0; font-size: 13px; max-width: 860px; color: var(--nio-muted); line-height: 1.55; }
-  @media (max-width: 860px) { .podium { grid-template-columns: 1fr 1fr; } .podium li:first-child { grid-column: 1 / -1; } .podium li { padding: 16px; } .podium li:not(:first-child) { min-height: 140px; grid-template-columns: minmax(0, 1fr); } .podium li:not(:first-child) b { grid-row: auto; grid-column: 1; font-size: 48px; } }
+  @media (max-width: 860px) {
+    .podium { grid-template-columns: 1fr 1fr; }
+    .podium li { padding: 16px; }
+    .podium li:first-child { grid-column: 1 / -1; min-height: 210px; } .podium li:first-child b { font-size: 76px; } .podium li:first-child .fig { width: 212px; right: -22px; bottom: -26px; }
+    .podium li:not(:first-child) { min-height: 286px; } .podium li:not(:first-child) b { font-size: 48px; } .podium li:not(:first-child) .fig { width: 170px; right: auto; left: calc(50% - 85px); bottom: 98px; }
+    .podium li:not(:first-child)::before { background: linear-gradient(0deg, rgba(10, 12, 16, .94) 34%, transparent 56%); }
+    .podium li:not(:first-child) .lead-name { max-width: none; }
+  }
   @media (max-width: 640px) { .quick { margin-inline: -16px; padding-inline: 16px; } .lead { display: none; } h1 { margin: 0; } .bar .select { flex: 1; } .stats { padding: 10px 16px 100px; } .name { min-width: 120px; } th, td { padding: 9px 6px; } }
   .wait { display: grid; gap: 10px; }
   .wait i { height: 46px; border-radius: 10px; background: linear-gradient(100deg, var(--nio-surface) 30%, var(--nio-raised) 50%, var(--nio-surface) 70%) 0 0 / 220% 100%; animation: shimmer 1.4s linear infinite; }
   @keyframes shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  @media (max-width: 860px) { .podium li:first-child::after { right: 172px; width: 30px; } }
   @media (max-width: 560px) { .bar input[type='search'] { flex-basis: 100%; max-width: none; } }
   @media (prefers-reduced-motion: reduce) { .wait i, .podium li { animation: none; } }
 </style>

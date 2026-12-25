@@ -3,13 +3,15 @@
   import { ArrowDown, Check, ChevronDown } from 'lucide-svelte';
   import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
   import Logo from '$lib/components/Logo.svelte';
+  import HeroPlayers from './HeroPlayers.svelte';
+  import SeasonLeaders from './SeasonLeaders.svelte';
   import NbaTodayBoard from '$lib/components/NbaTodayBoard.svelte';
 
   // `open`: visitors can use it without an account.
   const offer = [
     { title: tr('Partidos y tendencias'), open: true, text: tr('Partidos, estadísticas y clasificación, y quién crece cuando falta la figura: con los partidos que lo sostienen.'), href: link('/sports/nba/tendencias') },
     { title: tr('Props de jugadores'), open: false, text: tr('Acierto L5/L10/L20 y de temporada frente a la línea, local/visitante, con y sin un compañero, y la defensa del rival. Cada pantalla dice hasta qué día llegan los datos.'), href: '/sports/nba/props' },
-    { title: tr('Props de equipo y totales'), open: false, text: tr('Puntos de cada equipo y total del partido frente a la línea real de las casas, además de primera mitad y primer cuarto.'), href: '/sports/nba/puntos' },
+    { title: tr('Props de equipo y totales'), open: false, text: tr('Puntos de cada equipo y total del partido frente a la línea real de las casas, además de mitades y cuartos.'), href: '/sports/nba/puntos' },
     { title: tr('Tu bankroll'), open: false, text: tr('Capital disponible, comprometido y beneficio separados. Un registro, no una casa de apuestas.'), href: '/bankroll' }
   ];
 </script>
@@ -27,18 +29,20 @@
   </header>
 
   <section class="hero" aria-labelledby="landing-title">
-    <h1 id="landing-title">{tr('El partido,')}<br />{tr('explicado')}<br /><span>{tr('con datos.')}</span></h1>
-    <div class="copy">
-      <p class="intro">{tr('Qué cambia en la NBA cuando falta la figura, quién domina a quién y qué probabilidad tiene cada jugador de superar su línea. Cada cifra dice su fuente y su fecha; si un dato falta, lo decimos.')}</p>
+    <div class="players"><HeroPlayers /></div>
+    <div class="pitch">
+      <h1 id="landing-title">{tr('La NBA,')}<br /><span>{tr('antes')}</span> {tr('de que')}<br />{tr('se juegue.')}</h1>
+      <p class="intro">{tr('Quién crece cuando falta la figura, quién domina a quién y cómo llega cada jugador a su línea. Cada cifra dice su fuente y su fecha; si un dato falta, lo decimos.')}</p>
       <div class="actions">
         <a class="primary" href="/login?modo=registro">{tr('Crear cuenta gratis')}</a>
-        <a class="secondary" href="#ofrece">{tr('Qué incluye')} <ArrowDown size={16} /></a>
+        <a class="secondary" href="#hoy">{tr('Ver los partidos de hoy')} <ArrowDown size={16} /></a>
       </div>
     </div>
   </section>
 
-  <div class="live"><NbaTodayBoard insight cta={{ href: link('/sports/nba/tendencias'), label: tr('Ver las tendencias de este partido') }} /></div>
+  <div class="live" id="hoy"><NbaTodayBoard insight cta={{ href: link('/sports/nba/tendencias'), label: tr('Ver las tendencias de este partido') }} /></div>
 
+  <div><SeasonLeaders /></div>
 
   <section class="offer" id="ofrece" aria-labelledby="offer-title">
     <h2 id="offer-title">{tr('Todo lo que puedes hacer hoy')}</h2>
@@ -67,6 +71,7 @@
 
   <footer>
     <span>{tr('NioSports Pro · Versión en desarrollo')}</span>
+    <p>{tr('NioSports no está afiliado a la NBA ni a sus equipos. Emblemas y jugadores son ilustraciones propias.')}</p>
     <nav aria-label={tr('Más información')}><a href={link('/methodology')}>{tr('Metodología')}</a><a href={link('/transparencia')}>{tr('Transparencia')}</a><a href={link('/pricing')}>{tr('Planes')}</a><a href={link('/legal/terms')}>{tr('Términos')}</a><a href={link('/legal/privacy')}>{tr('Privacidad')}</a><a href={link('/legal/responsible-gambling')}>{tr('Juego responsable')}</a></nav>
   </footer>
 </div>
@@ -88,17 +93,19 @@
   .join:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 3px; }
   .sign-in { min-height: var(--tap, 44px); display: inline-flex; align-items: center; padding: 0 16px; border: 1px solid var(--nio-border); border-radius: 10px; background: var(--nio-surface); color: var(--nio-ink); text-decoration: none; font-size: 14px; font-weight: 600; }
 
-  .hero { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 40px; align-items: end; padding-block: 44px 48px; }
+  /* Always on graphite, also in the light theme: it is the court. */
+  .landing > .hero { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; max-width: 1400px; width: calc(100% - 48px); min-height: min(720px, calc(100vh - 100px)); margin-block: 4px 56px; padding: 56px 48px; border-radius: 28px; background: #0a0c10; color: #f3f5f8; }
+  .players { position: absolute; z-index: -1; inset: 0 0 0 auto; width: 62%; }
+  .pitch { max-width: 620px; }
   .live { padding-bottom: 72px; }
-  h1 { font-family: var(--font-display); text-transform: uppercase; font-size: clamp(58px, 9.4vw, 142px); line-height: .84; letter-spacing: -.012em; font-weight: 800; margin: 0; color: var(--nio-ink); }
-  h1 span { color: var(--nio-accent); }
-  .intro { font-size: 17px; line-height: 1.6; color: var(--nio-muted); max-width: 440px; margin: 0 0 24px; }
+  h1 { font-family: var(--font-display); text-transform: uppercase; font-size: clamp(60px, 7.8vw, 114px); line-height: .85; letter-spacing: -.012em; font-weight: 800; margin: 0; }
+  h1 span { color: #f5c04a; }
+  .intro { font-size: 17px; line-height: 1.6; color: #c9cfd9; max-width: 430px; margin: 26px 0; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
-  .primary { min-height: 52px; transition: filter .18s, transform .18s; display: inline-flex; align-items: center; gap: 10px; padding: 0 22px; border-radius: 12px; background: var(--nio-action); color: var(--nio-action-ink); text-decoration: none; font-weight: 600; font-size: 15px; }
+  .primary { min-height: 52px; transition: filter .18s, transform .18s; display: inline-flex; align-items: center; gap: 10px; padding: 0 22px; border-radius: 12px; background: #f5c04a; color: #111317; text-decoration: none; font-weight: 700; font-size: 15px; }
   .primary:hover { filter: brightness(1.08); } .primary:active { transform: scale(.97); }
-  .secondary { display: inline-flex; align-items: center; gap: 8px; color: var(--nio-ink); text-decoration: none; font-weight: 600; font-size: 15px; min-height: 44px; }
+  .secondary { display: inline-flex; align-items: center; gap: 8px; color: #f3f5f8; text-decoration: none; font-weight: 600; font-size: 15px; min-height: 44px; }
   .primary:focus-visible, .secondary:focus-visible, .sign-in:focus-visible, summary:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 3px; }
-
 
   .offer { padding-block: 24px 56px; }
   .offer h2, .questions h2 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(36px, 4.6vw, 64px); letter-spacing: -.005em; margin: 0 0 24px; line-height: .95; text-wrap: balance; }
@@ -126,9 +133,10 @@
   details p { margin: 0 0 18px; color: var(--nio-muted); line-height: 1.7; font-size: 15px; }
 
   footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; padding-block: 28px 40px; border-top: 1px solid var(--nio-border); font-size: 13px; color: var(--nio-muted); }
+  footer p { order: 3; flex-basis: 100%; margin: 0; }
   footer nav { display: flex; flex-wrap: wrap; gap: 18px; }
 
-  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; gap: 26px; padding-block: 24px 36px; } .live { padding-bottom: 52px; } .offer li { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; } .offer p { grid-column: 1 / -1; grid-row: 2; } .questions { grid-template-columns: 1fr; gap: 8px; } }
+  @media (max-width: 900px) { .landing > .hero { display: block; width: calc(100% - 24px); min-height: 0; margin-block: 0 36px; padding: 0 20px 28px; border-radius: 22px; } .players { position: relative; width: auto; height: 380px; margin: 0 -20px 26px; --edge: 0%; } .live { padding-bottom: 52px; } .offer li { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; } .offer p { grid-column: 1 / -1; grid-row: 2; } .questions { grid-template-columns: 1fr; gap: 8px; } }
   @media (max-width: 640px) {
     .access .join { display: none; } .access .sign-in { white-space: nowrap; }
     .landing > * { padding-inline: 16px; }
