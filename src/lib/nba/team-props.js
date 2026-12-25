@@ -54,5 +54,5 @@ export function marketTotalFor(game, totals) {
   if (!Array.isArray(totals?.events)) return null;
   const start = Date.parse(game.datetime);
   const hit = totals.events.find(e => String(e.home).toLowerCase().endsWith(nickname(game.homeName)) && String(e.away).toLowerCase().endsWith(nickname(game.visitorName)) && Math.abs(Date.parse(e.commenceTime) - start) < 12 * 3600000);
-  return hit && Number.isFinite(hit.consensus) ? { point: hit.consensus, books: hit.books?.length ?? 0 } : null;
+  return hit && Number.isFinite(hit.consensus) ? { point: hit.consensus, books: hit.books?.length ?? 0, spread: hit.spread ?? null, homeChance: hit.homeChance ?? null } : null;
 }

@@ -66,4 +66,4 @@ export function calibratedLine(pmf, line, calibration) {
 }
 
 /** Over/push/under of any line from a published projection { mean, variance, calibration }. */
-export const projectionLine = (projection, line) => calibratedLine(countPmf(projection.mean, projection.variance, 100), line, projection.calibration);
+export const projectionLine = (projection, line) => calibratedLine(countPmf(projection.mean, projection.variance, 140), line, projection.calibration);

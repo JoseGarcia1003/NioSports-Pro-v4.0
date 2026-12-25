@@ -1,0 +1,1065 @@
+{
+ "model": "nba-props@2.0.0",
+ "evaluatedAt": "2026-12-25",
+ "cuts": [
+  "2026-10-01",
+  "2026-11-01",
+  "2026-12-01"
+ ],
+ "protocol": "Cada partido se predice solo con partidos anteriores, con un modelo reentrenado al comienzo de cada mes.",
+ "line": "Línea de referencia propia: mediana de los 10 partidos previos ajustada a ,5. No es la línea de las casas.",
+ "dataset": {
+  "source": "stats.nba.com (box score oficial) vía public.nba_model_rows, solo partidos completos",
+  "rows": 36490,
+  "players": 432,
+  "population": "Jugadores con al menos 10 partidos previos y 12 minutos de media en los últimos 5."
+ },
+ "test": {
+  "from": "2026-10-20",
+  "to": "2026-12-23",
+  "n": 8131,
+  "stats": {
+   "pts": {
+    "n": 8131,
+    "brier": 0.2355906069,
+    "skillVsBaseRate": 0.04797869752,
+    "accuracy": 0.5945148198,
+    "mae": 4.794022762,
+    "crps": 3.348221162,
+    "coverage80": 0.8030992498,
+    "meanP": 0.4743561161,
+    "overRate": 0.449637191,
+    "l10": {
+     "brier": 0.2488463904,
+     "skillVsBaseRate": -0.005587904478,
+     "mae": 4.959230107
+    },
+    "gainOverL10": {
+     "mean": 0.0132557835,
+     "low": 0.01020957757,
+     "high": 0.01632374849
+    },
+    "reliability": [
+     {
+      "bin": "0.0-0.1",
+      "n": 7,
+      "meanP": 0.079,
+      "observed": 0
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 94,
+      "meanP": 0.167,
+      "observed": 0.138
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 601,
+      "meanP": 0.262,
+      "observed": 0.261
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 1737,
+      "meanP": 0.355,
+      "observed": 0.343
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 2323,
+      "meanP": 0.45,
+      "observed": 0.442
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 1996,
+      "meanP": 0.545,
+      "observed": 0.517
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 953,
+      "meanP": 0.643,
+      "observed": 0.574
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 330,
+      "meanP": 0.741,
+      "observed": 0.658
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 87,
+      "meanP": 0.835,
+      "observed": 0.747
+     },
+     {
+      "bin": "0.9-1.0",
+      "n": 3,
+      "meanP": 0.922,
+      "observed": 1
+     }
+    ],
+    "previous": {
+     "model": "nba-props@1.1.0",
+     "brier": 0.239569258,
+     "skillVsBaseRate": 0.03190097393,
+     "mae": 4.889419436
+    },
+    "gainOverPrevious": {
+     "mean": 0.003978651159,
+     "low": 0.001866862113,
+     "high": 0.006201349336
+    }
+   },
+   "reb": {
+    "n": 8131,
+    "brier": 0.227691586,
+    "skillVsBaseRate": 0.06772617807,
+    "accuracy": 0.62353954,
+    "mae": 1.920269146,
+    "crps": 1.335192012,
+    "coverage80": 0.8746771615,
+    "meanP": 0.4308650048,
+    "overRate": 0.4240560817,
+    "l10": {
+     "brier": 0.2457646784,
+     "skillVsBaseRate": -0.006273354244,
+     "mae": 1.986656008
+    },
+    "gainOverL10": {
+     "mean": 0.01807309235,
+     "low": 0.01573465338,
+     "high": 0.02056038733
+    },
+    "reliability": [
+     {
+      "bin": "0.0-0.1",
+      "n": 5,
+      "meanP": 0.087,
+      "observed": 0
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 292,
+      "meanP": 0.169,
+      "observed": 0.158
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 1126,
+      "meanP": 0.259,
+      "observed": 0.255
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 2054,
+      "meanP": 0.353,
+      "observed": 0.353
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 2213,
+      "meanP": 0.448,
+      "observed": 0.441
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 1564,
+      "meanP": 0.546,
+      "observed": 0.535
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 614,
+      "meanP": 0.64,
+      "observed": 0.64
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 214,
+      "meanP": 0.738,
+      "observed": 0.701
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 46,
+      "meanP": 0.835,
+      "observed": 0.674
+     },
+     {
+      "bin": "0.9-1.0",
+      "n": 3,
+      "meanP": 0.923,
+      "observed": 1
+     }
+    ],
+    "previous": {
+     "model": "nba-props@1.1.0",
+     "brier": 0.2284404798,
+     "skillVsBaseRate": 0.06465986327,
+     "mae": 1.940356303
+    },
+    "gainOverPrevious": {
+     "mean": 0.0007488937948,
+     "low": 0.0001006519092,
+     "high": 0.001414377537
+    }
+   },
+   "ast": {
+    "n": 8131,
+    "brier": 0.2243804128,
+    "skillVsBaseRate": 0.06730480897,
+    "accuracy": 0.6332554421,
+    "mae": 1.400827186,
+    "crps": 0.9608432853,
+    "coverage80": 0.9099741729,
+    "meanP": 0.4125814971,
+    "overRate": 0.402902472,
+    "l10": {
+     "brier": 0.2406642971,
+     "skillVsBaseRate": -0.0003833656754,
+     "mae": 1.450830156
+    },
+    "gainOverL10": {
+     "mean": 0.01628388429,
+     "low": 0.01312274722,
+     "high": 0.0194914847
+    },
+    "reliability": [
+     {
+      "bin": "0.0-0.1",
+      "n": 27,
+      "meanP": 0.075,
+      "observed": 0.074
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 356,
+      "meanP": 0.166,
+      "observed": 0.171
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 1318,
+      "meanP": 0.258,
+      "observed": 0.256
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 2220,
+      "meanP": 0.351,
+      "observed": 0.35
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 2114,
+      "meanP": 0.446,
+      "observed": 0.427
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 1314,
+      "meanP": 0.545,
+      "observed": 0.534
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 632,
+      "meanP": 0.639,
+      "observed": 0.616
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 142,
+      "meanP": 0.732,
+      "observed": 0.683
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 8,
+      "meanP": 0.838,
+      "observed": 0.875
+     }
+    ],
+    "previous": {
+     "model": "nba-props@1.1.0",
+     "brier": 0.2263260108,
+     "skillVsBaseRate": 0.05921742798,
+     "mae": 1.420158109
+    },
+    "gainOverPrevious": {
+     "mean": 0.001945597987,
+     "low": 0.0007429955617,
+     "high": 0.003271518431
+    }
+   },
+   "fg3m": {
+    "n": 8131,
+    "brier": 0.201618154,
+    "skillVsBaseRate": 0.107001268,
+    "accuracy": 0.6829418276,
+    "mae": 0.9447906274,
+    "crps": 0.6250660251,
+    "coverage80": 0.9344484073,
+    "meanP": 0.3481060312,
+    "overRate": 0.3443610872,
+    "l10": {
+     "brier": 0.2152811585,
+     "skillVsBaseRate": 0.04648565707,
+     "mae": 0.9697208215
+    },
+    "gainOverL10": {
+     "mean": 0.01366300457,
+     "low": 0.01043516409,
+     "high": 0.0166494971
+    },
+    "reliability": [
+     {
+      "bin": "0.0-0.1",
+      "n": 615,
+      "meanP": 0.073,
+      "observed": 0.034
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 909,
+      "meanP": 0.155,
+      "observed": 0.179
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 1728,
+      "meanP": 0.254,
+      "observed": 0.268
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 1967,
+      "meanP": 0.35,
+      "observed": 0.347
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 1446,
+      "meanP": 0.447,
+      "observed": 0.433
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 902,
+      "meanP": 0.547,
+      "observed": 0.531
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 408,
+      "meanP": 0.641,
+      "observed": 0.625
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 139,
+      "meanP": 0.738,
+      "observed": 0.698
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 17,
+      "meanP": 0.816,
+      "observed": 0.765
+     }
+    ],
+    "previous": {
+     "model": "nba-props@1.1.0",
+     "brier": 0.2025143555,
+     "skillVsBaseRate": 0.1030318494,
+     "mae": 0.9531972452
+    },
+    "gainOverPrevious": {
+     "mean": 0.0008962015401,
+     "low": 0.00009350548266,
+     "high": 0.001692316208
+    }
+   },
+   "tov": {
+    "n": 8131,
+    "brier": 0.2185372496,
+    "skillVsBaseRate": 0.07360247979,
+    "accuracy": 0.6448161358,
+    "mae": 0.951784095,
+    "crps": 0.6336027874,
+    "coverage80": 0.9346943795,
+    "meanP": 0.3838005433,
+    "overRate": 0.381256918,
+    "l10": {
+     "brier": 0.2349914402,
+     "skillVsBaseRate": 0.003851801579,
+     "mae": 0.9839626122
+    },
+    "gainOverL10": {
+     "mean": 0.0164541906,
+     "low": 0.01357185372,
+     "high": 0.01941270492
+    },
+    "reliability": [
+     {
+      "bin": "0.0-0.1",
+      "n": 34,
+      "meanP": 0.08,
+      "observed": 0.059
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 667,
+      "meanP": 0.165,
+      "observed": 0.156
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 1817,
+      "meanP": 0.253,
+      "observed": 0.263
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 2005,
+      "meanP": 0.35,
+      "observed": 0.347
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 1806,
+      "meanP": 0.448,
+      "observed": 0.451
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 1302,
+      "meanP": 0.545,
+      "observed": 0.525
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 423,
+      "meanP": 0.64,
+      "observed": 0.624
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 66,
+      "meanP": 0.732,
+      "observed": 0.742
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 10,
+      "meanP": 0.82,
+      "observed": 0.9
+     },
+     {
+      "bin": "0.9-1.0",
+      "n": 1,
+      "meanP": 0.905,
+      "observed": 1
+     }
+    ],
+    "previous": {
+     "model": "nba-props@1.1.0",
+     "brier": 0.2191010614,
+     "skillVsBaseRate": 0.07121243447,
+     "mae": 0.9558469557
+    },
+    "gainOverPrevious": {
+     "mean": 0.0005638118835,
+     "low": 0.000216053462,
+     "high": 0.0009052248848
+    }
+   },
+   "stl": {
+    "n": 8131,
+    "brier": 0.2066446486,
+    "skillVsBaseRate": 0.08144020303,
+    "accuracy": 0.6819579388,
+    "mae": 0.741261517,
+    "crps": 0.468701824,
+    "coverage80": 0.9463780593,
+    "meanP": 0.35258339,
+    "overRate": 0.341778379,
+    "l10": {
+     "brier": 0.2231879105,
+     "skillVsBaseRate": 0.007903455805,
+     "mae": 0.7647767802
+    },
+    "gainOverL10": {
+     "mean": 0.0165432619,
+     "low": 0.01399725172,
+     "high": 0.01927556353
+    },
+    "reliability": [
+     {
+      "bin": "0.0-0.1",
+      "n": 65,
+      "meanP": 0.084,
+      "observed": 0.092
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 1117,
+      "meanP": 0.162,
+      "observed": 0.179
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 2073,
+      "meanP": 0.252,
+      "observed": 0.233
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 1877,
+      "meanP": 0.348,
+      "observed": 0.322
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 1604,
+      "meanP": 0.449,
+      "observed": 0.431
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 1091,
+      "meanP": 0.542,
+      "observed": 0.556
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 296,
+      "meanP": 0.634,
+      "observed": 0.618
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 8,
+      "meanP": 0.725,
+      "observed": 0.5
+     }
+    ],
+    "previous": {
+     "model": "nba-props@1.1.0",
+     "brier": 0.2070923179,
+     "skillVsBaseRate": 0.07945026013,
+     "mae": 0.7438174146
+    },
+    "gainOverPrevious": {
+     "mean": 0.0004476693333,
+     "low": 0.0002053870394,
+     "high": 0.0007081377552
+    }
+   },
+   "blk": {
+    "n": 8131,
+    "brier": 0.1778108826,
+    "skillVsBaseRate": 0.08114085329,
+    "accuracy": 0.7446808511,
+    "mae": 0.543904916,
+    "crps": 0.3125550039,
+    "coverage80": 0.9552330587,
+    "meanP": 0.2648824125,
+    "overRate": 0.2623293568,
+    "l10": {
+     "brier": 0.1880054237,
+     "skillVsBaseRate": 0.02845933446,
+     "mae": 0.5383470668
+    },
+    "gainOverL10": {
+     "mean": 0.01019454112,
+     "low": 0.007612908151,
+     "high": 0.0126166694
+    },
+    "reliability": [
+     {
+      "bin": "0.0-0.1",
+      "n": 296,
+      "meanP": 0.074,
+      "observed": 0.091
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 2518,
+      "meanP": 0.16,
+      "observed": 0.147
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 2773,
+      "meanP": 0.245,
+      "observed": 0.246
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 1436,
+      "meanP": 0.344,
+      "observed": 0.343
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 631,
+      "meanP": 0.443,
+      "observed": 0.469
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 331,
+      "meanP": 0.543,
+      "observed": 0.541
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 113,
+      "meanP": 0.642,
+      "observed": 0.593
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 32,
+      "meanP": 0.737,
+      "observed": 0.656
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 1,
+      "meanP": 0.803,
+      "observed": 0
+     }
+    ],
+    "previous": {
+     "model": "nba-props@1.1.0",
+     "brier": 0.1778592933,
+     "skillVsBaseRate": 0.08089068499,
+     "mae": 0.5477405269
+    },
+    "gainOverPrevious": {
+     "mean": 0.00004841073309,
+     "low": -0.0002287251583,
+     "high": 0.0002933187032
+    }
+   },
+   "pra": {
+    "n": 8131,
+    "brier": 0.2357657679,
+    "skillVsBaseRate": 0.05019588293,
+    "accuracy": 0.5945148198,
+    "mae": 6.228803519,
+    "crps": 4.374550674,
+    "coverage80": 0.8102324437,
+    "meanP": 0.4702664855,
+    "overRate": 0.4578772599,
+    "l10": {
+     "brier": 0.2519431804,
+     "skillVsBaseRate": -0.01497631403,
+     "mae": 6.419813061
+    },
+    "gainOverL10": {
+     "mean": 0.01617741257,
+     "low": 0.01301618273,
+     "high": 0.01924389333
+    },
+    "reliability": [
+     {
+      "bin": "0.0-0.1",
+      "n": 15,
+      "meanP": 0.075,
+      "observed": 0.067
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 149,
+      "meanP": 0.164,
+      "observed": 0.121
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 679,
+      "meanP": 0.259,
+      "observed": 0.28
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 1704,
+      "meanP": 0.354,
+      "observed": 0.375
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 2288,
+      "meanP": 0.45,
+      "observed": 0.443
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 1896,
+      "meanP": 0.546,
+      "observed": 0.518
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 968,
+      "meanP": 0.643,
+      "observed": 0.589
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 332,
+      "meanP": 0.739,
+      "observed": 0.705
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 93,
+      "meanP": 0.837,
+      "observed": 0.731
+     },
+     {
+      "bin": "0.9-1.0",
+      "n": 7,
+      "meanP": 0.921,
+      "observed": 0.857
+     }
+    ],
+    "previous": {
+     "model": "nba-props@1.1.0",
+     "brier": 0.2395271761,
+     "skillVsBaseRate": 0.03504270331,
+     "mae": 6.353381729
+    },
+    "gainOverPrevious": {
+     "mean": 0.003761408236,
+     "low": 0.001561165062,
+     "high": 0.00628181428
+    }
+   },
+   "pr": {
+    "n": 8131,
+    "brier": 0.236562911,
+    "skillVsBaseRate": 0.04516316415,
+    "accuracy": 0.5925470422,
+    "mae": 5.704301073,
+    "crps": 3.998550334,
+    "coverage80": 0.8083876522,
+    "meanP": 0.4675172425,
+    "overRate": 0.4525888575,
+    "l10": {
+     "brier": 0.2503664986,
+     "skillVsBaseRate": -0.01055213716,
+     "mae": 5.871184356
+    },
+    "gainOverL10": {
+     "mean": 0.01380358756,
+     "low": 0.0107899364,
+     "high": 0.01673780232
+    },
+    "reliability": [
+     {
+      "bin": "0.0-0.1",
+      "n": 9,
+      "meanP": 0.075,
+      "observed": 0
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 131,
+      "meanP": 0.163,
+      "observed": 0.168
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 700,
+      "meanP": 0.259,
+      "observed": 0.267
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 1752,
+      "meanP": 0.355,
+      "observed": 0.375
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 2332,
+      "meanP": 0.45,
+      "observed": 0.44
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 1873,
+      "meanP": 0.546,
+      "observed": 0.505
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 947,
+      "meanP": 0.643,
+      "observed": 0.606
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 302,
+      "meanP": 0.738,
+      "observed": 0.675
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 80,
+      "meanP": 0.835,
+      "observed": 0.738
+     },
+     {
+      "bin": "0.9-1.0",
+      "n": 5,
+      "meanP": 0.911,
+      "observed": 0.8
+     }
+    ],
+    "previous": {
+     "model": "nba-props@1.1.0",
+     "brier": 0.2401132106,
+     "skillVsBaseRate": 0.03083312066,
+     "mae": 5.824502405
+    },
+    "gainOverPrevious": {
+     "mean": 0.003550299565,
+     "low": 0.001564092459,
+     "high": 0.005744026445
+    }
+   },
+   "pa": {
+    "n": 8131,
+    "brier": 0.2351922679,
+    "skillVsBaseRate": 0.05096142376,
+    "accuracy": 0.6001721805,
+    "mae": 5.278475716,
+    "crps": 3.69958396,
+    "coverage80": 0.8046980691,
+    "meanP": 0.4732188518,
+    "overRate": 0.4533267741,
+    "l10": {
+     "brier": 0.2506874923,
+     "skillVsBaseRate": -0.01156429551,
+     "mae": 5.462624523
+    },
+    "gainOverL10": {
+     "mean": 0.01549522442,
+     "low": 0.01248098414,
+     "high": 0.01855101161
+    },
+    "reliability": [
+     {
+      "bin": "0.0-0.1",
+      "n": 15,
+      "meanP": 0.073,
+      "observed": 0
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 145,
+      "meanP": 0.161,
+      "observed": 0.117
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 685,
+      "meanP": 0.259,
+      "observed": 0.288
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 1708,
+      "meanP": 0.355,
+      "observed": 0.35
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 2199,
+      "meanP": 0.451,
+      "observed": 0.44
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 1908,
+      "meanP": 0.546,
+      "observed": 0.528
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 1009,
+      "meanP": 0.644,
+      "observed": 0.592
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 346,
+      "meanP": 0.743,
+      "observed": 0.642
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 108,
+      "meanP": 0.833,
+      "observed": 0.676
+     },
+     {
+      "bin": "0.9-1.0",
+      "n": 8,
+      "meanP": 0.916,
+      "observed": 0.875
+     }
+    ],
+    "previous": {
+     "model": "nba-props@1.1.0",
+     "brier": 0.2394570064,
+     "skillVsBaseRate": 0.03375251913,
+     "mae": 5.390127636
+    },
+    "gainOverPrevious": {
+     "mean": 0.004264738452,
+     "low": 0.001906621089,
+     "high": 0.006827544964
+    }
+   },
+   "ra": {
+    "n": 8131,
+    "brier": 0.2325025801,
+    "skillVsBaseRate": 0.05681451774,
+    "accuracy": 0.6053375969,
+    "mae": 2.675206968,
+    "crps": 1.871464414,
+    "coverage80": 0.8488500799,
+    "meanP": 0.4485124156,
+    "overRate": 0.4409051777,
+    "l10": {
+     "brier": 0.2506273398,
+     "skillVsBaseRate": -0.01671159208,
+     "mae": 2.767802238
+    },
+    "gainOverL10": {
+     "mean": 0.01812475972,
+     "low": 0.01536733107,
+     "high": 0.02078117791
+    },
+    "reliability": [
+     {
+      "bin": "0.0-0.1",
+      "n": 26,
+      "meanP": 0.071,
+      "observed": 0
+     },
+     {
+      "bin": "0.1-0.2",
+      "n": 231,
+      "meanP": 0.16,
+      "observed": 0.182
+     },
+     {
+      "bin": "0.2-0.3",
+      "n": 954,
+      "meanP": 0.259,
+      "observed": 0.296
+     },
+     {
+      "bin": "0.3-0.4",
+      "n": 1872,
+      "meanP": 0.352,
+      "observed": 0.356
+     },
+     {
+      "bin": "0.4-0.5",
+      "n": 2202,
+      "meanP": 0.45,
+      "observed": 0.446
+     },
+     {
+      "bin": "0.5-0.6",
+      "n": 1652,
+      "meanP": 0.546,
+      "observed": 0.518
+     },
+     {
+      "bin": "0.6-0.7",
+      "n": 856,
+      "meanP": 0.644,
+      "observed": 0.6
+     },
+     {
+      "bin": "0.7-0.8",
+      "n": 267,
+      "meanP": 0.741,
+      "observed": 0.685
+     },
+     {
+      "bin": "0.8-0.9",
+      "n": 61,
+      "meanP": 0.841,
+      "observed": 0.803
+     },
+     {
+      "bin": "0.9-1.0",
+      "n": 10,
+      "meanP": 0.925,
+      "observed": 1
+     }
+    ],
+    "previous": {
+     "model": "nba-props@1.1.0",
+     "brier": 0.2339133225,
+     "skillVsBaseRate": 0.05109160604,
+     "mae": 2.709716146
+    },
+    "gainOverPrevious": {
+     "mean": 0.001410742384,
+     "low": 0.0003724200789,
+     "high": 0.002500296714
+    }
+   }
+  },
+  "signals": {
+   "rulesOnly": {
+    "n": 684,
+    "hitRate": 0.6301169591,
+    "ci": {
+     "low": 0.5940298507,
+     "high": 0.6680972818
+    },
+    "meanP": 0.6195098776
+   },
+   "rulesAndModel": {
+    "n": 643,
+    "hitRate": 0.7045101089,
+    "ci": {
+     "low": 0.6754658385,
+     "high": 0.7336448598
+    },
+    "meanP": 0.7144843776
+   }
+  }
+ },
+ "market": [
+  {
+   "from": "2026-12-01",
+   "days": 1,
+   "n": 125,
+   "brierBooks": 0.2501991731,
+   "brierModel": 0.2784504487,
+   "maeBooks": 4.4548,
+   "maeModel": 4.885443085
+  }
+ ],
+ "limitations": [
+  "La línea de referencia es más fácil que la del mercado: los aciertos contra ella no miden ventaja frente a las casas ni rentabilidad.",
+  "El modelo no conoce lesiones ni alineaciones confirmadas: solo sabe quién faltó en el último partido.",
+  "La corrección por ritmo reciente se eligió viendo partidos de esta temporada: parte de su mejora puede ser optimista.",
+  "Los coeficientes publicados se reajustan con todos los partidos disponibles; las métricas corresponden a los ajustes previos a cada mes."
+ ]
+}

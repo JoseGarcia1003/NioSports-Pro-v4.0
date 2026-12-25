@@ -215,7 +215,7 @@
   {:else if state === 'unavailable'}
     <div class="state"><p>{tr('No pudimos cargar las estadísticas ahora mismo. No mostramos cifras sin fuente.')}</p><button type="button" on:click={() => load()}>{tr('Reintentar')}</button></div>
   {:else if view === 'teams' && payload?.games?.length}
-    <NbaTeamsBoard games={payload.games} teams={payload.teams ?? null} through={payload.teamsThrough ?? null} source={payload.teamsSource ?? null} {gameFilter} bind:side />
+    <NbaTeamsBoard games={payload.games} teams={payload.teams ?? null} through={payload.teamsThrough ?? null} source={payload.teamsSource ?? null} forecasts={teamsStale ? null : payload.gameForecasts ?? null} {gameFilter} bind:side />
   {:else if state === 'empty'}
     <p class="state">{tr('No hay partidos o jugadores con datos suficientes para este día.')}</p>
   {:else}

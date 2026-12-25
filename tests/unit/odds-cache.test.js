@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { getNbaTotals, normalizeTotals, median, sameTeam, supabaseStore, TOTALS_KEY, DIAG_KEY } from '../../src/lib/server/odds-cache.js';
+import { gameLineRecords, getNbaTotals, normalizeTotals, median, sameTeam, supabaseStore, TOTALS_KEY, DIAG_KEY } from '../../src/lib/server/odds-cache.js';
 
 const event = (books) => ({ id: 'e1', commence_time: '2026-11-01T20:30:00Z', home_team: 'Orlando Magic', away_team: 'Boston Celtics', bookmakers: books });
 const book = (key, point, over = 1.91, under = 1.91) => ({ key, title: key, markets: [{ key: 'totals', last_update: '2026-11-01T18:00:00Z', outcomes: [{ name: 'Over', price: over, point }, { name: 'Under', price: under, point }] }] });
@@ -23,6 +23,23 @@ describe('NBA totals cache', () => {
     expect(e.consensus).toBe(228.5);
     expect(median([1, 2, 3, 4])).toBe(2.5);
     expect(median([])).toBeNull();
+  });
+
+  it('keeps winner, spread and total of each book, and archives only games not started', async () => {
+    const full = (key, home, visitor, spread) => ({ ...book(key, 220.5), markets: [...book(key, 220.5).markets, { key: 'h2h', outcomes: [{ name: 'Orlando Magic', price: home }, { name: 'Boston Celtics', price: visitor }] },
+      { key: 'spreads', outcomes: [{ name: 'Orlando Magic', price: 1.9, point: spread }, { name: 'Boston Celtics', price: 1.9, point: -spread }] }] });
+    const events = [event([full('a', 1.5, 2.75, -4.5), full('b', 1.6, 2.4, -3.5)])], at = Date.parse('2026-11-01T18:00:00Z');
+    const [e] = normalizeTotals(events);
+    expect(e.spread).toBe(-4);
+    expect(e.homeChance).toBeCloseTo((2.75 / 4.25 + 2.4 / 4) / 2, 6);
+    const saved = [], redis = { ...fakeRedis(), archiveGameLines: async rows => void saved.push(...rows) };
+    await getNbaTotals({ store: redis, apiKey: 'k', fetchImpl: async () => okResponse(events), now: at });
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ event_id: 'e1', home: 'Orlando Magic', visitor: 'Boston Celtics' });
+    expect(saved[0].books[0]).toEqual({ key: 'a', title: 'a', winner: { home: 1.5, visitor: 2.75 }, spread: { point: -4.5, home: 1.9, visitor: 1.9 }, total: { point: 220.5, over: 1.91, under: 1.91 } });
+    expect(gameLineRecords(events, '2026-11-01T21:00:00Z')).toEqual([]);
+    const broken = { ...fakeRedis(), archiveGameLines: async () => { throw new Error('down'); } };
+    expect((await getNbaTotals({ store: broken, apiKey: 'k', fetchImpl: async () => okResponse(events), now: at })).ok).toBe(true);
   });
 
   it('drops bookmakers with inconsistent over/under lines', () => {
@@ -73,7 +90,7 @@ describe('NBA totals cache', () => {
     const fetchImpl = vi.fn().mockResolvedValue(okResponse([event([book('a', 228.5)])]));
     const r = await getNbaTotals({ store: redis, apiKey: 'k', fetchImpl, now });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
-    expect(String(fetchImpl.mock.calls[0][0])).toContain('markets=totals');
+    expect(String(fetchImpl.mock.calls[0][0])).toContain('markets=h2h%2Cspreads%2Ctotals');
     expect(r.cached).toBe(false);
     expect(r.quotaRemaining).toBe(499);
     expect(redis.store.get(TOTALS_KEY).events[0].consensus).toBe(228.5);
@@ -169,7 +186,7 @@ describe('player points lines', () => {
   });
   it('keeps a quota reserve for game totals', async () => {
     const fetchImpl = vi.fn();
-    expect(await getNbaPlayerPoints({ store: store(), apiKey: 'k', events, quotaHint: 120, fetchImpl, now })).toEqual({ ok: false, reason: 'quota_reserved' });
+    expect(await getNbaPlayerPoints({ store: store(), apiKey: 'k', events, quotaHint: 40, fetchImpl, now })).toEqual({ ok: false, reason: 'quota_reserved' });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
   describe('credit budget: one request per game per day, on game day only', () => {

@@ -15,7 +15,7 @@
     },
     {
       title: tr('Props de equipo y totales'),
-      items: [[tr('Puntos por equipo y total frente a la línea'), true], [tr('Puntos permitidos por el rival'), true], [tr('Tendencia reciente frente a la temporada'), true], [tr('Primera mitad y primer cuarto por separado'), true], [tr('Días de descanso'), true], [tr('Viajes'), false]]
+      items: [[tr('Puntos por equipo y total frente a la línea'), true], [tr('Puntos permitidos por el rival'), true], [tr('Tendencia reciente frente a la temporada'), true], [tr('Primera mitad y cuartos por separado'), true], [tr('Días de descanso'), true], [tr('Viajes'), false]]
     }
   ];
 

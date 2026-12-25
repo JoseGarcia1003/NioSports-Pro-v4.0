@@ -5,12 +5,15 @@
   import { duelStyle } from '$lib/product/duel.js';
   import TeamMark from './TeamMark.svelte';
   import LineStrip from './LineStrip.svelte';
+  import GameForecast from './GameForecast.svelte';
   import { toTeamGame, rateVs, mean, teamReferenceLine, marketTotalFor, PERIODS, forPeriod } from '$lib/nba/team-props.js';
 
   /** Board games ({id, home, visitor, homeName, visitorName, datetime}). */
   export let games = [];
   /** { [team]: [[date, opp, home, pf, pa, season], ...] } newest first. */
   export let teams = null;
+  /** Model forecasts by game id (server/nba-forecast.js), when the data is recent. */
+  export let forecasts = null;
   export let gameFilter = 'all';
   export let side = 'over';
   export let through = null;
@@ -59,7 +62,7 @@
     .filter(g => gameFilter === 'all' || String(g.id) === gameFilter)
     .map(g => {
       const away = teamSample(g.visitor, period), home = teamSample(g.home, period);
-      const market = period === 'game' ? marketTotalFor(g, totals) : null;
+      const books = marketTotalFor(g, totals), market = period === 'game' ? books : null;
       const totalKey = `${g.id}:${period}:total`;
       const refTotal = teamReferenceLine([...away, ...home].sort((a, b) => b.date.localeCompare(a.date)).map(x => x.total));
       const totalLine = overrides[totalKey] ?? market?.point ?? refTotal;
@@ -73,7 +76,7 @@
           avg: mean(sample.map(x => x.pf), 10), oppAllows: mean(oppSample.map(x => x.pa), 10),
           totals: WINDOWS.map(([label, n]) => [label, rateVs(sample.map(x => x.total), totalLine, n)]) };
       });
-      return { g, market, totalKey, totalLine, totalCustom: totalKey in overrides, rows };
+      return { g, market, forecast: forecasts?.games?.[g.id]?.periods?.[period] ?? null, totalKey, totalLine, totalCustom: totalKey in overrides, rows };
     });
 </script>
 
@@ -102,6 +105,11 @@
             <h2><span><TeamMark team={c.g.visitor} size={44} decorative />{c.g.visitor}</span><span class="sr-only"> {tr('en')} </span><span>{c.g.home}<TeamMark team={c.g.home} size={44} decorative /></span></h2>
             <small>{startLabel(c.g, timeFormat)}</small>
           </header>
+
+          {#if c.forecast}
+            <GameForecast game={c.g} forecast={c.forecast} proven={forecasts.proven[period]} market={c.market} {period} {side}
+              lines={{ total: c.totalLine, visitor: c.rows[0].line, home: c.rows[1].line }} />
+          {/if}
 
           <div class="block">
             <div class="block-head">

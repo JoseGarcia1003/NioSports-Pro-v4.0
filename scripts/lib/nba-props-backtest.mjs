@@ -1,26 +1,12 @@
 // Training and walk-forward evaluation of the NBA props model. Every row is built
 // with the functions the site uses, and only from games before the day it predicts.
-import { MODEL_STATS, teamContext, usableHistory, eligible, features, expectedValue, distributionFor } from '../../src/lib/models/nba-props-model.js';
+import { MODEL_STATS, examples as inputs, teamGames, expectedValue, distributionFor, driftFor, seasonOf, withCombined } from '../../src/lib/models/nba-props-model.js';
 import { analyseProp } from '../../src/lib/nba/analysis.js';
 import { toGame } from '../../src/lib/nba/props.js';
 import { MIN_PROBABILITY, MAX_SIGNALS } from '../../src/lib/nba/signal-policy.js';
 import { calibratedLine, fitPlatt } from '../../src/lib/stats/calibration.js';
-import { pointsDistribution, probabilityFor as pointsV1 } from '../../src/lib/models/nba-points.js';
 
 export const RIDGE = 1e-3;
-
-/** Team totals per game from player rows (possessions: FGA + 0.44·FTA − OREB + TOV). */
-export function teamGames(rows) {
-  const map = new Map();
-  for (const r of rows) {
-    const k = `${r.game}|${r.team}`;
-    const t = map.get(k) || { team: r.team, opp: r.opponent, date: r.date, pts: 0, reb: 0, ast: 0, fg3m: 0, poss: 0 };
-    for (const s of MODEL_STATS) t[s] += r[s];
-    t.poss += r.fga + 0.44 * r.fta - r.oreb + r.tov;
-    map.set(k, t);
-  }
-  return [...map.values()];
-}
 
 /** The app's reference line: median of the previous 10 games, nudged to ,5. */
 export function referenceLine(prior, stat) {
@@ -29,25 +15,11 @@ export function referenceLine(prior, stat) {
   return Math.floor((v[4] + v[5]) / 2) + 0.5;
 }
 
-/** One example per eligible player-game and statistic, oldest first. */
-export function examples(rows) {
-  const teams = teamGames(rows);
-  const contexts = new Map();
-  const players = new Map();
-  for (const r of rows) { const l = players.get(r.player); if (l) l.push(r); else players.set(r.player, [r]); }
-  const out = [];
-  for (const list of players.values()) for (const g of list) {
-    if (!(g.minutes > 0)) continue;
-    const prior = usableHistory(list, g.date);
-    if (!eligible(prior)) continue;
-    if (!contexts.has(g.date)) contexts.set(g.date, teamContext(teams, g.date));
-    const game = { team: g.team, opponent: g.opponent, home: g.home, context: contexts.get(g.date) };
-    const ex = { date: g.date, player: g.player, prior, row: g, x: {}, line: {} };
-    for (const s of MODEL_STATS) { ex.x[s] = features(prior, s, game); ex.line[s] = referenceLine(prior, s); }
-    out.push(ex);
-  }
-  return out.sort((a, b) => a.date.localeCompare(b.date) || a.player - b.player);
-}
+/** The same examples as nba-props@1.1.0 saw them: without the absences input. Score them with drift off. */
+export const withoutAbsences = set => set.map(e => ({ ...e, x: Object.fromEntries(MODEL_STATS.map(s => [s, [...e.x[s].slice(0, -1), 0]])) }));
+
+/** Every eligible player-game with its reference lines, oldest first. */
+export const examples = rows => inputs(rows).map(e => ({ ...e, line: Object.fromEntries(MODEL_STATS.map(s => [s, referenceLine(e.prior, s)])) }));
 
 function solve(A, b) {
   const n = b.length, m = A.map((r, i) => [...r, b[i]]);
@@ -100,7 +72,7 @@ function fitAll(set) {
   return Object.fromEntries(MODEL_STATS.map(s => {
     const X = set.map(e => e.x[s]), y = set.map(e => e.row[s]);
     const c = fitPoisson(X, y);
-    return [s, { ...c, dispersion: fitDispersion(X.map(x => expectedValue(x, c)), y), n: set.length }];
+    return [s, { ...c, mean: avg(y), dispersion: fitDispersion(X.map(x => expectedValue(x, c)), y), n: set.length }];
   }));
 }
 
@@ -110,13 +82,13 @@ function cuts(set, folds = 4, warmup = 0.4) {
 }
 
 /** Coefficients plus a recalibration fitted only on forecasts of later, unseen games. */
-export function train(set) {
+export function train(set, { drift = true } = {}) {
   const from = cuts(set);
   const unseen = Object.fromEntries(MODEL_STATS.map(s => [s, []]));
   from.forEach((day, i) => {
     const partial = fitAll(set.filter(e => e.date < day));
     const block = set.filter(e => e.date >= day && (!from[i + 1] || e.date < from[i + 1]));
-    for (const s of MODEL_STATS) for (const r of score(block, s, partial)) unseen[s].push({ p: r.p, outcome: r.over ? 'hit' : 'miss' });
+    for (const s of MODEL_STATS) for (const r of score(block, s, partial, set, { drift })) unseen[s].push({ p: r.p, outcome: r.over ? 'hit' : 'miss' });
   });
   const model = fitAll(set);
   for (const s of MODEL_STATS) model[s].calibration = fitPlatt(unseen[s]);
@@ -130,22 +102,24 @@ const avg = v => v.reduce((s, x) => s + x, 0) / v.length;
 
 function crps(pmf, y) { let c = 0, s = 0; for (let k = 0; k < pmf.length; k++) { c += pmf[k]; s += (c - (k >= y ? 1 : 0)) ** 2; } return s; }
 
-/** Per-example scores of the model and of the references, for one statistic. */
-export function score(set, stat, coefficients) {
-  const c = coefficients[stat];
+/** Drift factor by day, from the forecasts of `all` that were already settled. */
+function drifts(set, all, stat, c) {
+  const days = [...new Set(set.map(e => e.date))];
+  const first = new Date(Date.parse(days[0]) - 20 * 86400e3).toISOString().slice(0, 10), recent = all.filter(e => e.date >= first && e.date <= days.at(-1));
+  return new Map(days.map(d => [d, driftFor(recent, stat, c, d)]));
+}
+
+/** Per-example scores of the model and of the references, for one statistic. `all` holds the earlier games too. */
+export function score(set, stat, coefficients, all = set, { drift: corrected = true } = {}) {
+  const c = coefficients[stat], drift = corrected ? drifts(set, all, stat, c) : new Map();
   return set.map(e => {
     const y = e.row[stat], line = e.line[stat], over = y > line ? 1 : 0;
-    const d = distributionFor(expectedValue(e.x[stat], c), c.dispersion);
+    const d = distributionFor(expectedValue(e.x[stat], c) * (drift.get(e.date) ?? 1), c.dispersion);
     const p = clip(calibratedLine(d.pmf, line, c.calibration).over);
     // What the site showed before: the share of the last 10 games over the line.
     const l10 = Math.min(0.97, Math.max(0.03, e.prior.slice(0, 10).filter(g => g[stat] > line).length / 10));
     const r = { date: e.date, y, line, over, p, brier: (p - over) ** 2, crps: crps(d.pmf, y), mae: Math.abs(y - d.mean), l10Brier: (l10 - over) ** 2,
       l10Mae: Math.abs(y - avg(e.prior.slice(0, 10).map(g => g[stat]))), inside: y >= d.interval80[0] && y <= d.interval80[1] };
-    if (stat === 'pts') {
-      const old = pointsDistribution(e.prior, e.date), q = pointsV1(old, line, 'over').p;
-      const prod = pointsV1(pointsDistribution(e.prior.slice(0, 20), e.date), line, 'over').p;
-      Object.assign(r, { v1P: q, v1Brier: (q - over) ** 2, v1Crps: crps(old.pmf, y), v1Mae: Math.abs(y - old.mean), prodBrier: (prod - over) ** 2 });
-    }
     return r;
   });
 }
@@ -171,17 +145,14 @@ export function summary(rows) {
   }
   return { n: rows.length, brier, skillVsBaseRate: 1 - brier / ref, accuracy: avg(rows.map(r => ((r.p > 0.5) === !!r.over ? 1 : 0))), mae: avg(rows.map(r => r.mae)), crps: avg(rows.map(r => r.crps)),
     coverage80: avg(rows.map(r => (r.inside ? 1 : 0))), meanP: avg(rows.map(r => r.p)), overRate: rate, l10: { brier: avg(rows.map(r => r.l10Brier)), skillVsBaseRate: 1 - avg(rows.map(r => r.l10Brier)) / ref, mae: avg(rows.map(r => r.l10Mae)) },
-    ...(rows[0].v1Brier != null && { previous: { model: 'nba-points@1.0.0', brier: avg(rows.map(r => r.v1Brier)), skillVsBaseRate: 1 - avg(rows.map(r => r.v1Brier)) / ref, mae: avg(rows.map(r => r.v1Mae)), crps: avg(rows.map(r => r.v1Crps)), brierWith20Games: avg(rows.map(r => r.prodBrier)) } }),
-    gainOverL10: dayBootstrap(rows, r => r.l10Brier - r.brier), ...(rows[0].v1Brier != null && { gainOverPrevious: dayBootstrap(rows, r => r.v1Brier - r.brier) }), reliability };
+    gainOverL10: dayBootstrap(rows, r => r.l10Brier - r.brier), reliability };
 }
-
-const seasonOf = date => { const y = Number(date.slice(0, 4)) - (Number(date.slice(5, 7)) < 9 ? 1 : 0); return `${y}-${String(y + 1).slice(2)}`; };
 
 /** What each team allowed in its season before `day` (same shape as nba_team_allowed). */
 function allowedBefore(teams, day) {
   const out = {};
   for (const g of teams) if (g.date < day && seasonOf(g.date) === seasonOf(day)) {
-    const t = (out[g.opp] ||= { games: 0, pts: 0, reb: 0, ast: 0, fg3m: 0 });
+    const t = (out[g.opp] ||= { games: 0, ...Object.fromEntries(MODEL_STATS.map(s => [s, 0])) });
     t.games++; for (const s of MODEL_STATS) t[s] += g[s];
   }
   for (const t of Object.values(out)) for (const s of MODEL_STATS) t[s] /= t.games;
@@ -189,9 +160,9 @@ function allowedBefore(teams, day) {
 }
 
 /** Daily points signals of one period: the old rule-only choice and the current policy. */
-export function selections(rows, set, coefficients) {
-  const teams = teamGames(rows), defense = new Map(), days = new Map();
-  score(set, 'pts', coefficients).forEach((r, i) => {
+export function selections(rows, set, coefficients, all = set) {
+  const teams = teamGames(rows.map(withCombined)), defense = new Map(), days = new Map();
+  score(set, 'pts', coefficients, all).forEach((r, i) => {
     const e = set[i];
     if (!defense.has(e.date)) defense.set(e.date, allowedBefore(teams, e.date));
     const games = e.prior.slice(0, 20).map(g => toGame([g.date, g.opponent, g.home, g.minutes, g.pts, g.reb, g.ast, g.fg3m, seasonOf(g.date), g.team]));
@@ -216,13 +187,13 @@ export function describeSelection(list) {
  * on their main lines. One averaged score per player-game.
  * @param {{ player: number, date: string, books: { point: number, over: number, under: number }[] }[]} lines
  */
-export function marketComparison(set, lines, coefficients) {
-  const games = new Map(set.map(e => [`${e.date}|${e.player}`, e])), c = coefficients.pts, out = [];
+export function marketComparison(set, lines, coefficients, all = set) {
+  const games = new Map(set.map(e => [`${e.date}|${e.player}`, e])), c = coefficients.pts, drift = drifts(set, all, 'pts', c), out = [];
   for (const l of lines) {
     const e = games.get(`${l.date}|${l.player}`);
     const main = l.books.filter(b => Math.min(b.over, b.under) >= MIN_MAIN_PRICE && b.point !== e?.row.pts);
     if (!e || !main.length) continue;
-    const d = distributionFor(expectedValue(e.x.pts, c), c.dispersion), y = e.row.pts;
+    const d = distributionFor(expectedValue(e.x.pts, c) * drift.get(l.date), c.dispersion), y = e.row.pts;
     const each = main.map(b => { const over = y > b.point ? 1 : 0; return { book: ((1 / b.over) / (1 / b.over + 1 / b.under) - over) ** 2, model: (calibratedLine(d.pmf, b.point, c.calibration).over - over) ** 2, miss: Math.abs(b.point - y) }; });
     out.push({ date: l.date, book: avg(each.map(x => x.book)), model: avg(each.map(x => x.model)), bookMae: avg(each.map(x => x.miss)), modelMae: Math.abs(d.mean - y) });
   }

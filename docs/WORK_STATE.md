@@ -30,7 +30,8 @@
 
 ## VIGENTE — Modelo y tendencias
 
-- `nba-props@1.1.0`, EN PRUEBA: en la primera comparación con las casas (20/12) fue peor. Ver `docs/ARCHITECTURE.md`, sección 4. Repetir la comparación con cada jornada de `nba_player_lines`.
+- `nba-props@2.0.0` (once mercados de jugador) y `nba-games@1.0.0` (ganador, margen, total, puntos por equipo, mitad y cuartos), EN PRUEBA. Resultados, mercados sin mejora demostrada y cómo regenerarlos: `docs/ARCHITECTURE.md`, sección 4. Repetir la comparación con las casas con cada jornada de `nba_player_lines` y `nba_game_lines`.
+- Tras comprobar la versión en producción: retirar las funciones `nba_model_player_history` y `nba_model_team_games`, ya sin uso.
 - Tendencias: método y medición en la sección 4 bis. Pendiente: cuando `nba_results` tenga las temporadas anteriores completas, repetir la medición y quitar `/api/cron/nba-history` de `vercel.json`.
 - Mejora con más potencial: lesiones y ausencias (sin proveedor contratado).
 

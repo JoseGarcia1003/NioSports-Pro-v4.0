@@ -168,4 +168,33 @@ describe('NBA props board', () => {
     expect(teams.textContent).toContain('212');
     expect(teams.textContent).toContain('Tuya');
   });
+  it('shows the games model beside the books, by period, and says where it is not proven', async () => {
+    const tg = (pf, pa) => ['2026-10-30', 'CHI', true, pf, pa, '2026-27', 28, 27, 55, 54, 27, 27, 30, 29, 25, 26];
+    const period = (total, margin, win) => ({ total: { mean: total, sd: 18 }, margin: { mean: margin, sd: 13 }, home: { mean: (total + margin) / 2, sd: 11 }, visitor: { mean: (total - margin) / 2, sd: 11 }, win });
+    const body = { ...payload, teamsFresh: true, teamsThrough: '2026-10-30', games: [{ ...payload.games[0], homeName: 'Orlando Magic', visitorName: 'Boston Celtics' }], teams: { BOS: [tg(120, 110)], ORL: [tg(101, 104)] },
+      gameForecasts: { model: 'nba-games@1.0.0', proven: { game: { total: false, margin: true, home: true, visitor: true }, q3: { total: true, margin: true, home: true, visitor: true } },
+        games: { 1: { periods: { game: period(221, -5, { home: 0.35, draw: 0, visitor: 0.65 }), q3: period(56, 1, { home: 0.51, draw: 0.05, visitor: 0.44 }) } } } } };
+    const totals = { source: 'The Odds API', fetchedAt: '2026-11-01T20:00:00Z', events: [{ home: 'Orlando Magic', away: 'Boston Celtics', commenceTime: '2026-11-01T20:30:00Z', consensus: 221.5, spread: 4.5, homeChance: 0.38, books: [{}, {}, {}] }] };
+    const serve = b => vi.stubGlobal('fetch', vi.fn(async url => String(url).includes('/api/odds/nba-totals') ? new Response(JSON.stringify(totals)) : String(url).includes('/api/odds/') ? new Response('{}', { status: 503 }) : new Response(JSON.stringify(b))));
+    serve(body);
+    const screen = render(NbaPropsBoard, { props: { mode: 'teams' } });
+    const model = await screen.findByRole('region', { name: 'Estimación del modelo' });
+    await waitFor(() => expect(model.textContent).toContain('hándicap de +4,5'));
+    expect(model.textContent).toMatch(/65\s?%BOS/);
+    expect(model.textContent).toContain('Margen esperado: BOS por 5,0');
+    expect(model.textContent).toMatch(/ORL gana con 38\s?%/);
+    expect(model.textContent).toMatch(/221,0\s*49\s?%/); // a touch below the 221,5 line
+    expect(model.textContent).toContain('Total*(sin mejora demostrada)');
+    expect(model.textContent).toContain('En prueba');
+    await fireEvent.click(screen.getByRole('button', { name: '3.er cuarto' }));
+    const third = screen.getByRole('region', { name: 'Estimación del modelo' });
+    expect(third.textContent).toContain('Empate');
+    expect(third.textContent).not.toContain('sin mejora demostrada');
+    expect(third.textContent).not.toContain('Las casas');
+    cleanup(); resetNbaBoard();
+    serve({ ...body, teamsFresh: false });
+    const stale = render(NbaPropsBoard, { props: { mode: 'teams' } });
+    await stale.findByRole('region', { name: 'Props de equipo' });
+    expect(stale.queryByRole('region', { name: 'Estimación del modelo' })).toBeNull();
+  });
 });

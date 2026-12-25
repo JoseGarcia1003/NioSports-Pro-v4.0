@@ -2,6 +2,7 @@
 import { beforeAll, afterAll, it, expect } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
+import { parseRows } from '../../src/lib/models/nba-props-model.js';
 
 const DAY = '2026-12-23';
 let db;
@@ -26,7 +27,7 @@ beforeAll(async () => {
   await db.exec('create role anon;create role authenticated;create role service_role bypassrls;alter default privileges grant all on tables to service_role;alter default privileges grant all on tables to anon;');
   for (const f of ['20261101210228_provider_cache', '20261101211742_nba_player_games', '20261101215102_nba_recent_player_games', '20261101220927_nba_team_allowed',
     '20261102012329_nba_players_positions', '20261102012743_nba_team_recent_games', '20261102173119_nba_season_stats', '20261224024348_nba_results',
-    '20261224030635_nba_model_inputs', '20261225000340_nba_complete_games']) await db.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
+    '20261224030635_nba_model_inputs', '20261225000340_nba_complete_games', '20261225203000_nba_forecast_inputs']) await db.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
   // Complete and equal to the final score.
   await side('0022600001', 'NYK', 'UTA', true, { pts: 110 }); await side('0022600001', 'UTA', 'NYK', false, { pts: 101 });
   await final(1, 'NYK', 'UTA', 110, 101);
@@ -78,4 +79,33 @@ it('brings the game back once the full box score arrives', async () => {
 it('is readable by the server only', async () => {
   const { rows } = await db.query("select has_table_privilege('anon','nba_complete_player_games','select') a, has_table_privilege('authenticated','nba_complete_player_games','select') b, has_table_privilege('service_role','nba_complete_player_games','select') s");
   expect(rows).toEqual([{ a: false, b: false, s: true }]);
+});
+
+it('gives the model one line per complete player-game before the day, and only to the server', async () => {
+  const rows = async (since, before) => parseRows((await db.query('select nba_model_rows($1, $2) csv', [since, before])).rows[0].csv);
+  const all = await rows('2026-12-01', '2026-12-24');
+  expect(new Set(all.map(r => r.team))).toEqual(new Set((await db.query("select distinct team from nba_complete_player_games where game_date < '2026-12-24'")).rows.map(r => r.team)));
+  for (const partial of ['MIL', 'GSW']) expect(all.map(r => r.team)).not.toContain(partial);
+  expect(all.find(r => r.team === 'NYK')).toMatchObject({ date: DAY, opponent: 'UTA', home: true, minutes: 48, pts: 22, reb: 5, ast: 4, tov: 2, stl: 1, blk: 0 });
+  expect(await rows('2026-10-01', DAY)).toEqual((await rows('2026-10-01', '2026-12-24')).filter(r => r.date < DAY));
+  await db.exec('set role anon');
+  try { await expect(db.query("select nba_model_rows('2026-12-01', '2026-12-24')")).rejects.toThrow(); } finally { await db.exec('reset role'); }
+});
+
+it('adds turnovers, steals and blocks at the end of each game of the board', async () => {
+  const { rows } = await db.query("select games from nba_recent_player_games(array['NYK'], 5)");
+  expect(rows[0].games[0].slice(9)).toEqual(['NYK', '0022600001', 2, 1, 0]);
+});
+
+it('keeps game lines append-only, taken before tip-off and private', async () => {
+  const insert = fetched => db.query(`insert into nba_game_lines(event_id,fetched_at,commence_time,home,visitor,books) values('e',$1,'2026-12-25T00:00:00Z','A','B','[{"key":"x"}]')`, [fetched]);
+  await db.exec('set role service_role');
+  try {
+    await insert('2026-12-24T17:00:00Z');
+    await expect(insert('2026-12-25T01:00:00Z')).rejects.toThrow();
+    await expect(db.exec("update nba_game_lines set home = 'C'")).rejects.toThrow();
+    await expect(db.exec('delete from nba_game_lines')).rejects.toThrow();
+  } finally { await db.exec('reset role'); }
+  await db.exec('set role anon');
+  try { await expect(db.exec('select * from nba_game_lines')).rejects.toThrow(); } finally { await db.exec('reset role'); }
 });
