@@ -9,7 +9,7 @@
 </script>
 
 {#if compact}
-  <button type="button" class="compact" lang={other.id} aria-label={other.id === 'en' ? 'Switch to English' : 'Cambiar a español'} on:click={() => changeLanguage(other.id)}><Languages size={17} aria-hidden="true" /><span>{other.id.toUpperCase()}</span></button>
+  <button type="button" class="compact" lang={other.id} aria-label={other.id === 'en' ? 'EN, switch to English' : 'ES, cambiar a español'} on:click={() => changeLanguage(other.id)}><Languages size={17} aria-hidden="true" /><span>{other.id.toUpperCase()}</span></button>
 {:else}
   <div class="both" role="group" aria-label={tr('Idioma')}>
     {#each LOCALES as l}
