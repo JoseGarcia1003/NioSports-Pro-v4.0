@@ -11,8 +11,10 @@ const SPORTS = { nba: 'NBA', football: msg('Fútbol') };
 export function modelLabel(id) {
   if (!id) return '—';
   const [name, version = ''] = String(id).split('@');
-  const v = version.replace(/^reading-/, '');
-  return `${tr(MODELS[name] ?? name)}${v ? ` · ${v.startsWith('v') ? v : `v${v}`}` : ''}`;
+  // Editions chosen by the rules and confirmed by the model: "reading-model-v2".
+  const both = name === 'reading' && version.startsWith('reading-model-');
+  const v = version.replace(/^reading-(model-)?/, '');
+  return `${both ? tr('Lectura por reglas confirmada por el modelo') : tr(MODELS[name] ?? name)}${v ? ` · ${v.startsWith('v') ? v : `v${v}`}` : ''}`;
 }
 export const marketLabel = m => tr(MARKETS[m] ?? m);
 export const sportLabel = s => tr(SPORTS[s] ?? s);
