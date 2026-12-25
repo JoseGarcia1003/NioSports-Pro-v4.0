@@ -1,10 +1,11 @@
 // NBA game totals from The Odds API, cached so the free plan (500 credits/month)
-// is never spent per visitor. One refresh costs 1 credit (1 market x 1 region);
-// with a 6 h TTL that is at most ~120 credits per month. The cache lives in Supabase.
+// is never spent per visitor. One refresh costs 3 credits (winner, spread and total,
+// one region); with a 12 h TTL that is at most ~190 credits per month, which leaves
+// room for ~225 of player points. The cache lives in Supabase.
 
 export const TOTALS_KEY = 'niosports:odds:nba:totals:v1';
 const LOCK_KEY = `${TOTALS_KEY}:lock`;
-export const TOTALS_TTL_SECONDS = 6 * 3600;
+export const TOTALS_TTL_SECONDS = 12 * 3600;
 export const EMPTY_TTL_SECONDS = 3600;
 export const DIAG_KEY = 'niosports:odds:nba:last-error:v1';
 const ODDS_URL = 'https://api.the-odds-api.com/v4/sports/basketball_nba/odds';
@@ -20,8 +21,34 @@ export function normalizeTotals(events) {
       if (!Number.isFinite(over.price) || !Number.isFinite(under.price)) return null;
       return { key: book.key, title: book.title, lastUpdate: market.last_update || book.last_update || null, point: over.point, over: over.price, under: under.price };
     }).filter(Boolean);
-    return { id: event.id, commenceTime: event.commence_time, home: event.home_team, away: event.away_team, books, consensus: median(books.map(b => b.point)) };
+    return { id: event.id, commenceTime: event.commence_time, home: event.home_team, away: event.away_team, books, consensus: median(books.map(b => b.point)), ...consensusGame(gameBooks(event)) };
   });
+}
+
+/** Winner prices, spread and total of each bookmaker, from the home side. */
+function gameBooks(event) {
+  return (event.bookmakers || []).map(book => {
+    const outcome = (key, name) => (book.markets || []).find(m => m.key === key)?.outcomes?.find(o => o.name === name);
+    const [h, v, sh, sv, over, under] = [outcome('h2h', event.home_team), outcome('h2h', event.away_team), outcome('spreads', event.home_team), outcome('spreads', event.away_team), outcome('totals', 'Over'), outcome('totals', 'Under')];
+    const priced = (...o) => o.every(x => Number.isFinite(x?.price));
+    return { key: book.key, title: book.title,
+      ...(priced(h, v) && { winner: { home: h.price, visitor: v.price } }),
+      ...(priced(sh, sv) && Number.isFinite(sh.point) && sh.point === -sv.point && { spread: { point: sh.point, home: sh.price, visitor: sv.price } }),
+      ...(priced(over, under) && Number.isFinite(over.point) && over.point === under.point && { total: { point: over.point, over: over.price, under: under.price } }) };
+  }).filter(b => b.winner || b.spread || b.total);
+}
+
+/** Median spread and home winning chance across books, without their margin. */
+function consensusGame(books) {
+  const chances = books.filter(b => b.winner).map(b => (1 / b.winner.home) / (1 / b.winner.home + 1 / b.winner.visitor));
+  return { homeChance: median(chances), spread: median(books.filter(b => b.spread).map(b => b.spread.point)) };
+}
+
+/** Rows for nba_game_lines: only games that had not started. */
+export function gameLineRecords(events, fetchedAt) {
+  return events.filter(e => Date.parse(e.commence_time) > Date.parse(fetchedAt))
+    .map(e => ({ event_id: e.id, fetched_at: fetchedAt, commence_time: e.commence_time, home: e.home_team, visitor: e.away_team, books: gameBooks(e) }))
+    .filter(r => r.books.length);
 }
 
 export function median(values) {
@@ -44,7 +71,7 @@ export async function getNbaTotals({ store, apiKey, fetchImpl = fetch, now = Dat
   try { cached = await store.get(TOTALS_KEY); } catch { return { ok: false, reason: 'cache_unavailable' }; }
   const age = cached ? now - Date.parse(cached.fetchedAt) : Infinity;
   // A copy with no game still to start is useless for today's lines: refresh it
-  // after an hour instead of waiting for the full TTL (≤ 1 extra credit/hour).
+  // after an hour instead of waiting for the full TTL.
   const upcoming = cached && Array.isArray(cached.events) && cached.events.some(e => Date.parse(e.commenceTime) > now);
   if (cached && age < (upcoming ? TOTALS_TTL_SECONDS : EMPTY_TTL_SECONDS) * 1000) return { ok: true, ...cached, cached: true };
 
@@ -53,20 +80,23 @@ export async function getNbaTotals({ store, apiKey, fetchImpl = fetch, now = Dat
   if (!gotLock) return cached ? { ok: true, ...cached, cached: true, stale: true } : { ok: false, reason: 'refreshing' };
 
   try {
-    const url = `${ODDS_URL}?${new URLSearchParams({ apiKey, regions: 'us', markets: 'totals', oddsFormat: 'decimal', dateFormat: 'iso' })}`;
+    const url = `${ODDS_URL}?${new URLSearchParams({ apiKey, regions: 'us', markets: 'h2h,spreads,totals', oddsFormat: 'decimal', dateFormat: 'iso' })}`;
     const res = await fetchImpl(url, { signal: AbortSignal.timeout(8000) });
     const remaining = Number(res.headers.get('x-requests-remaining'));
     if (!res.ok) {
       await store.put(DIAG_KEY, { market: 'totals', at: new Date(now).toISOString(), upstreamStatus: res.status, quotaRemaining: Number.isFinite(remaining) ? remaining : null }).catch(() => {});
       return cached ? { ok: true, ...cached, cached: true, stale: true } : { ok: false, reason: 'upstream_error', upstreamStatus: res.status };
     }
+    const raw = await res.json();
     const payload = {
       source: 'The Odds API',
       fetchedAt: new Date(now).toISOString(),
       quotaRemaining: Number.isFinite(remaining) ? remaining : null,
-      events: normalizeTotals(await res.json())
+      events: normalizeTotals(raw)
     };
     await store.put(TOTALS_KEY, payload);
+    // Permanent copy of what was just bought; losing it must not hide the lines.
+    await store.archiveGameLines?.(gameLineRecords(raw, payload.fetchedAt)).catch(e => console.error('[odds] archive failed', e?.message));
     return { ok: true, ...payload, cached: false };
   } catch {
     return cached ? { ok: true, ...cached, cached: true, stale: true } : { ok: false, reason: 'network_error' };
@@ -94,6 +124,11 @@ export function supabaseStore(db) {
       const { error } = await db.from('nba_player_lines').upsert(rows, { onConflict: 'event_id,market,player_key,fetched_at', ignoreDuplicates: true });
       if (error) throw error;
     },
+    async archiveGameLines(rows) {
+      if (!rows.length) return;
+      const { error } = await db.from('nba_game_lines').upsert(rows, { onConflict: 'event_id,fetched_at', ignoreDuplicates: true });
+      if (error) throw error;
+    },
     async lock(key, seconds) {
       const { data, error } = await db.rpc('try_provider_lock', { p_key: key, p_seconds: seconds });
       if (error) throw error;
@@ -115,7 +150,7 @@ export const PROPS_KEY = 'niosports:odds:nba:player-points:v1';
 const PROPS_LOCK = `${PROPS_KEY}:lock`;
 export const PROPS_WINDOW_HOURS = 20;
 export const PROPS_REFETCH_HOURS = 24;
-export const QUOTA_RESERVE = 150;
+export const QUOTA_RESERVE = 60;
 const EVENT_URL = id => `https://api.the-odds-api.com/v4/sports/basketball_nba/events/${encodeURIComponent(id)}/odds`;
 
 export { playerKey } from '$lib/product/teams.js';

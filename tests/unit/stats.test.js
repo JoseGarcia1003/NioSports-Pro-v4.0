@@ -2,9 +2,6 @@
 import { it, expect } from 'vitest';
 import { countPmf, lineProbabilities, quantile, wilson } from '../../src/lib/stats/distributions.js';
 import { scoreForecasts, fitPlatt, applyPlatt } from '../../src/lib/stats/calibration.js';
-import { pointsDistribution, probabilityFor, MODEL } from '../../src/lib/models/nba-points.js';
-
-const day = (i) => new Date(Date.UTC(2026, 0, 1) + i * 86400e3).toISOString().slice(0, 10);
 
 it('count distributions are proper and match known values', () => {
   const pois = countPmf(3, 3, 60);
@@ -47,28 +44,4 @@ it('Platt fitting recovers a known distortion', () => {
   const c = fitPlatt(rows);
   expect(c.b).toBeGreaterThan(0.4); expect(c.b).toBeLessThan(0.6);
   expect(applyPlatt(0.5, null)).toBe(0.5);
-});
-
-it('the model never uses the game it predicts or any later game (no leakage)', () => {
-  const hist = Array.from({ length: 30 }, (_, i) => ({ date: day(30 - i), pts: 20, minutes: 30 }));
-  const withFuture = [{ date: day(40), pts: 90, minutes: 30 }, { date: day(31), pts: 90, minutes: 30 }, ...hist];
-  const a = pointsDistribution(hist, day(31)), b = pointsDistribution(withFuture, day(31));
-  expect(b.mean).toBe(a.mean); expect(b.games).toBe(30);
-});
-
-it('ignores did-not-play games and needs a minimum history', () => {
-  const hist = Array.from({ length: 4 }, (_, i) => ({ date: day(10 - i), pts: 15, minutes: 25 }));
-  expect(pointsDistribution(hist, day(11))).toBeNull();
-  const dnp = [...hist, { date: day(5), pts: 0, minutes: 0 }, { date: day(4), pts: 0, minutes: 0 }];
-  expect(pointsDistribution(dnp, day(11))).toBeNull();
-});
-
-it('returns a probability, a push share for integer lines and an 80 % interval', () => {
-  const hist = Array.from({ length: 20 }, (_, i) => ({ date: day(20 - i), pts: [18, 22, 25, 19, 30][i % 5], minutes: 34 }));
-  const d = pointsDistribution(hist, day(21));
-  const over = probabilityFor(d, 22.5, 'over'), under = probabilityFor(d, 22.5, 'under');
-  expect(over.p + under.p).toBeCloseTo(1, 3);
-  expect(probabilityFor(d, 22, 'over').push).toBeGreaterThan(0);
-  expect(d.interval80[0]).toBeLessThan(d.mean); expect(d.interval80[1]).toBeGreaterThan(d.mean);
-  expect(over.model).toBe(`${MODEL.id}@${MODEL.version}`);
 });

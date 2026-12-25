@@ -1,5 +1,5 @@
 // Pure prop analytics over a player's newest-first game list.
-// Game tuple from the API: [date, opponent, isHome, minutes, pts, reb, ast, fg3m, season, team]
+// Game tuple from the API: [date, opponent, isHome, minutes, pts, reb, ast, fg3m, season, team, game id, tov, stl, blk]
 
 import { msg } from '$lib/i18n';
 export const STATS = {
@@ -7,6 +7,9 @@ export const STATS = {
   reb: { label: msg('Rebotes'), short: 'REB', value: g => g[5] },
   ast: { label: msg('Asistencias'), short: 'AST', value: g => g[6] },
   fg3m: { label: msg('Triples'), short: '3PM', value: g => g[7] },
+  tov: { label: msg('Pérdidas'), short: 'TOV', value: g => g[8] },
+  stl: { label: msg('Robos'), short: 'STL', value: g => g[9] },
+  blk: { label: msg('Tapones'), short: 'BLK', value: g => g[10] },
   pra: { label: 'Pts + Reb + Ast', short: 'PRA', value: g => g[4] + g[5] + g[6] },
   pr: { label: 'Pts + Reb', short: 'P+R', value: g => g[4] + g[5] },
   pa: { label: 'Pts + Ast', short: 'P+A', value: g => g[4] + g[6] },
@@ -14,7 +17,7 @@ export const STATS = {
 };
 
 export function toGame(t) {
-  return { date: t[0], opponent: t[1], home: t[2], minutes: Number(t[3]), season: t[8], team: t[9], gameId: t[10] ?? null, raw: [t[0], t[1], t[2], Number(t[3]), Number(t[4]), Number(t[5]), Number(t[6]), Number(t[7])] };
+  return { date: t[0], opponent: t[1], home: t[2], minutes: Number(t[3]), season: t[8], team: t[9], gameId: t[10] ?? null, raw: [t[0], t[1], t[2], Number(t[3]), Number(t[4]), Number(t[5]), Number(t[6]), Number(t[7]), Number(t[11]), Number(t[12]), Number(t[13])] };
 }
 
 export function statValue(game, stat) {
@@ -74,7 +77,7 @@ const DEFENSE_FIELDS = { pts: ['pts'], reb: ['reb'], ast: ['ast'], fg3m: ['fg3m'
  * @param {Record<string, {games:number, pts:number, reb:number, ast:number, fg3m:number}>} defense
  */
 export function defenseFor(defense, team, stat) {
-  if (!defense?.[team]) return null;
+  if (!defense?.[team] || !DEFENSE_FIELDS[stat]) return null; // no source for that statistic
   const value = t => DEFENSE_FIELDS[stat].reduce((s, f) => s + Number(defense[t][f]), 0);
   const ordered = Object.keys(defense).sort((a, b) => value(b) - value(a));
   return { value: value(team), rank: ordered.indexOf(team) + 1, of: ordered.length, games: defense[team].games };
@@ -89,7 +92,7 @@ export const POSITION_LABEL = { G: msg('bases y escoltas'), F: msg('aleros'), C:
  */
 export function defenseForPosition(byPosition, team, position, stat) {
   const pos = typeof position === 'string' ? position.charAt(0) : null;
-  if (!pos || !byPosition?.[team]?.[pos]) return null;
+  if (!pos || !byPosition?.[team]?.[pos] || !DEFENSE_FIELDS[stat]) return null;
   const teams = Object.keys(byPosition).filter(t => byPosition[t][pos]);
   const value = t => DEFENSE_FIELDS[stat].reduce((s, f) => s + Number(byPosition[t][pos][f]), 0);
   const ordered = teams.sort((a, b) => value(b) - value(a));

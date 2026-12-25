@@ -11,13 +11,13 @@ const player = (id, gameId, name = `P${id}`) => ({ id, name, team: 'BOS', opp: '
 import { distributionFor } from '../../src/lib/models/nba-props-model.js';
 const forecast = mean => ({ pts: { ...distributionFor(mean, { a: 1, b: 0 }), calibration: null, games: 40 } });
 const forecasts = { get: () => forecast(30) };
-const market = { p1: { consensus: 25.5, books: [{}, {}] }, p2: { consensus: 25.5, books: [{}] }, 'luka doncic': { consensus: 25.5, books: [{}] } };
+const market = { p1: { consensus: 25.5, books: [{}, {}, {}] }, p2: { consensus: 25.5, books: [{}, {}, {}] }, 'luka doncic': { consensus: 25.5, books: [{}, {}, {}] } };
 
 describe('daily signals', () => {
   it('keeps only clearly favourable readings against a market line, before tip-off', () => {
     const out = buildSignals({ players: [player(1, 1), player(2, 2)], market, games, defense, forecasts, now });
     expect(out).toHaveLength(1);
-    expect(out[0]).toMatchObject({ playerId: 1, side: 'over', line: 25.5, books: 2, stat: 'pts' });
+    expect(out[0]).toMatchObject({ playerId: 1, side: 'over', line: 25.5, books: 3, stat: 'pts' });
     expect(out[0].favour).toBeGreaterThanOrEqual(3);
     expect(out[0].findings.every(f => f.weight !== 0)).toBe(true);
   });
@@ -27,11 +27,16 @@ describe('daily signals', () => {
     expect(buildSignals({ players: [player(3, 1, 'Luka Dončić')], market, games, defense, forecasts, now })).toHaveLength(1);
   });
 
+  it('needs several sportsbooks: one alone can be an outlier', () => {
+    const few = { p1: { consensus: 25.5, books: [{}, {}] } };
+    expect(buildSignals({ players: [player(1, 1)], market: few, games, defense, forecasts, now })).toEqual([]);
+  });
+
   it('never publishes a reading the model contradicts or cannot price', () => {
     const run = f => buildSignals({ players: [player(1, 1)], market, games, defense, forecasts: f, now });
     expect(run(new Map([[1, forecast(22)]]))).toEqual([]);
     expect(run(new Map())).toEqual([]);
-    expect(run(new Map([[1, forecast(30)]]))[0].model).toMatchObject({ model: 'nba-props@1.1.0', mean: 30 });
+    expect(run(new Map([[1, forecast(30)]]))[0].model).toMatchObject({ model: 'nba-props@2.0.0', mean: 30 });
   });
 
   it('orders by model probability', () => {

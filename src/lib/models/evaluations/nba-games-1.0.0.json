@@ -1,0 +1,471 @@
+{
+ "model": "nba-games@1.0.0",
+ "evaluatedAt": "2026-12-25",
+ "cuts": [
+  "2026-10-01"
+ ],
+ "protocol": "Cada partido se predice solo con partidos anteriores. El método se fijó con partidos de 2021-22 a 2024-25 y los coeficientes, con partidos anteriores a esta temporada.",
+ "dataset": {
+  "source": "public.nba_results (balldontlie)",
+  "trainedOn": 1661
+ },
+ "test": {
+  "from": "2026-10-26",
+  "to": "2026-12-23",
+  "n": 404,
+  "winner": {
+   "n": 404,
+   "accuracy": 0.6534653465,
+   "betterRecordAccuracy": 0.6349009901,
+   "brier": 0.2204217499,
+   "homeRateBrier": 0.2520049505,
+   "gainOverHomeRate": {
+    "mean": 0.03158320062,
+    "low": 0.01719191377,
+    "high": 0.04736738537
+   },
+   "homeWins": 0.504950495,
+   "meanP": 0.5331632128,
+   "reliability": [
+    {
+     "bin": "0-0.2",
+     "n": 17,
+     "meanP": 0.1571296091,
+     "observed": 0.2352941176
+    },
+    {
+     "bin": "0.2-0.4",
+     "n": 94,
+     "meanP": 0.317806022,
+     "observed": 0.3191489362
+    },
+    {
+     "bin": "0.4-0.6",
+     "n": 129,
+     "meanP": 0.4981175388,
+     "observed": 0.4651162791
+    },
+    {
+     "bin": "0.6-0.8",
+     "n": 128,
+     "meanP": 0.6888093819,
+     "observed": 0.6171875
+    },
+    {
+     "bin": "0.8-1",
+     "n": 36,
+     "meanP": 0.8452279211,
+     "observed": 0.8611111111
+    }
+   ]
+  },
+  "markets": {
+   "game": {
+    "margin": {
+     "n": 404,
+     "mae": 11.2312642,
+     "leagueAverageMae": 12.31814755,
+     "gainOverLeagueAverage": {
+      "mean": 1.086883345,
+      "low": 0.4933070731,
+      "high": 1.712677134
+     },
+     "coverage80": 0.797029703
+    },
+    "total": {
+     "n": 404,
+     "mae": 14.6378669,
+     "leagueAverageMae": 14.82496126,
+     "gainOverLeagueAverage": {
+      "mean": 0.1870943649,
+      "low": -0.3135917362,
+      "high": 0.7161960029
+     },
+     "coverage80": 0.8143564356,
+     "lastTenMae": 14.78254653,
+     "brier": 0.2438850793,
+     "skillVsBaseRate": 0.02328678442,
+     "lastTenBrier": 0.2502977613,
+     "overRate": 0.4826732673,
+     "meanP": 0.5423995675,
+     "accuracy": 0.5594059406
+    },
+    "home": {
+     "n": 404,
+     "mae": 9.489385691,
+     "leagueAverageMae": 9.690796322,
+     "gainOverLeagueAverage": {
+      "mean": 0.2014106313,
+      "low": -0.1682935338,
+      "high": 0.5812872164
+     },
+     "coverage80": 0.8267326733,
+     "lastTenMae": 9.846193816,
+     "brier": 0.2199751905,
+     "skillVsBaseRate": 0.1200776733,
+     "lastTenBrier": 0.2492728317,
+     "overRate": 0.5024752475,
+     "meanP": 0.5355862702,
+     "accuracy": 0.6485148515
+    },
+    "visitor": {
+     "n": 404,
+     "mae": 9.328845253,
+     "leagueAverageMae": 9.713466842,
+     "gainOverLeagueAverage": {
+      "mean": 0.3846215883,
+      "low": 0.04445347342,
+      "high": 0.7310524617
+     },
+     "coverage80": 0.8267326733,
+     "lastTenMae": 9.777866179,
+     "brier": 0.2133002944,
+     "skillVsBaseRate": 0.1420680438,
+     "lastTenBrier": 0.248400847,
+     "overRate": 0.4628712871,
+     "meanP": 0.5014359861,
+     "accuracy": 0.6559405941
+    }
+   },
+   "h1": {
+    "margin": {
+     "n": 404,
+     "mae": 8.930243078,
+     "leagueAverageMae": 9.28835857,
+     "gainOverLeagueAverage": {
+      "mean": 0.3581154915,
+      "low": -0.1098340134,
+      "high": 0.8077366729
+     },
+     "coverage80": 0.8118811881
+    },
+    "total": {
+     "n": 404,
+     "mae": 9.61447543,
+     "leagueAverageMae": 9.557235975,
+     "gainOverLeagueAverage": {
+      "mean": -0.05723945423,
+      "low": -0.350147516,
+      "high": 0.2243843203
+     },
+     "coverage80": 0.8267326733,
+     "lastTenMae": 9.705874377,
+     "brier": 0.2431299061,
+     "skillVsBaseRate": 0.02662159669,
+     "lastTenBrier": 0.2484406605,
+     "overRate": 0.4851485149,
+     "meanP": 0.5387636285,
+     "accuracy": 0.5618811881
+    },
+    "home": {
+     "n": 404,
+     "mae": 6.773081403,
+     "leagueAverageMae": 6.705840667,
+     "gainOverLeagueAverage": {
+      "mean": -0.06724073625,
+      "low": -0.3239224023,
+      "high": 0.1892104485
+     },
+     "coverage80": 0.8069306931,
+     "lastTenMae": 6.991485934,
+     "brier": 0.230805019,
+     "skillVsBaseRate": 0.07532960294,
+     "lastTenBrier": 0.2500931297,
+     "overRate": 0.4801980198,
+     "meanP": 0.5197831615,
+     "accuracy": 0.6163366337
+    },
+    "visitor": {
+     "n": 404,
+     "mae": 6.385738863,
+     "leagueAverageMae": 6.631837533,
+     "gainOverLeagueAverage": {
+      "mean": 0.2460986703,
+      "low": -0.006267889075,
+      "high": 0.5087543744
+     },
+     "coverage80": 0.8316831683,
+     "lastTenMae": 6.762191576,
+     "brier": 0.2247514065,
+     "skillVsBaseRate": 0.09920620868,
+     "lastTenBrier": 0.2486951099,
+     "overRate": 0.4777227723,
+     "meanP": 0.52676296,
+     "accuracy": 0.6287128713
+    }
+   },
+   "q1": {
+    "margin": {
+     "n": 404,
+     "mae": 7.170359727,
+     "leagueAverageMae": 7.087424155,
+     "gainOverLeagueAverage": {
+      "mean": -0.08293557176,
+      "low": -0.2786788712,
+      "high": 0.1180933752
+     },
+     "coverage80": 0.8094059406
+    },
+    "total": {
+     "n": 404,
+     "mae": 6.72462559,
+     "leagueAverageMae": 6.600917669,
+     "gainOverLeagueAverage": {
+      "mean": -0.1237079205,
+      "low": -0.2977699074,
+      "high": 0.04753906889
+     },
+     "coverage80": 0.8193069307,
+     "lastTenMae": 6.862373735,
+     "brier": 0.2460508973,
+     "skillVsBaseRate": 0.01104601912,
+     "lastTenBrier": 0.2502688933,
+     "overRate": 0.4653465347,
+     "meanP": 0.5401859019,
+     "accuracy": 0.5693069307
+    },
+    "home": {
+     "n": 404,
+     "mae": 4.932465609,
+     "leagueAverageMae": 4.806762129,
+     "gainOverLeagueAverage": {
+      "mean": -0.1257034791,
+      "low": -0.2276525332,
+      "high": -0.02492017518
+     },
+     "coverage80": 0.8242574257,
+     "lastTenMae": 5.101636414,
+     "brier": 0.2380399203,
+     "skillVsBaseRate": 0.04725658725,
+     "lastTenBrier": 0.2540646682,
+     "overRate": 0.4876237624,
+     "meanP": 0.5222059947,
+     "accuracy": 0.5891089109
+    },
+    "visitor": {
+     "n": 404,
+     "mae": 4.884037788,
+     "leagueAverageMae": 4.933594304,
+     "gainOverLeagueAverage": {
+      "mean": 0.04955651621,
+      "low": -0.08732063173,
+      "high": 0.1809006615
+     },
+     "coverage80": 0.8193069307,
+     "lastTenMae": 4.951856436,
+     "brier": 0.2365460972,
+     "skillVsBaseRate": 0.04856926484,
+     "lastTenBrier": 0.2478521524,
+     "overRate": 0.4628712871,
+     "meanP": 0.5167307425,
+     "accuracy": 0.5816831683
+    }
+   },
+   "q2": {
+    "margin": {
+     "n": 404,
+     "mae": 6.677618024,
+     "leagueAverageMae": 6.950678963,
+     "gainOverLeagueAverage": {
+      "mean": 0.2730609391,
+      "low": 0.01083100926,
+      "high": 0.5388037632
+     },
+     "coverage80": 0.8292079208
+    },
+    "total": {
+     "n": 404,
+     "mae": 6.659548637,
+     "leagueAverageMae": 6.697929982,
+     "gainOverLeagueAverage": {
+      "mean": 0.03838134534,
+      "low": -0.0911326588,
+      "high": 0.1650399929
+     },
+     "coverage80": 0.8366336634,
+     "lastTenMae": 6.724311399,
+     "brier": 0.2365847766,
+     "skillVsBaseRate": 0.05217425383,
+     "lastTenBrier": 0.2493382747,
+     "overRate": 0.4801980198,
+     "meanP": 0.5182405407,
+     "accuracy": 0.5767326733
+    },
+    "home": {
+     "n": 404,
+     "mae": 4.681067976,
+     "leagueAverageMae": 4.785562142,
+     "gainOverLeagueAverage": {
+      "mean": 0.1044941658,
+      "low": -0.0213269035,
+      "high": 0.226591729
+     },
+     "coverage80": 0.8267326733,
+     "lastTenMae": 5.031410105,
+     "brier": 0.2206311866,
+     "skillVsBaseRate": 0.1132156286,
+     "lastTenBrier": 0.2556878709,
+     "overRate": 0.4653465347,
+     "meanP": 0.4978617437,
+     "accuracy": 0.6410891089
+    },
+    "visitor": {
+     "n": 404,
+     "mae": 4.649944706,
+     "leagueAverageMae": 4.757865142,
+     "gainOverLeagueAverage": {
+      "mean": 0.1079204363,
+      "low": -0.0117228445,
+      "high": 0.2339236015
+     },
+     "coverage80": 0.853960396,
+     "lastTenMae": 4.884515952,
+     "brier": 0.230793902,
+     "skillVsBaseRate": 0.07407866884,
+     "lastTenBrier": 0.2559273946,
+     "overRate": 0.4727722772,
+     "meanP": 0.5023599444,
+     "accuracy": 0.6188118812
+    }
+   },
+   "q3": {
+    "margin": {
+     "n": 404,
+     "mae": 6.824432047,
+     "leagueAverageMae": 6.939969046,
+     "gainOverLeagueAverage": {
+      "mean": 0.1155369987,
+      "low": -0.05411387096,
+      "high": 0.2906244477
+     },
+     "coverage80": 0.8316831683
+    },
+    "total": {
+     "n": 404,
+     "mae": 6.930067706,
+     "leagueAverageMae": 6.878929774,
+     "gainOverLeagueAverage": {
+      "mean": -0.05113793162,
+      "low": -0.2065708033,
+      "high": 0.1051487872
+     },
+     "coverage80": 0.8094059406,
+     "lastTenMae": 6.896214246,
+     "brier": 0.245735439,
+     "skillVsBaseRate": 0.01587644671,
+     "lastTenBrier": 0.2525727207,
+     "overRate": 0.4826732673,
+     "meanP": 0.522474806,
+     "accuracy": 0.5618811881
+    },
+    "home": {
+     "n": 404,
+     "mae": 4.862032852,
+     "leagueAverageMae": 4.871397125,
+     "gainOverLeagueAverage": {
+      "mean": 0.009364273431,
+      "low": -0.1259611894,
+      "high": 0.1477847706
+     },
+     "coverage80": 0.8143564356,
+     "lastTenMae": 5.066593981,
+     "brier": 0.2277004561,
+     "skillVsBaseRate": 0.08899723873,
+     "lastTenBrier": 0.2550678187,
+     "overRate": 0.4925742574,
+     "meanP": 0.523615772,
+     "accuracy": 0.6410891089
+    },
+    "visitor": {
+     "n": 404,
+     "mae": 4.887605783,
+     "leagueAverageMae": 4.79521847,
+     "gainOverLeagueAverage": {
+      "mean": -0.0923873131,
+      "low": -0.2145541455,
+      "high": 0.03325718298
+     },
+     "coverage80": 0.8217821782,
+     "lastTenMae": 5.06541038,
+     "brier": 0.2390046314,
+     "skillVsBaseRate": 0.03936712162,
+     "lastTenBrier": 0.2468466924,
+     "overRate": 0.4653465347,
+     "meanP": 0.4856492481,
+     "accuracy": 0.5792079208
+    }
+   },
+   "q4": {
+    "margin": {
+     "n": 404,
+     "mae": 5.993621563,
+     "leagueAverageMae": 6.054509884,
+     "gainOverLeagueAverage": {
+      "mean": 0.06088832067,
+      "low": -0.09601531009,
+      "high": 0.2180832824
+     },
+     "coverage80": 0.8366336634
+    },
+    "total": {
+     "n": 404,
+     "mae": 6.97657889,
+     "leagueAverageMae": 7.078552949,
+     "gainOverLeagueAverage": {
+      "mean": 0.1019740591,
+      "low": -0.05456137345,
+      "high": 0.2648645476
+     },
+     "coverage80": 0.8168316832,
+     "lastTenMae": 7.135718925,
+     "brier": 0.2385616347,
+     "skillVsBaseRate": 0.04178477252,
+     "lastTenBrier": 0.2502423732,
+     "overRate": 0.4678217822,
+     "meanP": 0.5192265028,
+     "accuracy": 0.5841584158
+    },
+    "home": {
+     "n": 404,
+     "mae": 4.439516199,
+     "leagueAverageMae": 4.446974018,
+     "gainOverLeagueAverage": {
+      "mean": 0.007457818914,
+      "low": -0.08926739065,
+      "high": 0.09990216358
+     },
+     "coverage80": 0.8663366337,
+     "lastTenMae": 4.766982948,
+     "brier": 0.2249889313,
+     "skillVsBaseRate": 0.09984573064,
+     "lastTenBrier": 0.2556255453,
+     "overRate": 0.5074257426,
+     "meanP": 0.5194105797,
+     "accuracy": 0.6410891089
+    },
+    "visitor": {
+     "n": 404,
+     "mae": 4.632845545,
+     "leagueAverageMae": 4.711491514,
+     "gainOverLeagueAverage": {
+      "mean": 0.07864596976,
+      "low": -0.008671144981,
+      "high": 0.1638693199
+     },
+     "coverage80": 0.8267326733,
+     "lastTenMae": 4.946426607,
+     "brier": 0.2250482721,
+     "skillVsBaseRate": 0.09661882019,
+     "lastTenBrier": 0.2543456674,
+     "overRate": 0.4702970297,
+     "meanP": 0.4906641369,
+     "accuracy": 0.6386138614
+    }
+   }
+  }
+ },
+ "limitations": [
+  "El modelo no conoce lesiones ni alineaciones: solo resultados y calendario.",
+  "Aún no se ha comparado con las líneas de las casas: no demuestra ventaja frente a ellas ni rentabilidad."
+ ]
+}

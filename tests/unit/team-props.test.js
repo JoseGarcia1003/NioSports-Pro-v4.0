@@ -19,7 +19,7 @@ describe('team props', () => {
   it('pairs a board game with the market total by nickname and start time', () => {
     const totals = { events: [{ home: 'Orlando Magic', away: 'Boston Celtics', commenceTime: '2026-11-02T23:00:00Z', consensus: 211.5, books: [{}, {}] }] };
     const game = { homeName: 'Orlando Magic', visitorName: 'Boston Celtics', datetime: '2026-11-02T23:30:00Z' };
-    expect(marketTotalFor(game, totals)).toEqual({ point: 211.5, books: 2 });
+    expect(marketTotalFor(game, totals)).toEqual({ point: 211.5, books: 2, spread: null, homeChance: null });
     expect(marketTotalFor({ ...game, datetime: '2026-11-04T23:30:00Z' }, totals)).toBeNull();
     expect(marketTotalFor({ homeName: 'LA Clippers', visitorName: 'Golden State Warriors', datetime: '2026-11-02T23:00:00Z' }, { events: [{ home: 'Los Angeles Clippers', away: 'Golden State Warriors', commenceTime: '2026-11-02T23:00:00Z', consensus: 220.5, books: [] }] })).toMatchObject({ point: 220.5 });
     expect(nickname('Portland Trail Blazers')).toBe('blazers');
