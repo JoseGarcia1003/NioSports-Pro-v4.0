@@ -68,6 +68,8 @@ Migraciones versionadas en `supabase/migrations/` con el mismo número de versi�
 
 `nba_results` (24/12/2026): resultados finales con puntos por cuarto de balldontlie. Los escribe `nba-results.js` desde la tarea diaria y, como máximo cada 15 minutos, al abrir Partidos o Estadísticas. Alimenta clasificación, puntos de equipo y previas; las estadísticas de jugadores siguen viniendo de `nba_player_games`. Toda consulta que pueda superar 1.000 filas debe pasar por `paged.js`.
 
+`nba_complete_player_games` (25/12/2026, vista solo para el servidor): partidos con los dos equipos guardados, al menos 235 minutos por equipo y los puntos del resultado final, si ya consta en `nba_results`. Props, modelo, señales, liquidación y estadísticas leen de esta vista, no de `nba_player_games`; así un envío hecho durante los partidos no los contamina. Las filas incompletas se conservan y el partido aparece solo cuando llega completo.
+
 ## 4. Modelo `nba-props@1.1.0`
 
 1. Medias ponderadas exponenciales (vidas medias de 3, 8, 20 y 60 partidos) de la estadística, los minutos y, en puntos y triples, el volumen de tiro.

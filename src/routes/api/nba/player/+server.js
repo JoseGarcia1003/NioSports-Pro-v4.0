@@ -7,13 +7,14 @@ import { rotationTeammates } from '$lib/server/nba-props.js';
 // plus rotation teammates of his current team and season with the games each
 // played (for "sin compañero"). The id travels as ?id= because dynamic /api/
 // segments collide with the legacy root api/ folder routing on Vercel.
+// Games saved while still being played are left out (view nba_complete_player_games).
 export async function GET({ url, request }) {
   await requireIdentity(request);
   const id = Number(url.searchParams.get('id'));
   if (!Number.isInteger(id) || id <= 0) return json({ error: 'invalid player' }, { status: 400 });
   const db = adminDatabase();
   const { data, error } = await db
-    .from('nba_player_games')
+    .from('nba_complete_player_games')
     .select('game_id, game_date, opponent, is_home, minutes, pts, reb, ast, fg3m, season, team')
     .eq('player_id', id)
     .order('game_date', { ascending: false })
@@ -27,7 +28,7 @@ export async function GET({ url, request }) {
   if (rows.length) {
     const scope = { team: rows[0].team, season: rows[0].season, gameIds: rows.filter(g => g.team === rows[0].team && g.season === rows[0].season).map(g => g.game_id) };
     const mates = await db
-      .from('nba_player_games')
+      .from('nba_complete_player_games')
       .select('player_id, player_name, game_id, minutes')
       .eq('team', scope.team)
       .in('game_id', scope.gameIds)
