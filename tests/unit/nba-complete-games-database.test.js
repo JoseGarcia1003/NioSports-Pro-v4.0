@@ -26,7 +26,7 @@ beforeAll(async () => {
   await db.exec('create role anon;create role authenticated;create role service_role bypassrls;alter default privileges grant all on tables to service_role;alter default privileges grant all on tables to anon;');
   for (const f of ['20261101210228_provider_cache', '20261101211742_nba_player_games', '20261101215102_nba_recent_player_games', '20261101220927_nba_team_allowed',
     '20261102012329_nba_players_positions', '20261102012743_nba_team_recent_games', '20261102173119_nba_season_stats', '20261224024348_nba_results',
-    '20261224030635_nba_model_inputs', '20261225001500_nba_complete_games']) await db.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
+    '20261224030635_nba_model_inputs', '20261225000340_nba_complete_games']) await db.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
   // Complete and equal to the final score.
   await side('0022600001', 'NYK', 'UTA', true, { pts: 110 }); await side('0022600001', 'UTA', 'NYK', false, { pts: 101 });
   await final(1, 'NYK', 'UTA', 110, 101);
