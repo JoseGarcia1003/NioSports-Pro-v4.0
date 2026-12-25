@@ -92,7 +92,7 @@
     {#if podium.length}
       {#key key}<ol class="podium" aria-label={tr('Líderes en {v}', { v: tr(col.title).toLowerCase() })}>
         {#each podium as p (p.id)}
-          <li style={`--team:${backdrop(p.team)}`}><div class="fig"><PlayerFigure name={p.name} team={p.team} decorative /></div><b>{formatStat(col, p[key])}</b><span class="lead-name"><strong>{p.name}</strong><small>{tr('{rank}º en {v}', { rank: p.rank, v: tr(col.title).toLowerCase() })}</small>{#if key !== 'gp'}<small>{tr('{n} partidos', { n: p.gp })}</small>{/if}</span></li>
+          <li style={`--team:${backdrop(p.team)}`}><div class="fig"><PlayerFigure name={p.name} team={p.team} decorative /></div><b>{formatStat(col, p[key])}</b><span class="lead-name"><strong><a href={`/sports/nba/jugador/${p.id}`}>{p.name}</a></strong><small>{tr('{rank}º en {v}', { rank: p.rank, v: tr(col.title).toLowerCase() })}</small>{#if key !== 'gp'}<small>{tr('{n} partidos', { n: p.gp })}</small>{/if}</span></li>
         {/each}
       </ol>{/key}
     {/if}
@@ -121,7 +121,7 @@
             <tr>
               <td class="rk">{r.rank}</td>
               <th class="name" scope="row">
-                <span class="team">{#if view === 'players'}<JerseyMark name={r.name} team={r.team} size={30} />{:else}<TeamMark team={r.team} size={32} />{/if}<span class="who">{r.name}</span></span>
+                <span class="team">{#if view === 'players'}<JerseyMark name={r.name} team={r.team} size={30} />{:else}<TeamMark team={r.team} size={32} />{/if}{#if view === 'players'}<a class="who" href={`/sports/nba/jugador/${r.id}`}>{r.name}</a>{:else}<span class="who">{r.name}</span>{/if}</span>
               </th>
               {#if view === 'players'}<td class="eq">{r.team}</td>{/if}
               {#each columns as c}<td class:active={c.key === key} class:pos={c.signed && r[c.key] > 0} class:neg={c.signed && r[c.key] < 0}>{formatStat(c, r[c.key])}</td>{/each}
@@ -163,6 +163,9 @@
   .podium li:first-child .fig { right: 0; width: 256px; }
   .podium b { font-family: var(--font-display); font-weight: 800; font-size: 72px; line-height: .8; }
   .podium li:first-child b { font-size: 108px; }
+  .who { display: inline-flex; align-items: center; min-height: 44px; }
+  a.who, .lead-name a { color: inherit; text-decoration: none; } a.who:hover, .lead-name a:hover { color: var(--nio-accent); }
+  .lead-name a { display: inline-block; }
   .lead-name { display: grid; gap: 2px; min-width: 0; max-width: 56%; }
   .podium strong { font-size: 17px; line-height: 1.25; font-weight: 600; }
   .podium small { font-size: 13px; color: rgba(255, 255, 255, .86); }

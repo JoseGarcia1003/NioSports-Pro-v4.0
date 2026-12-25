@@ -25,6 +25,8 @@
   const PUBLIC_ROUTES = ['/login', '/register', '/forgot-password'];
   // Open to visitors (with navigation): anyone must be able to audit the record.
   const OPEN_ROUTES = Object.keys(PUBLIC_PATHS);
+  // One page per player and per game: open too; their member parts ask for the account inside.
+  const isOpen = path => OPEN_ROUTES.includes(path) || /^\/sports\/nba\/(jugador|partido)\/\d+$/.test(path);
   let subscriptionUser = null;
 
   onMount(async () => {
@@ -62,7 +64,7 @@
     // Visitors see the public pages (PUBLIC_PATHS), the access screens and the
     // legal pages; the rest requires a session (the APIs enforce it too).
     const path = here;
-    const isPublic = path === '/' || path.startsWith('/legal/') || OPEN_ROUTES.includes(path) || PUBLIC_ROUTES.some(r => path.startsWith(r));
+    const isPublic = path === '/' || path.startsWith('/legal/') || isOpen(path) || PUBLIC_ROUTES.some(r => path.startsWith(r));
     // A wrong address keeps its error page instead of asking for an account.
     if (!$isAuthenticated && !isPublic && !$page.error) goto(`/login?next=${encodeURIComponent(path + $page.url.search)}`, { replaceState: true });
     if ($isAuthenticated && path === '/') goto('/today');
@@ -77,7 +79,7 @@
   }
 
   // Pages that render fully on the server without waiting for the session.
-  $: isServerPublic = here === '/' || here.startsWith('/legal/') || OPEN_ROUTES.includes(here) || PUBLIC_ROUTES.some(r => here.startsWith(r));
+  $: isServerPublic = here === '/' || here.startsWith('/legal/') || isOpen(here) || PUBLIC_ROUTES.some(r => here.startsWith(r));
   $: isPublicPage = PUBLIC_ROUTES.some(r => here.startsWith(r));
   $: isLandingPage = !$isAuthenticated && here === '/';
   $: showNav = !isPublicPage && !isLandingPage;
