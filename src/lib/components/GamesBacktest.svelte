@@ -7,6 +7,8 @@
   export let model;
   $: bt = model.backtest;
   $: win = bt.test.winner;
+  // The screens offer more periods (second half) than the model was tested on.
+  $: evaluated = PERIODS.filter(([period]) => bt.test.markets[period]);
   $: markets = [['margin', tr('Margen')], ['total', tr('Total')], ['home', tr('Puntos del local')], ['visitor', tr('Puntos del visitante')]];
   const date = d => day(d, { dateStyle: 'medium' });
   const verdict = g => (g.low > 0 ? tr('Mejora') : g.high < 0 ? tr('Peor') : tr('Sin diferencia clara'));
@@ -21,7 +23,7 @@
     <table>
       <thead><tr><th scope="col">{tr('Mercado')}</th><th scope="col">{tr('Error medio')}</th><th scope="col">{tr('Promedio de la liga')}</th><th scope="col">{tr('Cobertura 80 %')}</th><th scope="col">{tr('Frente al promedio')}</th></tr></thead>
       <tbody>
-        {#each PERIODS as [period, label]}
+        {#each evaluated as [period, label]}
           <tr class="group"><th scope="rowgroup" colspan="5">{tr(label)}</th></tr>
           {#each markets as [id, name]}{@const v = bt.test.markets[period][id]}<tr><th scope="row">{name}</th><td>{num(v.mae, 2, 2)}</td><td>{num(v.leagueAverageMae, 2, 2)}</td><td>{pct(v.coverage80)}</td><td>{verdict(v.gainOverLeagueAverage)}</td></tr>{/each}
         {/each}
