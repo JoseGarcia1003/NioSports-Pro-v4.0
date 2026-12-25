@@ -1,5 +1,5 @@
 // Interface state that is not a route: theme and notices.
-import { writable } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 import { browser } from '$app/environment';
 
 // ── Tema oscuro/claro ─────────────────────────────────────────────
@@ -18,10 +18,11 @@ export const theme = {
   set(value) {
     _theme.set(value);
     if (browser) {
-      localStorage.setItem('ns_theme', value);
       document.documentElement.setAttribute('data-theme', value);
+      localStorage.setItem('ns_theme', value);
     }
-  }
+  },
+  toggle() { theme.set(get(_theme) === 'dark' ? 'light' : 'dark'); }
 };
 
 // ── Toast notifications ───────────────────────────────────────────

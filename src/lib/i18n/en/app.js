@@ -149,6 +149,7 @@ export default {
   'Modelo de puntos NBA': 'NBA points model',
   'Modelo de props NBA': 'NBA props model',
   'Lectura por reglas': 'Rules-based reading',
+  'Lectura por reglas confirmada por el modelo': 'Rules-based reading confirmed by the model',
   'Puntos de jugador': 'Player points',
   'Puntos + rebotes + asistencias': 'Points + rebounds + assists',
   'Puntos de equipo': 'Team points',
