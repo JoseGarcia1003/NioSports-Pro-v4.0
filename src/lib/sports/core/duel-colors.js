@@ -7,7 +7,8 @@ export function lifted(color) {
   for (let i = 0; i < 12 && light(c) < 105; i++) c = c.map(x => x + (255 - x) * 0.12);
   return hex(c);
 }
-/** Text colour that reads on a club colour. */
-export const inkOn = color => (light(rgb(color)) > 150 ? '#14161a' : '#fff');
+const luminance = color => { const [r, g, b] = rgb(color).map(x => x / 255).map(x => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+/** Text colour that reads on a club colour: one of white or black always reaches 4.5:1 (WCAG AA). */
+export const inkOn = color => { const l = luminance(color); return 1.05 / (l + 0.05) >= (l + 0.05) / 0.05 ? '#ffffff' : '#000000'; };
 export const badgeStyle = color => `--team:${color};--team-ink:${inkOn(color)}`;
 export const pairStyle = (left, right) => `--v:${left};--h:${right};--vb:${lifted(left)};--hb:${lifted(right)}`;

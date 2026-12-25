@@ -20,6 +20,21 @@ async function boxScoresThrough(now) {
   return cached.through;
 }
 
+const WIKIPEDIA_DAYS = 3;
+/** Sports whose daily Wikipedia copy was stored in the last days. */
+async function wikipediaRuns(now) {
+  const { data, error } = await adminDatabase().from('ingest_runs').select('sport').eq('provider', 'wikipedia').in('status', ['ok', 'partial']).gte('started_at', new Date(now - WIKIPEDIA_DAYS * 86400e3).toISOString()).limit(20);
+  if (error) throw error;
+  return new Set((data ?? []).map(r => r.sport));
+}
+/** A feed read by the daily job is connected only while that job is storing it. */
+export function withRuns(sports, stored) {
+  return sports.map(s => (!stored.has(s.sport) ? s : { ...s, kinds: s.kinds.map(k => {
+    if (!k.providers.some(p => p.id === 'wikipedia')) return k;
+    return { ...k, state: 'live', providers: k.providers.map(p => (p.id === 'wikipedia' ? { ...p, state: 'live', label: 'Conectado y verificado' } : p)) };
+  }) }));
+}
+
 /** Applies the last delivery to the NBA box score feed. through: date, null (never) or undefined (unknown). */
 export function withDeliveries(sports, through, day) {
   const fresh = through !== undefined && freshness(SPORTS_CONFIG.nba.freshness.boxScores, through, day).usable;
@@ -32,7 +47,9 @@ export function withDeliveries(sports, through, day) {
 }
 
 export async function feedStatus(env, now = Date.now()) {
-  let through;
-  try { through = await withDeadline(boxScoresThrough(now), 1500, undefined); } catch { through = undefined; }
-  return withDeliveries(allReadiness(env), through, dayFor(0, now));
+  const [through, stored] = await Promise.all([
+    withDeadline(Promise.resolve().then(() => boxScoresThrough(now)), 1500, undefined).catch(() => undefined),
+    withDeadline(Promise.resolve().then(() => wikipediaRuns(now)), 1500, new Set()).catch(() => new Set())
+  ]);
+  return withRuns(withDeliveries(allReadiness(env), through, dayFor(0, now)), stored);
 }

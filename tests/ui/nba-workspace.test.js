@@ -5,9 +5,9 @@ import NbaWorkspace from '../../src/lib/components/NbaWorkspace.svelte';
 const game=(id,home,away)=>({id,status:'Final',home_team:{full_name:home,abbreviation:home.slice(0,3)},visitor_team:{full_name:away,abbreviation:away.slice(0,3)},home_team_score:102,visitor_team_score:99});
 const response=(data,source='balldontlie')=>new Response(JSON.stringify({data}),{headers:{'X-Data-Source':source}});
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
-// The calendar also asks for market totals; those get their own (unavailable) answer
+// The calendar also asks for market totals and team context; those get their own (unavailable) answer
 // so every assertion below still counts calendar requests only.
-const stubFetch=calendar=>vi.stubGlobal('fetch',(url,options)=>String(url).includes('/api/odds/')?Promise.resolve(new Response('{}',{status:503})):calendar(url,options));
+const stubFetch=calendar=>vi.stubGlobal('fetch',(url,options)=>/\/api\/(odds|nba\/context)/.test(String(url))?Promise.resolve(new Response('{}',{status:503})):calendar(url,options));
 describe('NBA calendar interactions',()=>{
  it('filters teams and selects another match without inventing detailed statistics',async()=>{
   stubFetch(vi.fn().mockResolvedValue(response([game(1,'Boston Celtics','Los Angeles Lakers'),game(2,'Miami Heat','New York Knicks')])));

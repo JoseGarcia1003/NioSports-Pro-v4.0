@@ -62,11 +62,12 @@
   $: here = appPath($page.url.pathname);
 
   $: if (browser && !$authLoading) {
-    // Visitors only see the landing, the access screens and the legal pages;
-    // every product screen requires a session (the APIs enforce it too).
+    // Visitors see the public pages (PUBLIC_PATHS), the access screens and the
+    // legal pages; the rest requires a session (the APIs enforce it too).
     const path = here;
     const isPublic = path === '/' || path.startsWith('/legal/') || OPEN_ROUTES.includes(path) || PUBLIC_ROUTES.some(r => path.startsWith(r));
-    if (!$isAuthenticated && !isPublic) goto(`/login?next=${encodeURIComponent(path + $page.url.search)}`, { replaceState: true });
+    // A wrong address keeps its error page instead of asking for an account.
+    if (!$isAuthenticated && !isPublic && !$page.error) goto(`/login?next=${encodeURIComponent(path + $page.url.search)}`, { replaceState: true });
     if ($isAuthenticated && path === '/') goto('/today');
     if ($isAuthenticated && path === '/login') goto(safeNext($page.url.searchParams.get('next')), { replaceState: true });
     if ($isAuthenticated && $authStore.userId !== subscriptionUser) {
@@ -83,7 +84,7 @@
   $: isPublicPage = PUBLIC_ROUTES.some(r => here.startsWith(r));
   $: isLandingPage = !$isAuthenticated && here === '/';
   $: showNav = !isPublicPage && !isLandingPage;
-  $: gate = $authLoading && !isServerPublic;
+  $: gate = $authLoading && !isServerPublic && !$page.error;
 </script>
 
 <PageMeta />

@@ -1,5 +1,5 @@
 <script>
-  import { tr } from '$lib/i18n';
+  import { tr, link } from '$lib/i18n';
   import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
   import { page } from '$app/stores';
   import { userId, authLoading } from '$lib/stores/auth';
@@ -19,7 +19,7 @@
     [tr('Props de equipo y totales'), tr('Puntos de cada equipo y total del partido frente a la línea real de las casas.')],
     [tr('Señales del día'), tr('Selladas antes del partido y liquidadas con el box score oficial, en un historial que no se edita.')],
     [tr('Bankroll personal'), tr('Capital disponible, comprometido y beneficio separados.')],
-    [tr('Calendario NBA y tenis'), tr('Con fuente y hora de cada dato; el tenis, según cobertura.')]
+    [tr('Fútbol, tenis, béisbol y tendencias NBA'), tr('Abiertos a cualquiera, también sin cuenta.')]
   ];
 
   const conditions = [
@@ -96,7 +96,7 @@
     </section>
   </div>
 
-  <p class="footer-note">{tr('El bankroll es un registro personal: NioSports no custodia dinero ni envía apuestas. Juega con responsabilidad.')} <a href="/legal/responsible-gambling">{tr('Juego responsable')}</a></p>
+  <p class="footer-note">{tr('El bankroll es un registro personal: NioSports no custodia dinero ni envía apuestas. Juega con responsabilidad.')} <a href={link('/legal/responsible-gambling')}>{tr('Juego responsable')}</a></p>
 </div>
 
 <style>

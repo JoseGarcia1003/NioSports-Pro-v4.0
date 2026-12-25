@@ -52,6 +52,8 @@ describe('response security', () => {
       resolve: async () => new Response('x', { headers: cache ? { 'Cache-Control': cache } : {} }) }).then(r => r.headers.get('Cache-Control'));
     expect(await run('/api/public/seals', 'public, max-age=30, s-maxage=60')).toBe('public, max-age=30, s-maxage=60');
     expect(await run('/api/nba/schedule?day=2026-11-12', 'public, max-age=30, s-maxage=60')).toContain('public');
+    for (const path of ['/api/nba/stats?season=2026', '/api/nba/trends?home=LAL&away=BOS', '/api/nba/context'])
+      expect(await run(path, 'public, s-maxage=60')).toContain('public');
     // No explicit public header, an Authorization header, or a private path: never cached.
     expect(await run('/api/public/seals', null)).toBe('private, no-store');
     expect(await run('/api/public/seals', 'public, max-age=30', { authorization: 'Bearer x' })).toBe('private, no-store');

@@ -5,13 +5,15 @@
   export let line = 0;
   export let side = 'over';
   export let label = '';
+  /** Shows the distance without judging it. */
+  export let neutral = false;
   $: reach = Math.max(1, ...values.map(v => Math.abs(v - line)));
   $: good = v => (side === 'under' ? v < line : v > line);
 </script>
 
 <span class="strip" role="img" aria-label={`${label}: ${values.join(', ')}`}>
   {#each values as v}
-    <i class:up={v > line} class:hit={good(v)} class:even={v === line} style={`--n:${Math.max(.08, Math.abs(v - line) / reach)}`} title={tr('{v} (línea {line})', { v, line: num(line) })}></i>
+    <i class:up={v > line} class:hit={good(v)} class:even={neutral || v === line} style={`--n:${Math.max(.08, Math.abs(v - line) / reach)}`} title={tr('{v} (línea {line})', { v, line: num(line) })}></i>
   {/each}
 </span>
 

@@ -6,9 +6,10 @@
   import { teamStyle } from '$lib/product/teams.js';
   import { TEAMS } from '$lib/nba/season.js';
   import { METRICS, STRENGTH, shortName, trendText } from '$lib/trends/text.js';
-  import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
+  import { topAbsences } from '$lib/trends/top.js';
   import GameRail from './GameRail.svelte';
   import StaleNotice from './StaleNotice.svelte';
+  import TrendList from './TrendList.svelte';
   import TrendRow from './TrendRow.svelte';
 
   const CODES = Object.keys(TEAMS).sort((a, b) => TEAMS[a][2].localeCompare(TEAMS[b][2]));
@@ -17,7 +18,7 @@
   let dayIndex = 0, games = [], calendar = 'loading', selectedId = null;
   let home = '', visitor = '', free = false;      // free: a matchup that is not on the calendar
   let data = null, state = 'idle', run = 0, timer = null;
-  let starId = null, metric = 'points', vsMetric = 'points', showAll = false;
+  let starId = null, metric = 'points', vsMetric = 'points';
 
   async function loadDay(index, fallback = false) {
     dayIndex = index; calendar = 'loading';
@@ -47,9 +48,9 @@
     const mine = ++run;
     clearTimeout(timer);
     home = h; visitor = v;
-    if (!quiet) { data = null; state = 'loading'; starId = null; showAll = false; }
+    if (!quiet) { data = null; state = 'loading'; starId = null; }
     try {
-      const res = await authenticatedFetch(`/api/nba/trends?home=${h}&visitor=${v}&day=${free ? 1 : dayIndex}`);
+      const res = await fetch(`/api/nba/trends?home=${h}&visitor=${v}&day=${free ? 1 : dayIndex}`);
       const body = await res.json();
       if (!res.ok || !Array.isArray(body.vsOpponent)) throw new Error('unavailable');
       if (mine !== run) return;
@@ -66,13 +67,7 @@
   $: star = absences.find(a => a.player.id === starId) ?? absences.find(a => a.missedLast && a.onMates.length) ?? absences.find(a => a.onMates.length) ?? null;
   $: mates = (star?.onMates ?? []).filter(t => t.metric === metric).sort((a, b) => (b.value - b.baseline.value) - (a.value - a.baseline.value));
   $: rivals = (data?.vsOpponent ?? []).filter(t => t.metric === vsMetric).sort((a, b) => (b.value - b.baseline.value) - (a.value - a.baseline.value));
-  $: shownRivals = showAll ? rivals : rivals.slice(0, 6);
-  // Size of the change in ordinary game-to-game swings of that statistic; a leader who just missed a game counts more.
-  const SWING = { points: 6.2, rebounds: 2.5, assists: 1.9 };
-  const impact = ({ t, a }) => (Math.abs(t.adjusted - t.baseline.value) / SWING[t.metric]) * (a.missedLast ? 1.25 : 1);
-  $: top = absences.flatMap(a => a.onMates.filter(t => t.strength === 'solid').map(t => ({ t, a })))
-    .sort((x, y) => impact(y) - impact(x))
-    .filter((x, i, all) => all.findIndex(z => z.t.subject.id === x.t.subject.id) === i).slice(0, 3);
+  $: top = topAbsences(absences);
   $: kinds = data?.evidence.kinds;
   $: clash = data?.venue.history;
   const wins = (t, side) => (side ? `${t.params.wins}-${t.params.losses}` : `${t.params.otherWins}-${t.params.otherLosses}`);
@@ -132,9 +127,9 @@
           <TrendRow trend={star.onTeam} title={trendText(star.onTeam)} detail={tr('Diferencia media de puntos, descontados rival y sede')} usualLabel={tr('Con él')} valueLabel={tr('Sin él')} />
         {/if}
         <div class="segment" role="group" aria-label={tr('Estadística')}>{#each ['points', 'rebounds', 'assists'] as m}<button type="button" class:on={metric === m} aria-pressed={metric === m} on:click={() => (metric = m)}>{tr(METRICS[m])}</button>{/each}</div>
-        {#each mates as t (t.id)}
+        <TrendList trends={mates} let:trend={t}>
           <TrendRow trend={t} title={t.subject.name} detail={tr('{usual} → {now} min', { usual: num(t.params.usualMinutes, 0), now: num(t.params.minutes, 0) })} usualLabel={tr('Con él')} valueLabel={tr('Sin él')} />
-        {/each}
+        </TrendList>
         <p class="measured">{tr('Lo comprobamos: quienes subieron 5 puntos o más sin la figura siguieron {later} por encima en las ausencias siguientes, y superaron su cifra habitual en el {share} de {n} partidos. Por eso mostramos una cifra esperable más prudente que la observada.', { later: num(kinds.absence_player.notable.laterGap), share: pct(kinds.absence_player.notable.aboveOwnAverage, 0), n: num(kinds.absence_player.notable.games, 0) })}</p>
       {:else}<p class="muted">{tr('Ninguna figura de estos equipos ha faltado lo suficiente para comparar.')}</p>{/if}
     </section>
@@ -144,10 +139,9 @@
       {#if rivals.length}
         <p class="measured">{tr('Míralo como historia, no como pronóstico: quienes promediaron 5 puntos o más por encima de lo suyo contra un rival quedaron después en {later}, y superaron su cifra habitual en el {share} de {n} partidos.', { later: `${kinds.vs_opponent.notable.laterGap > 0 ? '+' : ''}${num(kinds.vs_opponent.notable.laterGap)}`, share: pct(kinds.vs_opponent.notable.aboveOwnAverage, 0), n: num(kinds.vs_opponent.notable.games, 0) })}</p>
         <div class="segment" role="group" aria-label={tr('Estadística')}>{#each ['points', 'rebounds', 'assists', 'threes'] as m}<button type="button" class:on={vsMetric === m} aria-pressed={vsMetric === m} on:click={() => (vsMetric = m)}>{tr(METRICS[m])}</button>{/each}</div>
-        {#each shownRivals as t (t.id)}
+        <TrendList trends={rivals} keep={6} let:trend={t}>
           <TrendRow trend={t} title={t.subject.name} detail={tr('{team} · {usual} → {now} min', { team: t.subject.team, usual: num(t.params.usualMinutes, 0), now: num(t.params.minutes, 0) })} usualLabel={tr('Los demás')} valueLabel={tr('Contra {rival}', { rival: t.opponent.name })} expects={kinds.vs_opponent.repeats} />
-        {/each}
-        {#if rivals.length > 6}<button type="button" class="more" aria-expanded={showAll} on:click={() => (showAll = !showAll)}>{showAll ? tr('Ver menos') : tr('Ver los {n} jugadores', { n: rivals.length })}</button>{/if}
+        </TrendList>
       {:else}<p class="muted">{tr('Ningún jugador de la rotación tiene tres partidos o más contra este rival desde {season}.', { season: data.fromSeason })}</p>{/if}
     </section>
 
@@ -222,8 +216,8 @@
   .chips small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--nio-muted); }
   i { font-style: normal; }
   .chips i, table i { display: inline-grid; place-items: center; width: 46px; height: 34px; border-radius: 8px; background: var(--team); color: var(--team-ink, #fff); font-family: var(--font-display); font-weight: 700; font-size: 16px; }
-  .more, .empty button { min-height: var(--tap, 44px); margin-top: 14px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--nio-border); background: none; color: var(--nio-ink); font: 600 14px/1 var(--font-sans); cursor: pointer; }
-  .more:hover, .empty button:hover { border-color: var(--nio-gold); }
+  .empty button { min-height: var(--tap, 44px); margin-top: 14px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--nio-border); background: none; color: var(--nio-ink); font: 600 14px/1 var(--font-sans); cursor: pointer; }
+  .empty button:hover { border-color: var(--nio-gold); }
   .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; }
   .score { display: flex; gap: 2px; margin: 0 0 12px; font-family: var(--font-display); font-weight: 700; font-size: 24px; }
   .score span { flex: 1; display: flex; align-items: center; gap: 12px; padding-bottom: 8px; border-bottom: 4px solid var(--vb); }

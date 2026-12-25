@@ -71,3 +71,28 @@ export async function tennisRanking(asked) {
   const rows = t.ranking.rows.map(r => { const s = t.data.players[r.id] ? rates(playerMatches(t.matches, r.id).filter(g => g.season === year)) : null; return { ...r, model: place.get(r.id) ?? null, won: s?.won ?? 0, lost: s ? s.n - s.won : 0, titles: s?.titles ?? 0 }; });
   return { ...frame(t, rows.filter(r => t.data.players[r.id]).map(r => r.id).concat(t.levels.slice(0, 50).map(l => l.id))), rankedAt: t.ranking.asOf, year, rows, model: t.levels.slice(0, 50) };
 }
+
+// The sources give the Monday of each event, not the time of each match; some
+// begin on Sunday morning in Oceania. No first match starts before this.
+const EARLIEST = 26 * 3600e3;
+/** First-round matches of the draws already made whose event cannot have started yet. */
+export async function tennisSlate(from) {
+  const out = [];
+  for (const { id } of TOURS) {
+    const t = await tour(id), started = new Set(t.matches.map(m => m.event));
+    for (const m of t.data.open ?? []) {
+      const e = t.data.events.get(m.event), start = Date.parse(e.date) - EARLIEST;
+      if (m.w === m.l || started.has(m.event) || start < from || !t.state.players[m.w] || !t.state.players[m.l]) continue;
+      const name = p => t.data.players[p].name;
+      out.push({ tour: { id, name: t.name }, asOf: t.data.asOf, event: { draw: m.event, name: e.name, surface: e.surface, date: e.date }, round: m.round, start, a: { id: m.w, name: name(m.w) }, b: { id: m.l, name: name(m.l) },
+        p: winChance(t.state, { a: m.w, b: m.l, surface: e.surface, bestOf: bestOf(id, e), date: t.data.asOf }) });
+    }
+  }
+  return out.sort((x, y) => x.start - y.start || x.event.draw.localeCompare(y.event.draw) || x.a.id.localeCompare(y.a.id));
+}
+/** Played matches of one draw, and whether the whole draw is over. */
+export async function tennisDraw(id, draw) {
+  if (!TOURS.some(t => t.id === id)) return { matches: [], over: false };
+  const matches = (await tour(id)).matches.filter(m => m.event === draw);
+  return { matches: matches.map(m => ({ round: m.round, winner: m.w, loser: m.l, status: m.status })), over: matches.some(m => m.round === 7) };
+}

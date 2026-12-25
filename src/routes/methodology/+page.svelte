@@ -1,25 +1,33 @@
 <script>
-  import { tr } from '$lib/i18n';
+  import { tr, link } from '$lib/i18n';
   const status = [
-    { label: tr('Datos deportivos'), value: tr('Conectados'), note: tr('Calendario (balldontlie), estadísticas oficiales por jugador y partido (stats.nba.com, carga diaria) y líneas de las casas (The Odds API, plan gratuito: totales y puntos de jugadores). Sin lesiones confirmadas todavía.') },
-    { label: tr('Modelos predictivos'), value: 'Props NBA', note: tr('Un modelo propio estima puntos, rebotes, asistencias y triples con el rendimiento reciente, los minutos, el volumen de tiro, el ritmo y el rival. No conoce lesiones. La «lectura de los datos» es aparte: un resumen por reglas, no una probabilidad.') },
-    { label: tr('Probabilidades calibradas'), value: tr('En prueba histórica'), note: tr('Calibradas y evaluadas con partidos que el modelo no había visto, frente a una línea de referencia propia. Aún no hay muestra suficiente para compararlas con las líneas de las casas. Detalle en Transparencia.') },
-    { label: tr('Historial de señales'), value: tr('En marcha'), note: tr('Las señales se sellan antes del partido, no se editan y se liquidan con el box score oficial. La muestra aún es pequeña para medir acierto.') }
+    { label: tr('Datos deportivos'), value: tr('Cuatro deportes'), note: tr('NBA: calendario y resultados (balldontlie), estadísticas por jugador y partido (stats.nba.com) y líneas de las casas (The Odds API). Fútbol: openfootball y Wikipedia. Tenis: Wikipedia. MLB: Retrosheet. No tenemos parte de lesiones de ningún deporte.') },
+    { label: tr('Modelos predictivos'), value: tr('Uno por deporte'), note: tr('NBA estima puntos, rebotes, asistencias y triples; fútbol, goles; tenis, el nivel en cada superficie; MLB, carreras. Ninguno conoce lesiones. La «lectura de los datos» es aparte: un resumen por reglas, no una probabilidad.') },
+    { label: tr('Probabilidades'), value: tr('Probadas con partidos no vistos'), note: tr('Cada modelo supera a una referencia sencilla en partidos que no había visto. No hemos demostrado que supere a las casas de apuestas: en NBA, con una muestra muy corta, todavía pierde. Detalle en Transparencia.') },
+    { label: tr('Historial sellado'), value: tr('En marcha'), note: tr('NBA, fútbol y tenis se sellan antes de los partidos, no se editan y se comparan con el resultado final. La muestra aún es pequeña para medir acierto.') }
   ];
 
-  // ok = available today with real data; false = planned (shown as «Próximamente»).
+  // ok = available today with real data; false = we do not have it.
   const scopes = [
     {
-      title: tr('Props de jugadores'),
-      items: [[tr('Minutos recientes frente a la temporada'), true], [tr('Acierto L5, L10, L20 y temporada'), true], [tr('Local, visitante y cara a cara'), true], [tr('Con y sin un compañero'), true], [tr('Defensa del rival por posición'), false], [tr('Ritmo del partido y del rival'), true], [tr('Lesiones y ausencias confirmadas'), false]]
+      title: tr('Props de jugadores NBA'),
+      items: [[tr('Minutos recientes frente a la temporada'), true], [tr('Acierto L5, L10, L20 y temporada'), true], [tr('Local, visitante y cara a cara'), true], [tr('Con y sin un compañero'), true], [tr('Puntos, rebotes, asistencias y triples que permite el rival'), true], [tr('Ritmo del partido y del rival'), true], [tr('Lesiones y ausencias confirmadas'), false]]
     },
     {
-      title: tr('Props de equipo y totales'),
-      items: [[tr('Puntos por equipo y total frente a la línea'), true], [tr('Puntos permitidos por el rival'), true], [tr('Tendencia reciente frente a la temporada'), true], [tr('Primera mitad y primer cuarto por separado'), false], [tr('Ritmo, eficiencia, descanso y viajes'), false]]
+      title: tr('Props de equipo y totales NBA'),
+      items: [[tr('Puntos por equipo y total frente a la línea'), true], [tr('Puntos permitidos por el rival'), true], [tr('Tendencia reciente frente a la temporada'), true], [tr('Primera mitad y primer cuarto por separado'), true], [tr('Días de descanso'), true], [tr('Viajes'), false]]
+    },
+    {
+      title: tr('Fútbol'),
+      items: [[tr('Ataque y defensa descontando el rival'), true], [tr('Ventaja de jugar en casa'), true], [tr('Enfrentamientos entre los dos equipos'), true], [tr('Qué cambia sin el goleador'), true], [tr('Alineaciones y bajas del próximo partido'), false], [tr('Remates y ocasiones'), false]]
     },
     {
       title: tr('Tenis'),
-      items: [[tr('Orden de juego, superficie y circuito'), true], [tr('Rendimiento de la temporada en esa superficie'), false], [tr('Puntos de saque y de resto ganados'), false], [tr('Carga de partidos y fatiga'), false], [tr('El historial directo solo como un dato más'), false]]
+      items: [[tr('Nivel en cada superficie'), true], [tr('Historial entre los dos jugadores'), true], [tr('Último set y desempates'), true], [tr('Ranking ATP y WTA'), true], [tr('Puntos de saque y de resto ganados'), false], [tr('Carga de partidos y fatiga'), false]]
+    },
+    {
+      title: tr('Béisbol'),
+      items: [[tr('Bateo, abridor y relevo'), true], [tr('Efecto de cada estadio'), true], [tr('Bateadores ante zurdos y diestros'), true], [tr('Cara a cara con el abridor'), true], [tr('Partidos en vivo de 2027'), false], [tr('Clima y alineación del día'), false]]
     }
   ];
 
@@ -29,7 +37,7 @@
     [tr('Estimación'), tr('Se calcula un rango de resultados posibles, no un número aislado.')],
     [tr('Comparación con la línea'), tr('La estimación se contrasta con la línea y la cuota publicadas en ese momento.')],
     [tr('Decisión o abstención'), tr('Si la evidencia no es suficiente, no se publica pick. Abstenerse también es un resultado del análisis.')],
-    [tr('Explicación'), tr('La inteligencia artificial redacta el razonamiento únicamente a partir de los datos verificados del paso 1.')]
+    [tr('Explicación'), tr('Las frases se construyen con las cifras del paso 1, no las escribe una inteligencia artificial. Cada tendencia dice cuántos partidos la sostienen y si suele repetirse.')]
   ];
 
   const rules = [
@@ -82,7 +90,7 @@
       {#each scopes as scope}
         <article class="product-panel">
           <h3>{scope.title}</h3>
-          <ul>{#each scope.items as [item, ok]}<li class:planned={!ok}><span>{item}</span><em>{ok ? tr('Disponible') : tr('Próximamente')}</em></li>{/each}</ul>
+          <ul>{#each scope.items as [item, ok]}<li class:planned={!ok}><span>{item}</span><em>{ok ? tr('Disponible') : tr('Sin datos')}</em></li>{/each}</ul>
         </article>
       {/each}
     </div>
@@ -109,7 +117,7 @@
     </dl>
   </section>
 
-  <p class="product-note foot">{tr('Ningún análisis garantiza un resultado. Apuesta solo lo que puedas permitirte perder.')} <a class="product-link" href="/legal/responsible-gambling">{tr('Juego responsable ↗')}</a></p>
+  <p class="product-note foot">{tr('Ningún análisis garantiza un resultado. Apuesta solo lo que puedas permitirte perder.')} <a class="product-link" href={link('/legal/responsible-gambling')}>{tr('Juego responsable ↗')}</a></p>
 </div>
 
 <style>

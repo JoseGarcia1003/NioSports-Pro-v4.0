@@ -4,15 +4,20 @@
   import LanguageSwitch from '$lib/components/LanguageSwitch.svelte';
   import Logo from '$lib/components/Logo.svelte';
   import NbaTodayBoard from '$lib/components/NbaTodayBoard.svelte';
+  import MatchAnalysis from './MatchAnalysis.svelte';
 
+  /** Next real match with its estimate, or null. */
+  export let featured = null;
+
+  // `open`: visitors can use it without an account.
   const offer = [
-    { title: tr('Calendario NBA'), status: tr('Disponible'), live: true, text: tr('Partidos de ayer, hoy y mañana con marcador, racha, descanso y enfrentamientos de cada equipo.'), href: '/sports/nba' },
-    { title: tr('Props de jugadores'), status: tr('Disponible'), live: true, text: tr('Acierto L5/L10/L20 y de temporada frente a la línea, local/visitante, con y sin un compañero, y la defensa del rival. Cada pantalla dice hasta qué día llegan los datos.'), href: '/sports/nba/props' },
-    { title: tr('Props de equipo y totales'), status: tr('Disponible'), live: true, text: tr('Puntos de cada equipo y total del partido frente a la línea real de las casas, además de primera mitad y primer cuarto.'), href: '/sports/nba/puntos' },
-    { title: tr('Fútbol'), status: tr('Disponible'), live: true, text: tr('Probabilidad de cada resultado y goles esperados en nueve ligas, con enfrentamientos, casa y fuera y qué cambia sin el goleador.'), href: '/deportes/futbol' },
-    { title: tr('Tenis'), status: tr('Disponible'), live: true, text: tr('Dos jugadores frente a frente en ATP y WTA: nivel en cada superficie, historial entre ellos y ranking.'), href: '/deportes/tenis' },
-    { title: tr('Béisbol'), status: tr('Disponible'), live: true, text: tr('Ganador y carreras esperadas en la MLB según bateo, abridor, relevo y estadio, y qué bateador rinde contra quién.'), href: '/deportes/mlb' },
-    { title: tr('Tu bankroll'), status: tr('Disponible'), live: true, text: tr('Capital disponible, comprometido y beneficio separados. Un registro, no una casa de apuestas.'), href: '/bankroll?demo=1' }
+    { title: 'NBA', open: true, text: tr('Partidos, estadísticas y clasificación, y quién crece cuando falta la figura: con los partidos que lo sostienen.'), href: link('/sports/nba/tendencias') },
+    { title: tr('Fútbol'), open: true, text: tr('Probabilidad de cada resultado y goles esperados en nueve ligas, con enfrentamientos, casa y fuera y qué cambia sin el goleador.'), href: link('/deportes/futbol') },
+    { title: tr('Tenis'), open: true, text: tr('Dos jugadores frente a frente en ATP y WTA: nivel en cada superficie, historial entre ellos y ranking.'), href: link('/deportes/tenis') },
+    { title: tr('Béisbol'), open: true, text: tr('Ganador y carreras esperadas en la MLB según bateo, abridor, relevo y estadio, y qué bateador rinde contra quién.'), href: link('/deportes/mlb') },
+    { title: tr('Props de jugadores NBA'), open: false, text: tr('Acierto L5/L10/L20 y de temporada frente a la línea, local/visitante, con y sin un compañero, y la defensa del rival. Cada pantalla dice hasta qué día llegan los datos.'), href: '/sports/nba/props' },
+    { title: tr('Props de equipo y totales'), open: false, text: tr('Puntos de cada equipo y total del partido frente a la línea real de las casas, además de primera mitad y primer cuarto.'), href: '/sports/nba/puntos' },
+    { title: tr('Tu bankroll'), open: false, text: tr('Capital disponible, comprometido y beneficio separados. Un registro, no una casa de apuestas.'), href: '/bankroll' }
   ];
 </script>
 
@@ -22,6 +27,8 @@
     <nav aria-label={tr('Secciones')}>
       <a href="#ofrece">{tr('Qué incluye')}</a>
       <a href="#principios">{tr('Cómo trabajamos')}</a>
+      <a href={link('/deportes')}>{tr('Deportes')}</a>
+      <a href={link('/transparencia')}>{tr('Transparencia')}</a>
       <a href="#preguntas">{tr('Preguntas')}</a>
     </nav>
     <div class="access"><LanguageSwitch compact /><a class="sign-in" href="/login">{tr('Entrar')}</a><a class="join" href="/login?modo=registro">{tr('Crear cuenta')}</a></div>
@@ -30,7 +37,7 @@
   <section class="hero" aria-labelledby="landing-title">
     <h1 id="landing-title">{tr('El partido,')}<br />{tr('explicado')}<br /><span>{tr('con datos.')}</span></h1>
     <div class="copy">
-      <p class="intro">{tr('Marcadores en vivo, cada jugador frente a su línea y el control de tu bankroll. Cada cifra dice su fuente y su hora; si un dato falta, lo decimos.')}</p>
+      <p class="intro">{tr('Qué cambia cuando falta la figura, quién domina a quién y qué probabilidad tiene cada resultado, en cuatro deportes. Cada cifra dice su fuente y su fecha; si un dato falta, lo decimos.')}</p>
       <div class="actions">
         <a class="primary" href="/login?modo=registro">{tr('Crear cuenta gratis')}</a>
         <a class="secondary" href="#ofrece">{tr('Qué incluye')} <ArrowDown size={16} /></a>
@@ -38,13 +45,15 @@
     </div>
   </section>
 
-  <div class="live"><NbaTodayBoard cta={{ href: '/login?next=%2Fsports%2Fnba', label: tr('Entra para analizar este partido') }} /></div>
+  <div class="live"><NbaTodayBoard insight cta={{ href: link('/sports/nba/tendencias'), label: tr('Ver las tendencias de este partido') }} /></div>
+
+  {#if featured}<div><MatchAnalysis match={featured} /></div>{/if}
 
   <section class="offer" id="ofrece" aria-labelledby="offer-title">
     <h2 id="offer-title">{tr('Todo lo que puedes hacer hoy')}</h2>
     <ul>
       {#each offer as item}
-        <li><h3>{item.title}</h3><p>{item.text}</p><span class="chip" class:on={item.live}>{item.status}</span></li>
+        <li><h3><a href={item.href}>{item.title}</a></h3><p>{item.text}</p><span class="chip" class:on={item.open}>{item.open ? tr('Abierto a todos') : tr('Con cuenta gratis')}</span></li>
       {/each}
     </ul>
   </section>
@@ -59,7 +68,7 @@
   <section class="questions" id="preguntas" aria-labelledby="questions-title">
     <h2 id="questions-title">{tr('Preguntas claras.')}</h2>
     <div>
-      <details><summary>{tr('¿Los pronósticos garantizan ganancias?')}<ChevronDown size={18} /></summary><p>{tr('No. Son estimaciones con incertidumbre. Todavía no publicamos una tasa de acierto: cuando exista, mostrará su muestra y su periodo.')}</p></details>
+      <details><summary>{tr('¿Los pronósticos garantizan ganancias?')}<ChevronDown size={18} /></summary><p>{tr('No. Son estimaciones con incertidumbre. Sellamos los pronósticos antes de cada partido y publicamos los aciertos y los fallos con su muestra; con pocos partidos, ese porcentaje todavía no prueba nada.')} <a href={link('/transparencia')}>{tr('Ver el historial')}</a></p></details>
       <details><summary>{tr('¿De dónde salen los datos?')}<ChevronDown size={18} /></summary><p>{tr('De proveedores deportivos externos, citados en cada pantalla junto con la hora de consulta. Si un proveedor falla, la pantalla lo indica.')}</p></details>
       <details><summary>{tr('¿NioSports guarda o mueve mi dinero?')}<ChevronDown size={18} /></summary><p>{tr('No. El bankroll es un registro personal. No custodia fondos, no hace transferencias ni envía apuestas.')}</p></details>
     </div>
@@ -67,7 +76,7 @@
 
   <footer>
     <span>{tr('NioSports Pro · Versión en desarrollo')}</span>
-    <nav aria-label={tr('Legal')}><a href={link('/legal/terms')}>{tr('Términos')}</a><a href={link('/legal/privacy')}>{tr('Privacidad')}</a><a href={link('/legal/responsible-gambling')}>{tr('Juego responsable')}</a></nav>
+    <nav aria-label={tr('Más información')}><a href={link('/methodology')}>{tr('Metodología')}</a><a href={link('/transparencia')}>{tr('Transparencia')}</a><a href={link('/pricing')}>{tr('Planes')}</a><a href={link('/legal/terms')}>{tr('Términos')}</a><a href={link('/legal/privacy')}>{tr('Privacidad')}</a><a href={link('/legal/responsible-gambling')}>{tr('Juego responsable')}</a></nav>
   </footer>
 </div>
 
@@ -103,9 +112,13 @@
   .offer { padding-block: 24px 56px; }
   .offer h2, .questions h2 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(36px, 4.6vw, 64px); letter-spacing: -.005em; margin: 0 0 24px; line-height: .95; text-wrap: balance; }
   .offer ul { list-style: none; margin: 0; padding: 0; }
-  .offer li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 130px; gap: 32px; align-items: center; padding: 24px 0; border-top: 1px solid var(--nio-border); }
+  .offer li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 150px; gap: 32px; align-items: center; padding: 24px 0; border-top: 1px solid var(--nio-border); }
   .offer h3 { font-family: var(--font-display); text-transform: uppercase; font-weight: 700; font-size: 30px; line-height: 1; margin: 0; transition: transform .25s var(--ease-out), color .25s; }
   .offer li:hover h3 { transform: translateX(8px); color: var(--nio-accent); }
+  .offer h3 a { color: inherit; text-decoration: none; }
+  .offer h3 a::after { content: ''; position: absolute; inset: 0; }
+  .offer h3 a:focus-visible, details p a:focus-visible { outline: 2px solid var(--nio-accent); outline-offset: 3px; }
+  details p a { color: var(--nio-accent); }
   .offer p { font-size: 16px; line-height: 1.6; color: var(--nio-muted); margin: 0; }
   .chip { justify-self: end; font-size: 14px; font-weight: 600; color: var(--nio-muted); }
   .chip.on { color: var(--nio-accent); }

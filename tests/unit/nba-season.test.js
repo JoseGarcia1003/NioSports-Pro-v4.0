@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('$lib/server/entitlements.js', () => ({ adminDatabase: vi.fn() }));
-vi.mock('$lib/server/identity.js', () => ({ requireIdentity: vi.fn() }));
 import { adminDatabase } from '$lib/server/entitlements.js';
-import { requireIdentity } from '$lib/server/identity.js';
 import { TEAMS, seasonFor, previousSeason, playerRow, teamRows, standings, qualifies, sortBy, withRanks } from '../../src/lib/nba/season.js';
 import { loadSeason, clearSeasonCache, allowedSeasons } from '../../src/lib/server/nba-season.js';
 import { GET } from '../../src/routes/api/nba/stats/+server.js';
@@ -77,10 +75,10 @@ describe('/api/nba/stats', () => {
   // A query that is ordered and read by pages, as the real client requires.
   const pages = answer => { const q = { select: () => q, eq: () => q, order: () => q, range: async (a, b) => (answer.error ? answer : { data: answer.data.slice(a, b + 1), error: null }) }; return q; };
   const rpc = vi.fn(name => pages({ data: name === 'nba_player_season' ? [{ player_id: 1, player_name: 'X', team: 'MEM', gp: 1, pts: 30 }] : [game('MEM', 'HOU', 121, 110, '2026-10-30'), game('HOU', 'MEM', 110, 121, '2026-10-30', false)], error: null }));
-  beforeEach(() => { vi.clearAllMocks(); clearSeasonCache(); adminDatabase.mockReturnValue({ rpc, from: () => pages({ data: results, error: null }) }); results = []; requireIdentity.mockResolvedValue({ uid: 'u' }); });
-  it('requires a session and only serves the current or previous season', async () => {
-    requireIdentity.mockRejectedValueOnce(Object.assign(new Error('unauthorized'), { status: 401 }));
-    await expect(GET({ url: new URL('http://x/api/nba/stats'), request: new Request('http://x') })).rejects.toThrow('unauthorized');
+  beforeEach(() => { vi.clearAllMocks(); clearSeasonCache(); adminDatabase.mockReturnValue({ rpc, from: () => pages({ data: results, error: null }) }); results = []; });
+  it('is open to visitors, shared by the edge, and only serves the current or previous season', async () => {
+    const open = await GET({ url: new URL('http://x/api/nba/stats') });
+    expect(open.status).toBe(200); expect(open.headers.get('Cache-Control')).toMatch(/^public/);
     const bad = await GET({ url: new URL('http://x/api/nba/stats?season=1999-00'), request: new Request('http://x') });
     expect(bad.status).toBe(400);
   });

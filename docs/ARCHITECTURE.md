@@ -108,6 +108,8 @@ La IA no produce probabilidades: solo explica una ficha de datos y su texto pasa
 
 - Límites: dos temporadas; ausencia = no jugó (incluye descansos); sin parte de lesiones; asociación, no causa. La medición no publica probabilidades ni alimenta el modelo.
 - Repetir la medición cuando `nba_results` tenga las cinco temporadas anteriores, que `syncPastResults` carga sola (dos peticiones por minuto como máximo, tarea diaria y visitas a la página). Exportar filas a CSV con la cabecera indicada en el script.
+- Color y posición: solo las tendencias que se repiten llevan color y quedan a la vista; las demás son grises y se agrupan (`TrendRow.svelte`, `TrendList.svelte`).
+- Son públicas `/api/nba/stats`, `/api/nba/trends` y `/api/nba/context`, con caché compartida y sin datos de la cuenta. Props, señales y bankroll exigen identidad.
 - Los box scores incompletos (menos de 235 minutos por equipo o puntos distintos del resultado final) se excluyen.
 
 ## 4 ter. Fútbol, béisbol y tenis
@@ -134,6 +136,12 @@ node scripts/sports/build-mlb.mjs <retrosheet> && node scripts/sports/train-mlb.
 ```
 
 Hay que hacerlo una vez por temporada: en enero (Brasil y tenis), en julio o agosto (ligas europeas) y tras publicarse Retrosheet (MLB). Los cuadros de tenis dan la semana del torneo, no el día: las rondas se reparten para conservar el orden.
+
+**Sellado.** `src/lib/server/match-editions.js`, en la tarea diaria y después de leer Wikipedia, sella cada partido una sola vez en `football:match_result:<día>` y `tennis:match_winner:<día>`.
+
+- Fútbol: partidos que empiezan entre 20 y 50 horas después. Se omite una liga con más de tres resultados atrasados.
+- Tenis: solo los primeros partidos de cada jugador en un cuadro que aún no puede haber empezado, porque los cuadros no traen la hora. Las rondas siguientes no se sellan.
+- El acierto se compara con una regla simple (`src/lib/stats/match-settle.js`) y se publica por deporte y por semana en `/transparencia`. MLB se sellará cuando haya calendario verificado.
 
 ## 5. Sellado y verificación
 

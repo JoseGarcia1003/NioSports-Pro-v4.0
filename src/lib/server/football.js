@@ -86,3 +86,26 @@ export async function footballPlayers(id) {
   for (const p of [...lines, ...scorers]) page.clubs[p.club] ??= club(p.club);
   return { ...page, scorers, squadSeason: own?.season ?? null, players: lines.map(p => ({ ...p, per90: (90 * p.goals) / p.minutes })).sort((a, b) => b.goals - a.goals || b.per90 - a.per90).slice(0, 150) };
 }
+
+/** Matches of every league scheduled inside a window, with their estimate. Without a time, the day itself is the start: never later than the real one. */
+export async function footballSlate(from, until, now = Date.now()) {
+  const out = [];
+  for (const meta of LEAGUES) {
+    const l = await league(meta.id), today = iso(now);
+    // Matches long past their date and still without result: the copy is behind.
+    const late = l.data.fixtures.filter(f => f.date && f.date < iso(now - 5 * DAY)).length;
+    for (const f of l.data.fixtures) {
+      if (!f.date || f.date < today) continue;
+      const startsAt = zonedInstant(f.date, f.time, meta.zone), start = Date.parse(startsAt ?? zonedInstant(f.date, '00:00', meta.zone));
+      if (start < from || start >= until) continue;
+      const p = predictFootball(l.state, f.h, f.a);
+      if (p) out.push({ league: { id: meta.id, name: meta.name }, season: l.data.season, asOf: l.data.asOf, late, date: f.date, startsAt, start, end: startsAt ? start : start + DAY, h: { id: f.h, name: l.data.names[f.h] ?? f.h }, a: { id: f.a, name: l.data.names[f.a] ?? f.a }, p });
+    }
+  }
+  return out.sort((x, y) => x.start - y.start || x.league.id.localeCompare(y.league.id) || x.h.id.localeCompare(y.h.id));
+}
+/** Final scores of a league and season, by pair of clubs. */
+export async function footballScores(id, season) {
+  if (!leagueById(id)) return new Map();
+  return new Map((await league(id)).matches.filter(m => m.season === season).map(m => [`${m.h}|${m.a}`, [m.hg, m.ag]]));
+}

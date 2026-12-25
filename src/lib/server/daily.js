@@ -9,11 +9,13 @@
 //      Then a few requests for past seasons until the head-to-head history is full.
 //   4. Football results and tennis draws and rankings (wikipedia-refresh.js).
 //   5. Today's signal edition: built, sealed and anchored before tip-off.
+//   6. Football and tennis forecasts of the coming matches, sealed too (match-editions.js).
 import { syncSchedule, recordRun } from './sync.js';
 import { syncNbaBoxScores } from './nba-boxscore-sync.js';
 import { syncNbaResults, syncPastResults } from './nba-results.js';
 import { syncWikipedia } from './wikipedia-refresh.js';
 import { ensureEdition } from './signal-edition.js';
+import { sealMatchEditions } from './match-editions.js';
 import { anchorSeal, unanchored } from './seals.js';
 import { supabaseStore } from './odds-cache.js';
 import { dayFor } from './nba-props.js';
@@ -57,7 +59,7 @@ async function boxScoreStatus(db, trigger) {
 }
 
 /** @param {{ boxScoreProvider?: object|null }} options a server-capable box score provider, when one is contracted */
-export async function runDaily(db, env, { trigger = 'cron', boxScoreProvider = null, boxScoreBudgetMs = 25000, sync = syncNbaBoxScores, results = syncNbaResults, past = syncPastResults, wikipedia = syncWikipedia, edition = ensureEdition } = {}) {
+export async function runDaily(db, env, { trigger = 'cron', boxScoreProvider = null, boxScoreBudgetMs = 25000, sync = syncNbaBoxScores, results = syncNbaResults, past = syncPastResults, wikipedia = syncWikipedia, edition = ensureEdition, matches = sealMatchEditions } = {}) {
   const startedAt = Date.now();
   const store = supabaseStore(db);
   const utcDay = new Date().toISOString().slice(0, 10);
@@ -87,5 +89,7 @@ export async function runDaily(db, env, { trigger = 'cron', boxScoreProvider = n
   steps.edition = await withDeadline(edition(db, env).then(e => ({ day: e.day, sealed: !!e.edition, created: e.created, entries: e.edition?.entries?.length ?? 0, reason: e.reason }))
     .catch(() => ({ sealed: false, reason: 'unavailable' })), left, { sealed: false, reason: 'deadline_exceeded' });
   steps.wikipedia = await sports; // last, so it never holds the edition back
+  // With the results just read. Writes the chain after the NBA edition, never at the same time.
+  steps.matches = await safe(Promise.resolve().then(() => matches(db)), Math.max(4000, 56000 - (Date.now() - startedAt)));
   return { ranAt: new Date(startedAt).toISOString(), ms: Date.now() - startedAt, steps };
 }
