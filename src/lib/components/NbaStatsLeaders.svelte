@@ -92,7 +92,7 @@
     {#if podium.length}
       {#key key}<ol class="podium" aria-label={tr('Líderes en {v}', { v: tr(col.title).toLowerCase() })}>
         {#each podium as p (p.id)}
-          <li style={`--team:${backdrop(p.team)}`}><div class="fig"><PlayerFigure name={p.name} team={p.team} decorative /></div><b>{formatStat(col, p[key])}</b><span class="lead-name"><strong>{p.name}</strong><small>{tr('{rank}º en {v}', { rank: p.rank, v: tr(col.title).toLowerCase() })}</small></span></li>
+          <li style={`--team:${backdrop(p.team)}`}><div class="fig"><PlayerFigure name={p.name} team={p.team} decorative /></div><b>{formatStat(col, p[key])}</b><span class="lead-name"><strong>{p.name}</strong><small>{tr('{rank}º en {v}', { rank: p.rank, v: tr(col.title).toLowerCase() })}</small>{#if key !== 'gp'}<small>{tr('{n} partidos', { n: p.gp })}</small>{/if}</span></li>
         {/each}
       </ol>{/key}
     {/if}
@@ -188,7 +188,7 @@
   tbody th.name { font-weight: 600; }
   /* Rank and name stay visible while scrolling sideways. */
   .rk, .name { position: sticky; background: var(--nio-surface); z-index: 2; }
-  .rk { left: 0; }
+  .rk { left: 0; box-sizing: border-box; width: 36px; min-width: 36px; }
   .name + td { padding-left: 12px; }
   .name { left: 36px; min-width: 150px; box-shadow: 1px 0 var(--nio-border); }
   thead .rk, thead .name { background: var(--nio-raised); z-index: 3; }

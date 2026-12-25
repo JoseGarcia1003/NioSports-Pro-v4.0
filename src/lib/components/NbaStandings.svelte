@@ -20,6 +20,8 @@
   $: through = data?.standingsThrough ?? data?.through ?? null;
   $: stale = data?.standingsStale === true;
   $: groups = data ? [['E', tr('Conferencia Este')], ['W', tr('Conferencia Oeste')]].filter(([c]) => conf === 'both' || conf === c) : [];
+  /** On a phone only the nickname fits beside the emblem. */
+  const nickname = name => name.match(/Trail Blazers$|\S+$/)[0];
 </script>
 
 <section class="standings" aria-labelledby="standings-title">
@@ -72,7 +74,7 @@
                 {#each data.standings[c] as t (t.team)}
                   <tr class:cut-po={t.rank === 6} class:cut-pi={t.rank === 10}>
                     <td class="rk">{t.rank}</td>
-                    <th class="name" scope="row"><span class="team"><TeamMark team={t.team} size={38} /><span class="tname">{t.name}</span></span></th>
+                    <th class="name" scope="row"><span class="team"><TeamMark team={t.team} size={38} /><span class="tname"><span class="city">{t.name.slice(0, -nickname(t.name).length)}</span>{nickname(t.name)}</span></span></th>
                     <td>{t.w}</td><td>{t.l}</td><td class="strong"><span class="wp" style={`--n:${t.winPct};--team:${teamBright(t.team)}`}>{pctText(t.winPct)}</span></td><td>{gbText(t.gb)}</td>
                     <td>{t.confRecord}</td><td>{t.home}</td><td>{t.away}</td><td>{t.last10}</td>
                     <td class:win={t.streak.startsWith('G')} class:loss={t.streak.startsWith('P')}>{t.streak ? `${tr(t.streak[0])}${t.streak.slice(1)}` : '—'}</td>
@@ -113,7 +115,7 @@
   .rk { width: 32px; text-align: center; color: var(--nio-muted); }
   .name { text-align: left; font-weight: 600; min-width: 190px; }
   .rk, .name { position: sticky; background: var(--nio-surface); z-index: 1; }
-  .rk { left: 0; }
+  .rk { left: 0; box-sizing: border-box; width: 32px; min-width: 32px; }
   .name { left: 32px; box-shadow: 1px 0 var(--nio-border); }
   thead .rk, thead .name { background: var(--nio-raised); z-index: 2; }
   .team { vertical-align: middle; display: inline-flex; align-items: center; gap: 12px; }
@@ -130,7 +132,7 @@
   .legend .pi { border-top: 2px dashed var(--nio-muted); margin-left: 6px; }
   .state { color: var(--nio-muted); margin: 24px 0; }
   .state button { margin-top: 10px; min-height: var(--tap, 44px); padding: 0 16px; border-radius: 10px; border: 1px solid var(--nio-border); background: var(--nio-raised); color: var(--nio-ink); font: inherit; font-weight: 600; cursor: pointer; }
-  @media (max-width: 640px) { .lead { display: none; } h1 { margin: 0; } .standings { padding: 10px 16px 100px; } .name { min-width: 62px; } .tname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } th, td { padding: 9px 6px; } }
+  @media (max-width: 640px) { .lead { display: none; } h1 { margin: 0; } .standings { padding: 10px 16px 100px; } .name { min-width: 0; } .team { gap: 9px; } .tname { font-size: 14px; } .wp::before { display: none; } .city { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } th, td { padding: 9px 6px; } }
   .wait { display: grid; gap: 10px; }
   .wait i { height: 46px; border-radius: 10px; background: linear-gradient(100deg, var(--nio-surface) 30%, var(--nio-raised) 50%, var(--nio-surface) 70%) 0 0 / 220% 100%; animation: shimmer 1.4s linear infinite; }
   @keyframes shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
