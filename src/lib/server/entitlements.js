@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { error } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
+import { gatingEnabled, isPaid } from './access.js';
+import { isOwner } from './telemetry.js';
 
 export function adminDatabase() {
   if (!env.VITE_SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) error(503, 'Database unavailable');
@@ -20,4 +22,13 @@ export async function getEntitlements(uid) {
   if (failure) error(503, 'Subscription verification unavailable');
   return { plan: effectivePlan(data), status: data?.subscription_status || 'none',
     currentPeriodEnd: data?.current_period_end || null };
+}
+
+/** Plan used to decide access: the owner always has everything. */
+export async function planFor(uid, config = env) {
+  return isOwner(uid, config.OWNER_USER_IDS) ? 'owner' : (await getEntitlements(uid)).plan;
+}
+/** Everything open? True for everyone during the beta; no database call then. */
+export async function fullAccess(uid, config = env) {
+  return !gatingEnabled(config) || isPaid(await planFor(uid, config));
 }

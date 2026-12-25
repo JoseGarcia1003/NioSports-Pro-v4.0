@@ -25,7 +25,7 @@ async function token(overrides={}) {
     .setProtectedHeader({alg:'RS256',kid:'fixture'}).sign(pair.privateKey);
 }
 it('verifies signatures and extracts identity',async()=>{
-  expect(await verifyFirebaseToken(await token(),'fixture-project',pair.publicKey)).toEqual({uid:'user-a',email:undefined});
+  expect(await verifyFirebaseToken(await token(),'fixture-project',pair.publicKey)).toEqual({uid:'user-a',email:undefined,authTime:expect.any(Number)});
 });
 it.each([{aud:'foreign-project'},{iss:'https://evil.test'},{exp:1},{sub:''},{auth_time:9999999999},{iat:9999999999}])('rejects invalid claims %j',async claims=>{
   await expect(verifyFirebaseToken(await token(claims),'fixture-project',pair.publicKey)).rejects.toThrow();
@@ -49,7 +49,7 @@ describe('Firebase project configuration', () => {
   ])('verifies signed tokens with %s', async (_name, privateId, publicId) => {
     env.FIREBASE_PROJECT_ID = privateId;
     publicEnv.PUBLIC_FIREBASE_PROJECT_ID = publicId;
-    expect(await requireIdentity(request(await token()))).toEqual({ uid: 'user-a', email: undefined });
+    expect(await requireIdentity(request(await token()))).toEqual({uid:'user-a',email:undefined,authTime:expect.any(Number)});
     expect(remoteKeys).toHaveBeenCalledOnce();
   });
 

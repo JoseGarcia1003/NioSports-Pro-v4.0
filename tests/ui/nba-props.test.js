@@ -72,6 +72,16 @@ describe('NBA props board', () => {
     expect(detail.textContent).toContain('No es una probabilidad ni una recomendación');
   });
 
+  it('says what Pro adds when the server leaves it out, and keeps the free figures', async () => {
+    vi.stubGlobal('fetch', vi.fn(async url => String(url).includes('/api/odds/') ? new Response('{}', { status: 503 }) : new Response(JSON.stringify(String(url).includes('/api/nba/player') ? { id: 7, games: [], teammates: null, locked: true } : { ...payload, locked: true }))));
+    const screen = render(NbaPropsBoard);
+    await fireEvent.click(await screen.findByRole('button', { name: new RegExp(payload.players[0].name) }));
+    expect(await screen.findByText('Historial completo del jugador.')).toBeTruthy();
+    expect(screen.getByText('Estimación del modelo por jugador.')).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: /Ver Pro/ })[0].getAttribute('href')).toBe('/pricing');
+    expect(document.body.textContent).toContain('Lectura de los datos');
+    expect(document.body.textContent).not.toContain('cargando historial');
+  });
   it('never shows figures when the stats source fails', async () => {
     vi.stubGlobal('fetch', respond({ error: 'stats_unavailable' }, 503));
     const screen = render(NbaPropsBoard);

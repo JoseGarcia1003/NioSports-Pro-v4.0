@@ -3,7 +3,7 @@
 // user data lives behind the server APIs, which verify the ID token.
 import { tr } from '$lib/i18n';
 import { initializeApp, getApps } from 'firebase/app';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, sendPasswordResetEmail } from 'firebase/auth';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile, reauthenticateWithCredential, reauthenticateWithPopup, EmailAuthProvider, deleteUser } from 'firebase/auth';
 import { env } from '$env/dynamic/public';
 import { authStore } from '$lib/stores/auth';
 import { browser } from '$app/environment';
@@ -39,3 +39,20 @@ export async function registerWithEmail(email, password) { return (await createU
 export async function loginWithGoogle() { return (await signInWithPopup(requireAuth(), new GoogleAuthProvider())).user; }
 export async function logout() { await signOut(requireAuth()); authStore.clear(); }
 export async function resetPassword(email) { await sendPasswordResetEmail(requireAuth(), email); }
+
+// ── Account screen ──
+function requireUser() {
+  const user = requireAuth().currentUser;
+  if (!user) throw new Error(tr('Inicia sesión para continuar.'));
+  return user;
+}
+export async function saveDisplayName(name) { const user = requireUser(); await updateProfile(user, { displayName: name }); authStore.setUser(user); }
+export async function sendVerification() { await sendEmailVerification(requireUser()); }
+/** Proves again who is there (password or Google) and refreshes the token the server checks. */
+export async function confirmIdentity(password) {
+  const user = requireUser();
+  if (password) await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+  else await reauthenticateWithPopup(user, new GoogleAuthProvider());
+  await user.getIdToken(true);
+}
+export async function deleteLogin() { await deleteUser(requireUser()); authStore.clear(); }

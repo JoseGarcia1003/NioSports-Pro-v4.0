@@ -52,6 +52,15 @@
 - Sentry se empaqueta en el servidor (`ssr.noExternal` en `vite.config.js`) para que las funciones de Vercel no incluyan Vite. Reevaluar al pasar a `@sentry/sveltekit` 11.
 - Quedan avisos de `npm audit` que exigen SvelteKit 3: migración propia, sin fecha.
 
+## VIGENTE — Planes y cuenta (25 de diciembre de 2026)
+
+- Planes Gratis y Pro (`src/lib/product/plans.js`: precios y reparto; `src/lib/server/access.js`: límites en el servidor). **Precio y reparto son una propuesta**: los confirma el propietario. Elite no se ofrece.
+- Con `PREMIUM_GATING_ENABLED` apagado, todo sigue gratis. Cobrar exige además `BILLING_ENABLED`, las claves de Stripe y `STRIPE_PRICE_PRO`; `STRIPE_PRICE_PRO_YEAR` es opcional. Las cuentas de `OWNER_USER_IDS` tienen siempre todo abierto y ven en Cuenta el panel «Lanzamiento de Pro».
+- La persona puede cambiar su nombre, verificar su correo, descargar sus datos y borrar la cuenta. Una tabla nueva con `user_id` se añade a `account_erase` (migración) y a `/api/account/export`; `tests/unit/account-erase-database.test.js` lo comprueba para las migraciones que carga.
+- La migración `20261225223000_account_erase.sql` debe aplicarse en Supabase **antes** de publicar.
+
 ## Pendiente antes de cobrar
+
+- Procesador de pagos: Stripe no admite cuentas de Ecuador. Candidato por confirmar: Whop.
 
 - Revisión legal por jurisdicción, plan comercial de Vercel, copias de seguridad de la base de datos y prueba real de pagos. `BILLING_ENABLED` y `PREMIUM_GATING_ENABLED` siguen apagados.

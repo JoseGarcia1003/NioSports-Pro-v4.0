@@ -6,7 +6,7 @@ import { readEdition } from './signal-edition.js';
 import { settledHistory } from './signal-results.js';
 import { limitsView } from './bankroll-limits.js';
 import { gateEdition, gatingEnabled } from './access.js';
-import { getEntitlements } from './entitlements.js';
+import { planFor } from './entitlements.js';
 import { settlePicks } from './bets.js';
 import { withDeadline } from './deadline.js';
 import { dayFor } from './nba-props.js';
@@ -19,7 +19,7 @@ async function editionBlock(db, env, uid, day) {
   const edition = await readEdition(db, day);
   if (!edition) return { sealed: false, count: 0, top: [], reason: null };
   const enabled = gatingEnabled(env);
-  const plan = enabled ? (await getEntitlements(uid)).plan : null;
+  const plan = enabled ? await planFor(uid, env) : null;
   const gated = gateEdition(edition, { plan, enabled }).edition;
   const { data: seal } = await db.from('prediction_seals').select('hash').eq('edition_key', `nba:points:${day}`).maybeSingle();
   return { sealed: true, count: edition.entries.length, sealedAt: edition.sealedAt, sealHash: seal?.hash ?? null,
