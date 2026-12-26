@@ -3,7 +3,7 @@
 ## VIGENTE — Lesiones y estadísticas de balldontlie ALL-STAR (26 de diciembre de 2026)
 
 - Código preparado; **el plan (9,99 USD al mes) lo contrata el propietario**. La clave es la misma: sin el plan esas consultas responden 401, la web sigue como antes y vuelve a probar sola (`src/lib/server/bdl.js`).
-- La migración `20261226161500_balldontlie_players.sql` debe aplicarse ANTES de publicar el código.
+- Migración `20261226160612_balldontlie_players.sql` aplicada el 26/12.
 - Box scores (`src/lib/server/nba-box.js`): un partido se guarda entero y solo si suma el marcador final. Antes del primero se comparan hasta 6 partidos con los oficiales ya guardados; si difiere más del 2 % de los jugadores no se guarda nada (`sources_disagree`; detalle en `provider_cache`, clave `nba:check:box`).
 - Jugadores: `nba_player_links` une su identificador con el de la NBA (nombre, o apellido + inicial + equipo). Los nuevos reciben uno propio desde 1.900.000.000.
 - El envío del PC sigue funcionando y no pisa un partido ya guardado de balldontlie. **Retirarlo solo tras varios días sin diferencias.** El historial anterior sigue siendo de stats.nba.com.
