@@ -70,7 +70,8 @@
 - Cobro con Whop (Stripe no admite cuentas de Ecuador): `src/lib/server/whop.js` y `/api/billing/{checkout,portal,webhook}`. Variables: `WHOP_API_KEY`, `WHOP_WEBHOOK_SECRET`, `WHOP_PLAN_PRO`, `WHOP_PLAN_PRO_YEAR` (opcional) y `WHOP_SANDBOX`. Con las tres primeras, el propietario puede «Probar el pago»; los demás solo pueden pagar con `BILLING_ENABLED=true` y sin `WHOP_SANDBOX`.
 - El aviso de Whop se verifica por firma y se vuelve a consultar el estado actual. Eventos: `membership.activated`, `membership.deactivated`, `membership.updated` y `membership.cancel_at_period_end_changed`.
 - La persona puede cambiar su nombre, verificar su correo, descargar sus datos y borrar la cuenta. Una tabla nueva con `user_id` se añade a `account_erase` (migración) y a `/api/account/export`; `tests/unit/account-erase-database.test.js` lo comprueba para las migraciones que carga.
-- Las migraciones `20261225223000_account_erase.sql` y `20261226160000_billing_memberships.sql` deben aplicarse en Supabase **antes** de publicar.
+- `20261226160000_billing_memberships.sql` debe aplicarse en Supabase **antes** de poner las claves de Whop; sin claves, nada la usa.
+- La migración `20261225223000_account_erase.sql` debe aplicarse en Supabase **antes** de publicar.
 
 ## Pendiente antes de cobrar
 
