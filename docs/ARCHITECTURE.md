@@ -64,7 +64,7 @@ Tareas programadas (`vercel.json`): `/api/cron/daily` dos veces al día (10:10 y
 | `bankroll_limits`, `bankroll_limit_events` | límites responsables y su historial | servidor; eventos solo inserción |
 | `provider_cache` | cachés de proveedores con fecha | servidor |
 | `web_vitals`, `app_errors` | observabilidad propia | `telemetry_insert` con límite |
-| `billing_accounts`, `billing_events` | suscripciones (Stripe) | webhooks firmados |
+| `billing_accounts`, `billing_events` | suscripciones (Whop) | webhooks firmados |
 
 Migraciones versionadas en `supabase/migrations/` con el mismo número de versión que en el proyecto Supabase. Las de sellado, ingesta y límites tienen pruebas en PGlite (`tests/unit/*-database.test.js`).
 
@@ -189,7 +189,7 @@ La IA no produce probabilidades: solo explica una ficha de datos y su texto pasa
 ## 6. Seguridad
 
 - Identidad verificada en servidor; nunca se acepta un `userId` del cuerpo.
-- Restricciones premium aplicadas en servidor (`gateEdition`), interruptor `PREMIUM_GATING_ENABLED` desactivado durante la beta.
+- Restricciones premium aplicadas en servidor (`gateEdition`), interruptor `PREMIUM_GATING_ENABLED`.
 - Límites del bankroll comprobados en servidor antes de registrar un ticket.
 - Registros de solicitudes a proveedores con claves ocultas; ninguna clave en el cliente ni en el repositorio.
 

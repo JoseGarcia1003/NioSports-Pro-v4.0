@@ -51,7 +51,7 @@ const config = {
         'style-src':       ['self', 'unsafe-inline'],
         'font-src':        ['self', 'data:'],
         'img-src':         ['self', 'data:', 'blob:', 'https://*.googleusercontent.com', 'https://www.gstatic.com'],
-        'frame-src':       ['self', 'https://accounts.google.com', 'https://*.firebaseapp.com', 'https://js.stripe.com'],
+        'frame-src':       ['self', 'https://accounts.google.com', 'https://*.firebaseapp.com'],
         'worker-src':      ['self', 'blob:'],
         'manifest-src':    ['self'],
         'object-src':      ['none'],

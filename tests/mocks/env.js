@@ -4,6 +4,6 @@ export const env = {
   SUPABASE_SERVICE_ROLE_KEY: 'fake-key',
   BALLDONTLIE_API_KEY: 'fake-key',
   CRON_SECRET: 'test-secret',
-  STRIPE_SECRET_KEY: 'sk_test_fake',
+  WHOP_API_KEY: 'whop_key_fake',
   ODDS_API_KEY: '',
 };

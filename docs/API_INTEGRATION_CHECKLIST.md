@@ -35,8 +35,8 @@ Comprobado el 13/11/2026: `stats.nba.com` y `cdn.nba.com` rechazan peticiones de
 | `ODDS_API_KEY` | recomendada | líneas de mercado |
 | `OWNER_USER_IDS` | recomendada | quién ve el panel de estado |
 | `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `AI_MODEL`, `AI_MAX_TOKENS` | al activar el analista | `src/lib/ai/analyst.js` |
-| `PREMIUM_GATING_ENABLED` | no (por defecto desactivado) | `true` = el plan gratuito recibe 1 selección completa al día |
-| `BILLING_ENABLED`, `STRIPE_*` | al abrir pagos | checkout y webhooks |
+| `PREMIUM_GATING_ENABLED` | producción: `true` | `true` = el plan gratuito recibe 1 selección completa al día |
+| `BILLING_ENABLED`, `WHOP_*` | al abrir pagos | checkout y webhooks |
 
 ## 3. Lo que falta y decide el propietario
 

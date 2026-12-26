@@ -20,7 +20,7 @@
       <h2>{tr('1. Datos que Recopilamos')}</h2>
       <p><strong>{tr('Datos de cuenta:')}</strong> {tr('email y UID proporcionados por Firebase Authentication al registrarte.')}</p>
       <p><strong>{tr('Datos de uso:')}</strong> {tr('picks guardados, transacciones de bankroll, y preferencias de la aplicación almacenados en Supabase PostgreSQL.')}</p>
-      <p><strong>{tr('Datos de pago:')}</strong> {tr('procesados exclusivamente por Stripe. NioSports Pro nunca almacena números de tarjeta ni datos financieros.')}</p>
+      <p><strong>{tr('Datos de pago:')}</strong> {tr('procesados exclusivamente por Whop. NioSports Pro nunca almacena números de tarjeta ni datos financieros.')}</p>
       <p><strong>{tr('Datos técnicos:')}</strong> {tr('mediciones anónimas de rendimiento (tiempos de carga y respuesta) y errores técnicos. Solo registramos la sección de la página (por ejemplo, «props»), el tipo de dispositivo (móvil o escritorio) y la medición; nunca tu identidad, tu correo ni tu dirección IP. Se conservan 30 días.')}</p>
     </section>
 
@@ -40,7 +40,7 @@
       <ul>
         <li><strong>Firebase (Google):</strong> {tr('autenticación')}</li>
         <li><strong>Supabase:</strong> {tr('base de datos (servidores AWS us-west-2)')}</li>
-        <li><strong>Stripe:</strong> {tr('procesamiento de pagos')}</li>
+        <li><strong>Whop:</strong> {tr('procesamiento de pagos; recibe el identificador de tu cuenta para asociar la suscripción')}</li>
         <li><strong>{tr('Sentry:')}</strong> {tr('monitoreo de errores, solo si se activa (hoy no lo está)')}</li>
         <li><strong>Vercel:</strong> {tr('infraestructura de hosting')}</li>
       </ul>
