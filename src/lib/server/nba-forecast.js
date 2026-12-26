@@ -67,18 +67,22 @@ const rounded = v => (typeof v === 'number' ? Math.round(v * 10000) / 10000 : v 
 const PROVEN = Object.fromEntries(Object.entries(gamesEvaluation.test.markets).map(([period, markets]) => [period,
   Object.fromEntries(Object.entries(markets).map(([id, m]) => [id, m.gainOverLeagueAverage.low > 0]))]));
 
+/** How far the model landed on average in those same games. */
+const RECORD = { n: gamesEvaluation.test.n, error: Object.fromEntries(Object.entries(gamesEvaluation.test.markets).map(([period, markets]) => [period,
+  Object.fromEntries(Object.entries(markets).map(([id, m]) => [id, m.mae]))])) };
+
 /**
  * Winner, margin, total and team points of each game, by period.
  * @param {{ games: { id: number, home: string, visitor: string }[], teamsThrough?: string|null }} board
- * @returns {Promise<{ model: string, proven: object, games: Record<number, object> }|null>} null without stored results
+ * @returns {Promise<{ model: string, proven: object, record: object, games: Record<number, object> }|null>} null without stored results
  */
 export async function loadGameForecasts(db, board, day, { store = supabaseStore(db), now = Date.now(), results = seasonResults } = {}) {
   const model = `${GAMES_MODEL.id}@${GAMES_MODEL.version}`;
-  const games = await kept(store, `nba:forecast:games:${day}`, [model, board.teamsThrough, slate(board.games)].join('|'), now, async () => {
+  const games = await kept(store, `nba:forecast:games:${day}`, [model, 'parts', board.teamsThrough, slate(board.games)].join('|'), now, async () => {
     const season = seasonFor(Date.parse(`${day}T12:00:00Z`));
     const past = (await Promise.all([season, seasonBefore(season)].map(s => results(db, s)))).flat().map(toGameRow);
     const ratings = fitRatings(past, day, season);
     return ratings && Object.fromEntries(board.games.map(g => [g.id, forecastGame(ratings, g)]).filter(([, f]) => f).map(([id, f]) => [id, rounded(f)]));
   });
-  return games && { model, proven: PROVEN, games };
+  return games && { model, proven: PROVEN, record: RECORD, games };
 }

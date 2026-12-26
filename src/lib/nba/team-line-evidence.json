@@ -1,0 +1,22 @@
+{
+ "measuredAt": "2026-12-26",
+ "from": "2022-10-18",
+ "to": "2026-12-25",
+ "games": 4007,
+ "teamGames": 8014,
+ "protocol": "Partido completo, fase regular, equipos con 15+ partidos previos en la temporada. Línea neutra construida solo con partidos anteriores (promedio de temporada del equipo y de lo que permite su rival; en totales, promedio de los totales de ambos), en ,5. No son líneas de casas, que ya descuentan parte de estos datos. over: proporción que superó la línea. SQL: scripts/measure-team-lines.sql.",
+ "kinds": {
+  "total_l20": { "hi": [464, 0.565], "mid": [2896, 0.5], "lo": [647, 0.385] },
+  "total_l10": { "hi": [983, 0.552], "mid": [1895, 0.496], "lo": [1129, 0.422] },
+  "total_h2h": { "hi": [1124, 0.514], "mid": [818, 0.472], "lo": [1444, 0.458] },
+  "team_l5": { "hi": [3896, 0.52], "lo": [4118, 0.47] },
+  "team_l10": { "hi": [3070, 0.516], "mid": [1709, 0.499], "lo": [3235, 0.472] },
+  "team_l20": { "hi": [2297, 0.521], "mid": [3279, 0.494], "lo": [2438, 0.471] },
+  "team_rival": { "hi": [3082, 0.53], "mid": [1625, 0.492], "lo": [3307, 0.462] },
+  "team_venue": { "hi": [2056, 0.511], "mid": [3777, 0.491], "lo": [2181, 0.485] },
+  "team_h2h": { "hi": [2359, 0.493], "mid": [1660, 0.491], "lo": [2753, 0.478] },
+  "team_home": { "hi": [4007, 0.526], "lo": [4007, 0.463] },
+  "team_tired": { "hi": [1385, 0.477], "lo": [6629, 0.498] },
+  "team_rival_tired": { "hi": [1385, 0.529], "lo": [6629, 0.488] }
+ }
+}

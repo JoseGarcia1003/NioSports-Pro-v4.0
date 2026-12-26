@@ -106,3 +106,24 @@ export function matchPreview(results, { home, visitor, day }) {
     .sort(byDateDesc).map(r => ({ date: r.game_date, home: r.home, visitor: r.visitor, homePts: r.home_pts, visitorPts: r.visitor_pts, overtime: r.overtime }));
   return { home: teamForm(rows, home, day, true), visitor: teamForm(rows, visitor, day, false), meetings };
 }
+
+/**
+ * What every team scores and allows per game this season, by period, with its
+ * place in the league (1 = most points).
+ * @returns {{ of: number, league: Record<string, number>, teams: Record<string, Record<string, { for: { value: number, rank: number }, against: { value: number, rank: number } }>> }}
+ */
+export function teamRanks(results) {
+  const sum = (p, from, to) => (p ? p.slice(from, to).reduce((s, x) => s + x, 0) : null);
+  const spans = { h1: [0, 2], h2: [2, 4], q1: [0, 1], q2: [1, 2], q3: [2, 3], q4: [3, 4] };
+  const rows = teamGames(results).filter(g => g.counts), names = [...new Set(rows.map(g => g.team))];
+  const out = { of: names.length, league: {}, teams: Object.fromEntries(names.map(t => [t, {}])) };
+  for (const period of ['game', ...Object.keys(spans)]) {
+    const value = (g, own) => (period === 'game' ? (own ? g.pts : g.opp_pts) : sum(own ? g.own : g.opp, ...spans[period]));
+    out.league[period] = avg(rows.map(g => value(g, true)));
+    for (const [key, own] of [['for', true], ['against', false]]) {
+      const list = names.map(team => ({ team, value: avg(rows.filter(g => g.team === team).map(g => value(g, own))) })).filter(x => x.value != null);
+      for (const x of list) (out.teams[x.team][period] ||= {})[key] = { value: x.value, rank: 1 + list.filter(y => y.value > x.value).length };
+    }
+  }
+  return out;
+}

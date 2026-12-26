@@ -159,7 +159,7 @@
   <header class="head">
     <div>
       <h1 id="props-title">{view === 'teams' ? tr('Mercado de puntos') : tr('Props de jugadores')}</h1>
-      <p class="lead">{view === 'teams' ? tr('Cuántas veces cada equipo y cada partido superaron la línea.') : tr('Cuántas veces cada jugador superó la línea en sus últimos partidos.')}{#if view === 'players'}{tr('{v}Datos oficiales de box score', { v: ' ' })}{#if payload?.statsThrough}{tr('{v}hasta el {statsThrough}', { v: ' ', statsThrough: shortDate(payload.statsThrough) })}{/if}.{/if}</p>
+      <p class="lead">{view === 'teams' ? tr('Qué respalda cada línea de puntos: los partidos, el rival, el descanso y el modelo.') : tr('Cuántas veces cada jugador superó la línea en sus últimos partidos.')}{#if view === 'players'}{tr('{v}Datos oficiales de box score', { v: ' ' })}{#if payload?.statsThrough}{tr('{v}hasta el {statsThrough}', { v: ' ', statsThrough: shortDate(payload.statsThrough) })}{/if}.{/if}</p>
     </div>
     <div class="days" role="group" aria-label={tr('Día')}>
       <button type="button" class:on={day === 0} aria-pressed={day === 0} on:click={() => load(0)}>{tr('Hoy')}</button>
@@ -228,7 +228,7 @@
     <div class="state"><p>{tr('No pudimos cargar las estadísticas ahora mismo. No mostramos cifras sin fuente.')}</p><button type="button" on:click={() => load()}>{tr('Reintentar')}</button></div>
   {:else if view === 'teams' && payload?.games?.length}
     {#if payload.locked}<ProLock title={tr('Estimación del modelo por partido.')} text={tr('Ganador, margen, total, mitades y cuartos de cada partido.')} />{/if}
-    <NbaTeamsBoard day={payload.day ?? null} games={payload.games} teams={payload.teams ?? null} through={payload.teamsThrough ?? null} source={payload.teamsSource ?? null} forecasts={teamsStale ? null : payload.gameForecasts ?? null} {gameFilter} bind:side />
+    <NbaTeamsBoard day={payload.day ?? null} games={payload.games} teams={payload.teams ?? null} through={payload.teamsThrough ?? null} source={payload.teamsSource ?? null} forecasts={teamsStale ? null : payload.gameForecasts ?? null} offset={day} bind:gameFilter bind:side />
   {:else if state === 'empty'}
     <p class="state">{tr('No hay partidos o jugadores con datos suficientes para este día.')}</p>
   {:else}

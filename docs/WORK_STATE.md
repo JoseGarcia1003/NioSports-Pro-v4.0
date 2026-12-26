@@ -1,5 +1,10 @@
 # Punto de control — leer antes de continuar
 
+## VIGENTE — Mercado de puntos (26 de diciembre de 2026)
+
+- Análisis del partido a todo el ancho y peso medido de cada dato: `docs/ARCHITECTURE.md`, sección 4 ter. Sin migraciones.
+- Pendiente: repetir la medición con las líneas reales de `nba_game_lines` cuando haya varias semanas guardadas, y medirla por periodos.
+
 ## VIGENTE — Apuestas guardadas y liquidación automática (25 de diciembre de 2026)
 
 - «Guardar apuesta» en Señales, Props y Mercado de puntos; historial en `/apuestas`. La selección viaja con el ticket (`bankroll_tickets.pick`) y el servidor la comprueba contra el calendario: nombres, equipos y horas nunca salen de la petición.

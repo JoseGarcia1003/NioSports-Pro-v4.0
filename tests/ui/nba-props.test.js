@@ -169,7 +169,7 @@ describe('NBA props board', () => {
     expect(screen.queryByText('Jayson Tatum')).toBeNull(); // players live in their own section
     await waitFor(() => expect(teams.textContent).toContain('211,5'));
     expect(teams.textContent).toContain('Casa');
-    // BOS totals 230, 218, 204, 236, 220 vs 211,5 → 4/5; BOS points ref: median(120,118,105,125,112)=118 → 118,5 → 2/5
+    // One game: its analysis opens by itself. BOS totals 230, 218, 204, 236, 220 vs 211,5 → 4 of 5; BOS points ref: median(120,118,105,125,112)=118 → 118,5 → 2/5
     expect(teams.textContent).toContain('Total del partido');
     expect(teams.textContent).toContain('4/5');
     expect(teams.textContent).toContain('Puntos de BOS');
@@ -190,21 +190,47 @@ describe('NBA props board', () => {
     const screen = render(NbaPropsBoard, { props: { mode: 'teams' } });
     const model = await screen.findByRole('region', { name: 'Estimación del modelo' });
     await waitFor(() => expect(model.textContent).toContain('hándicap de +4,5'));
-    expect(model.textContent).toMatch(/65\s?%BOS/);
+    expect(model.textContent).toMatch(/BOS 65\s?%/);
     expect(model.textContent).toContain('Margen esperado: BOS por 5,0');
     expect(model.textContent).toMatch(/ORL gana con 38\s?%/);
-    expect(model.textContent).toMatch(/221,0\s*49\s?%/); // a touch below the 221,5 line
-    expect(model.textContent).toContain('Total*(sin mejora demostrada)');
-    expect(model.textContent).toContain('En prueba');
+    const total = screen.getByRole('button', { name: 'Total del partido' }).parentElement;
+    expect(total.textContent).toMatch(/221,0.*49\s?%/); // a touch below the 221,5 line
+    // The books' total and handicap imply 113 for BOS and 108,5 for ORL.
+    expect(screen.getByRole('button', { name: 'Puntos de BOS' }).parentElement.textContent).toMatch(/113,5.*Implícita/);
+    expect(screen.getByRole('region', { name: 'Qué respalda este lado' }).textContent).toContain('aún no mejora al promedio de la liga');
+    expect(model.textContent).toContain('Modelo en prueba');
     await fireEvent.click(screen.getByRole('button', { name: '3.er cuarto' }));
     const third = screen.getByRole('region', { name: 'Estimación del modelo' });
     expect(third.textContent).toContain('Empate');
-    expect(third.textContent).not.toContain('sin mejora demostrada');
+    expect(screen.getByRole('region', { name: 'Qué respalda este lado' }).textContent).not.toContain('aún no mejora');
     expect(third.textContent).not.toContain('Las casas');
     cleanup(); resetNbaBoard();
     serve({ ...body, teamsFresh: false });
     const stale = render(NbaPropsBoard, { props: { mode: 'teams' } });
     await stale.findByRole('region', { name: 'Props de equipo' });
     expect(stale.queryByRole('region', { name: 'Estimación del modelo' })).toBeNull();
+  });
+  it('compares every game and opens one across the page, with its season, ranks and reasons', async () => {
+    const tg = (d, opp, home, pf, pa) => [`2026-10-${d}`, opp, home, pf, pa, '2026-27', 28, 27, 55, 54, 27, 27, 30, 29, 25, 26];
+    const list = [30, 28, 26, 24, 22, 20].map((d, i) => tg(d, 'CHI', i % 2 === 0, 104 + i, 101)), rank = (value, r) => ({ value, rank: r });
+    const second = { id: 2, datetime: '2026-11-01T22:30:00Z', home: 'MIA', visitor: 'NYK', homeName: 'Miami Heat', visitorName: 'New York Knicks' };
+    const body = { ...payload, teamsFresh: true, teamsThrough: '2026-10-30', games: [payload.games[0], second], teams: { BOS: list, ORL: list, MIA: list, NYK: list } };
+    const context = { games: { 1: { home: { restDays: 1 }, visitor: { restDays: 0 }, meetings: [], detail: { season: { BOS: list, ORL: list }, of: 30, league: { game: 113.4 }, ranks: { BOS: { game: { for: rank(118.2, 3), against: rank(109, 25) } }, ORL: { game: { for: rank(107.1, 28), against: rank(110.6, 21) } } }, meetings: [tg(18, 'BOS', true, 99, 120), tg(16, 'BOS', false, 101, 98)] } } } };
+    const asked = [];
+    vi.stubGlobal('fetch', vi.fn(async url => { asked.push(String(url)); return String(url).includes('/api/odds/') ? new Response('{}', { status: 503 }) : new Response(JSON.stringify(String(url).includes('/api/nba/context') ? context : body)); }));
+    const screen = render(NbaPropsBoard, { props: { mode: 'teams' } });
+    await fireEvent.click(await screen.findByRole('button', { name: 'Ver análisis de BOS @ ORL' }));
+    const clash = await screen.findByRole('region', { name: 'Ataque contra defensa' });
+    expect(asked.filter(u => u.includes('/api/nba/context'))).toEqual(['/api/nba/context?game=1']);
+    expect(clash.textContent).toContain('3.º de 30 en puntos anotados');
+    expect(screen.getByRole('region', { name: 'Entre ellos' }).textContent).toContain('219');
+    // Choosing a team changes the games and the reasons; ORL's rival played the day before.
+    await fireEvent.click(screen.getByRole('button', { name: 'Puntos de ORL' }));
+    const reading = screen.getByRole('region', { name: 'Qué respalda este lado' });
+    expect(reading.textContent).toContain('BOS jugó el día anterior');
+    expect(reading.textContent).toMatch(/53\s?%en 1\.?385 casos/);
+    expect(screen.getByRole('img', { name: /Puntos que permite BOS/ })).toBeTruthy();
+    await fireEvent.click(screen.getByRole('button', { name: /Todos los partidos/ }));
+    expect(screen.getByRole('button', { name: 'Ver análisis de NYK @ MIA' })).toBeTruthy();
   });
 });
