@@ -29,6 +29,7 @@ Tareas programadas (`vercel.json`): `/api/cron/daily` dos veces al día (10:10 y
 |---|---|
 | `src/lib/server/daily.js` | Tarea diaria: pasos independientes con plazos |
 | `src/lib/server/ingest-runs.js` | Registro de cada sincronización en `ingest_runs` |
+| `src/lib/server/data-audit.js` | Comprobación diaria de los datos (función SQL `nba_data_audit`): box scores contra resultados finales y contra sus propias sumas. Solo avisa, en «Estado del sistema» |
 | `src/lib/server/nba-ingest.js` | Validación de los box scores que envía el PC del propietario |
 | `src/lib/server/bdl.js`, `nba-box.js`, `nba-players.js` | Consultas del plan ALL-STAR de balldontlie: estadísticas en vivo y finales, y a qué jugador nuestro corresponde cada uno |
 | `src/lib/server/nba-injuries.js` | Parte de lesiones: una copia para toda la web y el registro de cada día |
@@ -129,7 +130,14 @@ Entrenamiento, prueba y producción usan las mismas funciones.
 - Un partido con menos de la mitad de los minutos habituales sigue contando, se avisa, y ni la forma ni el promedio pesan si sin él dicen otra cosa.
 - La línea es siempre una que alguna casa ofrece (`src/lib/nba/lines.js`).
 
-Medición anterior a la v4, sin repetir todavía: contra la línea propia acertaron 70,5 % (n = 643) frente a 63,0 % (n = 684) sin el modelo. **Esa línea es más fácil que la de las casas: nada de esto demuestra rentabilidad.**
+Medición del 26/12/2026 (partidos del 20/10 al 25/12, contra la línea propia, con el modelo reentrenado cada mes y los mismos datos en ambas columnas):
+
+| | v4 | v3 |
+| --- | --- | --- |
+| Regla y modelo | 68,4 % (n = 570; IC 95 %: 64,9 a 72,1) | 70,2 % (n = 655; 67,2 a 73,2) |
+| Solo la regla | 59,4 % (n = 625; 55,4 a 63,0) | 63,1 % (n = 696; 59,6 a 66,8) |
+
+La diferencia con el modelo, por jornadas, es de -1,8 puntos (IC 95 %: -4,3 a +0,8): la muestra no demuestra que la v4 acierte menos, ni que acierte más. La v4 se adoptó porque sus cifras son las reales, no por acierto; repetir la medición con más jornadas antes de tocar los pesos. **Esa línea es más fácil que la de las casas: nada de esto demuestra rentabilidad.**
 
 **Comparación con el mercado**: `nba_player_lines` (puntos de jugador) y `nba_game_lines` (ganador, hándicap y total) guardan, sin edición posible, cada línea comprada. Créditos de The Odds API: 3 por actualización de partidos cada 12 horas y 1 por partido y día para los jugadores; caben en los 500 gratuitos al mes.
 

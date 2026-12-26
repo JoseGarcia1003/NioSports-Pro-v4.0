@@ -8,7 +8,8 @@
 //      they arrive from the owner's scheduled script (static/tools/nio_nba_stats.py).
 //      Either way, how fresh the stored ones are.
 //   4. Saved bets settled with those results and box scores.
-//   5. The injury report, and with it today's signal edition: built, sealed and anchored before tip-off.
+//   5. The stored data checked against those results; it only reports.
+//   6. The injury report, and with it today's signal edition: built, sealed and anchored before tip-off.
 import { recordRun } from './ingest-runs.js';
 import { syncNbaResults, syncPastResults } from './nba-results.js';
 import { syncBoxScores } from './nba-box.js';
@@ -16,9 +17,11 @@ import { loadInjuries } from './nba-injuries.js';
 import { ensureEdition } from './signal-edition.js';
 import { anchorSeal, unanchored } from './seals.js';
 import { settlePicks } from './bets.js';
+import { auditData } from './data-audit.js';
 import { dayFor } from './nba-props.js';
 import { withDeadline } from './deadline.js';
 import { boxScoresFresh } from '$lib/nba/freshness.js';
+import { seasonFor } from '$lib/nba/season.js';
 
 export { withDeadline };
 
@@ -69,9 +72,10 @@ export async function runDaily(db, env, { trigger = 'cron', results = syncNbaRes
   const boxScores = safe(players.then(p => boxScoreStatus(db, trigger).then(s => ({ ...s, synced: p?.games ?? 0, provider: p?.error ?? null }))), 32000);
   const report = safe(players.then(() => injuries(db, env.BALLDONTLIE_API_KEY, { refresh: true, trigger })).then(r => ({ status: r ? 'ok' : 'skipped', players: r?.players?.length ?? 0 })), 36000);
   const settled = safe(players.then(() => bets(db, env)).then(({ settled, pending }) => ({ status: 'ok', settled, pending })), 36000);
+  const audited = safe(players.then(() => auditData(db, { season: seasonFor(Date.parse(`${dayFor(0)}T12:00:00Z`)), trigger })), 36000);
   const pruned = safe(Promise.resolve().then(() => pruneSchedules(db)), 5000);
 
-  const steps = { anchors: await anchors, boxScores: await boxScores, injuries: await report, results: await finals, history: await history, bets: await settled, cache: await pruned };
+  const steps = { anchors: await anchors, boxScores: await boxScores, injuries: await report, results: await finals, history: await history, bets: await settled, audit: await audited, cache: await pruned };
   // The edition needs the results just stored, so it runs last, with what is left of ~50 s.
   const left = Math.max(4000, 50000 - (Date.now() - startedAt));
   steps.edition = await withDeadline(edition(db, env).then(e => ({ day: e.day, sealed: !!e.edition, created: e.created, entries: e.edition?.entries?.length ?? 0, reason: e.reason }))

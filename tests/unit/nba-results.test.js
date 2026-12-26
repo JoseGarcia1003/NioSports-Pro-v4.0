@@ -189,6 +189,12 @@ it('the owner panel reports late deliveries and the results sync', () => {
   expect(checks.find(c => c.title === 'Entrega de box scores')).toMatchObject({ level: 'bad', text: expect.stringContaining('2026-10-31') });
   expect(checks.find(c => c.title === 'Resultados NBA')).toMatchObject({ level: 'ok' });
   expect(healthChecks({ runs: [run({ kind: 'boxscores', provider: 'nba-stats-ingest', status: 'skipped' })] }, now).find(c => c.title === 'Entrega de box scores').level).toBe('ok');
+  // A delivery that has just arrived is good news, not a delay.
+  expect(healthChecks({ runs: [run({ kind: 'boxscores', provider: 'nba-stats-ingest', status: 'ok' })] }, now).find(c => c.title === 'Entrega de box scores')).toMatchObject({ level: 'ok', text: expect.stringContaining('al día') });
+  const audit = o => healthChecks({ runs: [run({ kind: 'audit', ...o })] }, now).find(c => c.title === 'Comprobación de datos');
+  expect(audit({ status: 'ok', records_valid: 452, details: { issues: [] } })).toMatchObject({ level: 'ok', text: expect.stringContaining('452') });
+  expect(audit({ status: 'partial', details: { issues: [{ check: 'home_side', n: 1, sample: ['2026-11-07 IND'] }] } })).toMatchObject({ level: 'bad', text: expect.stringContaining('2026-11-07 IND') });
+  expect(audit({ status: 'failed' }).level).toBe('bad');
 });
 
 it('page metadata: public pages are indexable, private ones are not', () => {

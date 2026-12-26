@@ -75,8 +75,8 @@ export function totalLineFor(game, lines) {
   return hit && Number.isFinite(hit.consensus) ? { point: hit.consensus, books: hit.books.length } : null;
 }
 
-// Names the sportsbooks shorten (key → key of the official name).
-const ALIASES = { 'herb jones': 'herbert jones' };
+// Other spellings used by sportsbooks and rosters (key → key of the official NBA name).
+const ALIASES = { 'herb jones': 'herbert jones', 'ron holland': 'ronald holland', 'sviatoslav mykhailiuk': 'svi mykhailiuk', 'jakob poltl': 'jakob poeltl', 'hansen yang': 'yang hansen' };
 /** Accent-, punctuation- and suffix-insensitive key so "Luka Dončić" matches "Luka Doncic". */
 export function playerKey(name) {
   const key = String(name || '')

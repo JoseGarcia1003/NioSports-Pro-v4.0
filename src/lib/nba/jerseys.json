@@ -1,5 +1,5 @@
 {
- "asOf": "2026-12-25",
+ "asOf": "2026-12-26",
  "source": "en.wikipedia.org (plantillas de los 30 equipos, CC BY-SA 4.0)",
  "numbers": {
   "ATL": {
@@ -85,6 +85,7 @@
    "buddy hield": "7",
    "caleb wilson": "8",
    "dailyn swain": "5",
+   "drew peterson": "13",
    "isaac okoro": "35",
    "jalen smith": "25",
    "jaylin sellers": "22",
@@ -174,7 +175,7 @@
    "john collins": "20",
    "kevin huerter": "27",
    "paul reed": "7",
-   "ron holland": "5",
+   "ronald holland": "5",
    "taurean prince": "12",
    "tolu smith": "35",
    "ugonna onyenso": "34"
@@ -289,6 +290,7 @@
    "jerami grant": "3",
    "karim lopez": "35",
    "kris murray": "17",
+   "lawson lovering": "34",
    "olivier maxence prosper": "18",
    "quinten post": "41",
    "richie saunders": "5",
@@ -473,7 +475,6 @@
    "ryan dunn": "0"
   },
   "POR": {
-   "": "16",
    "branden carlson": "10",
    "chris youngblood": "11",
    "damian lillard": "0",
@@ -489,7 +490,8 @@
    "shaedon sharpe": "17",
    "sidy cissoko": "91",
    "toumani camara": "33",
-   "vit krejci": "27"
+   "vit krejci": "27",
+   "yang hansen": "16"
   },
   "SAC": {
    "alex karaban": "33",
@@ -536,7 +538,7 @@
    "immanuel quickley": "5",
    "ja kobe walter": "14",
    "jaden bradley": "8",
-   "jakob poltl": "19",
+   "jakob poeltl": "19",
    "jamal shead": "1",
    "jamison battle": "77",
    "kawhi leonard": "2",
@@ -566,7 +568,7 @@
    "kyle filipowski": "2",
    "lauri markkanen": "23",
    "mo bamba": "44",
-   "sviatoslav mykhailiuk": "10"
+   "svi mykhailiuk": "10"
   },
   "WAS": {
    "aj dybantsa": "4",

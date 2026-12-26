@@ -20,6 +20,8 @@ describe('player and team artwork', () => {
     expect(jerseyNumber('Luka Doncic', 'LAL')).toBe('77');
     expect(jerseyNumber('Luka Dončić', 'DAL')).toBeNull();
     expect(jerseyNumber('Nadie Conocido', 'LAL')).toBeNull();
+    // Rosters and sportsbooks write these names in another way.
+    expect([['Jakob Poeltl', 'TOR'], ['Svi Mykhailiuk', 'UTA'], ['Ronald Holland II', 'DET'], ['Ron Holland', 'DET'], ['Yang Hansen', 'POR']].map(p => jerseyNumber(...p))).toEqual(['19', '10', '5', '5', '16']);
   });
   it('writes the surname as it goes on the back', () => {
     expect(['Shai Gilgeous-Alexander', 'Michael Porter Jr.', 'Nenê'].map(backName)).toEqual(['Gilgeous-Alexander', 'Porter Jr.', 'Nenê']);
