@@ -10,7 +10,7 @@
 - Datos de origen correctos: 227 de 504 jugadores (los de más puntos) comparados con Basketball-Reference hasta el 24/12 (puntos, rebotes, asistencias, triples, robos, tapones y pérdidas) y la clasificación con ESPN, sin diferencias; todos los totales de equipo coinciden con los resultados finales.
 - Corregido: cifras de «temporada», local, visitante y rival que solo contaban los últimos 20 partidos (Señales, Props, ficha del jugador); líneas intermedias que ninguna casa ofrecía; partidos en cancha neutral guardados sin equipo local; jugador con segundos en cancha tratado como si no hubiera jugado.
 - Comprobación automática en el proceso diario (`nba_data_audit`): partidos sin box score o incompletos, puntos distintos del resultado, localía, sumas y repetidos. Se lee en «Estado del sistema». No compara robos, tapones ni pérdidas con otra fuente: eso exige un segundo proveedor.
-- La migración `20261226160000_nba_data_audit.sql` debe aplicarse ANTES de publicar el código; también corrige la localía de seis partidos en cancha neutral.
+- La migración `20261226161000_nba_data_audit.sql`, aplicada el 26/12, también corrigió la localía de seis partidos en cancha neutral.
 - Regla v4 medida (`docs/ARCHITECTURE.md`, sección 4): sin diferencia demostrada con la v3. Repetir con más jornadas.
 
 ## VIGENTE — Apuestas guardadas y liquidación automática (25 de diciembre de 2026)

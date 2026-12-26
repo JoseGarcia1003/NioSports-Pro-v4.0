@@ -116,7 +116,7 @@ it('the daily data check names each mismatch and fixes the home side of neutral 
   await side('0022600101', 'DEN', 'IND', false, { pts: 110, date: day }); await side('0022600101', 'IND', 'DEN', false, { pts: 101, date: day });
   await final(101, 'IND', 'DEN', 101, 110, day);
   await final(102, 'ATL', 'MIA', 120, 110, day);
-  await db.exec(readFileSync('supabase/migrations/20261226160000_nba_data_audit.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261226161000_nba_data_audit.sql', 'utf8'));
   const homes = (await db.query("select distinct team, is_home from nba_player_games where game_id = '0022600101' order by 1")).rows;
   expect(homes).toEqual([{ team: 'DEN', is_home: false }, { team: 'IND', is_home: true }]);
   const audit = async () => Object.fromEntries((await db.query("select nba_data_audit('2026-27') as a")).rows[0].a.issues.map(i => [i.check, i.sample]));
