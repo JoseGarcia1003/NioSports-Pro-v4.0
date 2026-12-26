@@ -64,6 +64,10 @@ export function healthChecks(d, now = Date.now()) {
     else if (issues.length) add('bad', tr('Comprobación de datos'), tr('Revisada {when}. No coincide: {list}.', { when, list }));
     else add(hours(audit.finished_at, now) <= 30 ? 'ok' : 'warn', tr('Comprobación de datos'), tr('Revisada {when}: {n} partidos sin diferencias.', { when, n: audit.records_valid }));
   }
+  const hurt = runs.find(r => r.sport === 'nba' && r.kind === 'injuries');
+  if (!hurt) add('warn', tr('Parte de lesiones'), tr('Sin activar: necesita el plan ALL-STAR de balldontlie.'));
+  else add(hurt.status === 'ok' && hours(hurt.finished_at, now) <= 30 ? 'ok' : 'warn', tr('Parte de lesiones'),
+    tr('Última lectura {when}: {status}, {n} jugadores.', { when: ago(hours(hurt.finished_at, now)), status: tr(RUN_STATUS[hurt.status] ?? hurt.status), n: hurt.records_valid ?? 0 }));
   const seals = d?.seals;
   if (seals && Number(seals.count) > 0) add(Number(seals.anchored) >= Number(seals.count) ? 'ok' : 'warn', tr('Registro sellado'), tr('{count} sellos; {anchored} con anclaje externo.', { count: seals.count, anchored: seals.anchored }));
   const failed = Number(d?.failedRuns24h) || 0;

@@ -4,6 +4,7 @@ import { matchupTrends } from '$lib/nba/trends.js';
 import evidence from '$lib/nba/trend-evidence.json';
 import { previousSeason, seasonFor } from '$lib/nba/season.js';
 import { boxScoresFresh } from '$lib/nba/freshness.js';
+import { boxSource } from './nba-box.js';
 import { teamResults } from './nba-results.js';
 
 const TTL_MS = 10 * 60 * 1000, MAX_ENTRIES = 60;
@@ -29,15 +30,16 @@ export async function loadTrends(db, { home, visitor, day, now = Date.now() }) {
       teamResults(db, [home, visitor])
     ]);
     if (players.error) throw new Error('stats_unavailable');
+    const source = await boxSource(db);
     const latest = list => list.reduce((max, d) => (d > max ? d : max), '') || null;
     const through = latest(teams.filter(t => t.team === home || t.team === visitor).map(t => t.games[0]?.[1] ?? ''));
     const resultsThrough = latest(results.map(r => r.game_date));
     const provenance = provider => ({ provider, fetchedAt: new Date(now).toISOString() });
     const asOf = through ?? resultsThrough ?? day;
     const trends = matchupTrends({ players: players.data || [], teams, results, home, visitor, day, season, evidence,
-      meta: { asOf, provenance: provenance('stats.nba.com') } });
+      meta: { asOf, provenance: provenance(source) } });
     for (const t of [trends.h2h, trends.venue.home, trends.venue.visitor]) if (t) { t.asOf = resultsThrough; t.provenance = provenance('balldontlie'); }
-    return { home, visitor, day, season, fromSeason: from, through, resultsThrough, stale: !boxScoresFresh(through, day),
+    return { home, visitor, day, season, fromSeason: from, through, source, resultsThrough, stale: !boxScoresFresh(through, day),
       evidence: { measuredAt: evidence.measuredAt, from: evidence.from, to: evidence.to, games: evidence.games, kinds: evidence.kinds, clashGames: evidence.clash.n }, ...trends };
   });
 }

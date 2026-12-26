@@ -10,6 +10,7 @@
   import { fetchBoard, keptBoard } from '$lib/stores/nba-board.js';
   import { projectionLine } from '$lib/stats/calibration.js';
   import { backdrop } from '$lib/product/uniforms.js';
+  import InjuryTag from './InjuryTag.svelte';
   import JerseyMark from './JerseyMark.svelte';
   import PlayerFigure from './PlayerFigure.svelte';
   import HitTiles from './HitTiles.svelte';
@@ -242,7 +243,7 @@
           <div class="tr" role="row" class:active={selected === r.p.id}>
             <span role="cell" class="player-cell"><button type="button" class="player" on:click={() => select(r.p.id)} aria-expanded={selected === r.p.id}>
               <JerseyMark name={r.p.name} team={r.p.team} size={44} />
-              <span><b>{r.p.name}</b><small>{r.p.team} {r.p.home ? 'vs' : '@'} {r.p.opp} · {fmt(r.p.minutesL5)} min L5{#if r.def}{' '}<em class="def" class:good={r.def.rank <= 10} class:bad={r.def.rank > r.def.of - 10} title={tr('{opp} permite {value} por partido; puesto {rank} de {of} (1 = permite más)', { opp: r.p.opp, value: fmt(r.def.value), rank: r.def.rank, of: r.def.of })}>{tr('DEF {rank}º', { rank: r.def.rank })}</em>{/if}</small></span>
+              <span><b>{r.p.name}</b><small>{r.p.team} {r.p.home ? 'vs' : '@'} {r.p.opp} · {fmt(r.p.minutesL5)} min L5{#if r.def}{' '}<em class="def" class:good={r.def.rank <= 10} class:bad={r.def.rank > r.def.of - 10} title={tr('{opp} permite {value} por partido; puesto {rank} de {of} (1 = permite más)', { opp: r.p.opp, value: fmt(r.def.value), rank: r.def.rank, of: r.def.of })}>{tr('DEF {rank}º', { rank: r.def.rank })}</em>{/if}{' '}<InjuryTag injury={r.p.injury} /></small></span>
             </button></span>
             <span class="line" role="cell">
               <button type="button" aria-label={tr('Bajar línea')} on:click={() => nudge(r.p, -0.5)}>−</button>
@@ -275,7 +276,7 @@
           <div class="close-bar"><button type="button" class="close" aria-label={tr('Cerrar detalle')} on:click={close}>✕</button></div>
           <div class="detail-head">
             <div class="fig"><PlayerFigure name={detail.p.name} team={detail.p.team} decorative /></div>
-            <div><h2>{detail.p.name}</h2><p>{tr(STATS[stat].label)} · {side === 'over' ? tr('más de') : tr('menos de')} {fmt(detail.line)} · {detail.p.home ? 'vs' : '@'} {detail.p.opp}</p><a class="full" href={`/sports/nba/jugador/${detail.p.id}`}>{tr('Ficha completa')}</a></div>
+            <div><h2>{detail.p.name}</h2><p>{tr(STATS[stat].label)} · {side === 'over' ? tr('más de') : tr('menos de')} {fmt(detail.line)} · {detail.p.home ? 'vs' : '@'} {detail.p.opp}</p><a class="full" href={`/sports/nba/jugador/${detail.p.id}`}>{tr('Ficha completa')}</a>{' '}<InjuryTag injury={detail.p.injury} /></div>
           </div>
           <div class="kpis"><HitTiles tiles={[['L5', detail.l5], ['L10', detail.l10], ['L20', detail.l20], [tr('Temporada'), detail.season]].map(([label, h]) => ({ label, h }))} /></div>
           {#if canBet(detail)}<button type="button" class="bet" on:click={() => betOn(detail)}>{tr('Guardar apuesta')}</button>{/if}
@@ -290,7 +291,7 @@
             <PropSplits {stat} line={detail.line} {side} history={history[detail.p.id]} mates={mates[detail.p.id]} opponent={detail.p.opp} position={detail.p.position} defense={payload?.defense} defenseByPosition={payload?.defenseByPosition} />
           {/key}
           <PropChart games={detail.p.games.slice(0, 20)} {stat} line={detail.line} {side} />
-          <p class="foot">{tr('Del más antiguo (izquierda) al más reciente (derecha). Incluye la temporada anterior si hace falta para completar 20 partidos. Fuente: stats.nba.com.')}</p>
+          <p class="foot">{tr('Del más antiguo (izquierda) al más reciente (derecha). Incluye la temporada anterior si hace falta para completar 20 partidos. Fuente: {source}.', { source: payload.statsSource ?? 'stats.nba.com' })}</p>
         </aside>
       {/if}
     </div>

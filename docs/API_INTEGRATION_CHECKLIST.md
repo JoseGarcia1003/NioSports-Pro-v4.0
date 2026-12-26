@@ -9,6 +9,7 @@ Regla general: las claves van **solo** en las variables de entorno de Vercel (Pr
 | Proveedor | Datos | Coste | Variables | Estado |
 |---|---|---|---|---|
 | balldontlie | calendario y resultados finales con puntos por cuarto | gratis (5 consultas/min) | `BALLDONTLIE_API_KEY` | **En uso** |
+| balldontlie ALL-STAR | estadísticas por jugador, en vivo y finales, y lesiones | 9,99 USD/mes (60 consultas/min) | la misma `BALLDONTLIE_API_KEY` | Programado; **falta contratar el plan** |
 | Script del PC del propietario | box score por jugador y posiciones | gratis | `INGEST_SECRET` | **En uso**, tarea diaria |
 | The Odds API | líneas de mercado: totales y puntos de jugador (mediana entre casas) | gratis, 500 créditos/mes | `ODDS_API_KEY` | **En uso** |
 | OpenTimestamps | anclaje de los sellos en Bitcoin | gratis, sin clave | ninguna | **En uso** |
@@ -21,7 +22,7 @@ El propietario ve el estado de cada dato en Cuenta, «Estado del sistema».
 Comprobado el 13/11/2026: `stats.nba.com` y `cdn.nba.com` rechazan peticiones desde centros de datos (timeout desde Vercel, «Access Denied» desde el entorno de desarrollo). No se sortea ese bloqueo. Opciones reales:
 
 1. **Gratis**: la tarea programada del PC del propietario (`static/tools/nio_nba_stats.py --tarea`, sin ventana; `nio_tarea_diaria.bat` sigue sirviendo para lanzarla a mano), que sí puede leer la fuente oficial.
-2. **De pago**: un proveedor de estadísticas por jugador que admita servidores y uso comercial. Tendría que entregar filas con la forma de `nba_player_games` (validación en `src/lib/server/nba-ingest.js`). Si sus identificadores de jugador y partido no son los oficiales de la NBA, hay que añadir una tabla de correspondencias antes de mezclar datos (trabajo pendiente y no trivial).
+2. **De pago**: un proveedor de estadísticas por jugador que admita servidores y uso comercial. Programado con balldontlie ALL-STAR (`src/lib/server/nba-box.js`); la tabla `nba_player_links` une sus jugadores con los de la NBA.
 
 ## 2. Variables de entorno
 
@@ -39,14 +40,15 @@ Comprobado el 13/11/2026: `stats.nba.com` y `cdn.nba.com` rechazan peticiones de
 
 ## 3. Lo que falta y decide el propietario
 
-1. Lesiones y alineaciones: no hay proveedor contratado. Es la mejora con más potencial para el modelo.
-2. Estadísticas por jugador sin depender del PC: proveedor de pago.
+1. Contratar balldontlie ALL-STAR (NBA): lesiones y estadísticas por jugador sin depender del PC.
+2. Alineaciones: exigen el plan GOAT (39,99 USD al mes).
 3. Más créditos de The Odds API, para tener líneas reales de rebotes, asistencias y triples.
 4. Analista IA: `ANTHROPIC_API_KEY` y presupuesto.
 
 ## 4. Direcciones que se consultan
 
 - balldontlie: `GET https://api.balldontlie.io/v1/games?dates[]=YYYY-MM-DD`, cabecera `Authorization: <clave>`.
+- balldontlie ALL-STAR: `GET /v1/stats?game_ids[]=…` y `GET /v1/player_injuries`, con la misma cabecera.
 - The Odds API: `GET /v4/sports/basketball_nba/odds` y `/v4/sports/basketball_nba/events/{id}/odds` (`src/lib/server/odds-cache.js`).
 - OpenTimestamps: `POST https://a.pool.opentimestamps.org/digest` (y `b.pool`, `a.pool.eternitywall.com`) con los 32 bytes del SHA-256.
 

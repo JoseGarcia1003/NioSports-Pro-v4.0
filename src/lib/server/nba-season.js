@@ -1,5 +1,6 @@
 import { playerRow, teamRows, standings, seasonFor, previousSeason } from '$lib/nba/season.js';
 import { standingRows } from '$lib/nba/results.js';
+import { boxSource } from './nba-box.js';
 import { seasonResults } from './nba-results.js';
 import { readAll } from './paged.js';
 
@@ -31,7 +32,7 @@ export async function loadSeason(db, season, { now = Date.now(), useCache = true
   const resultsThrough = results.reduce((max, r) => (r.game_date > max ? r.game_date : max), '') || null;
   const useResults = !!resultsThrough && (!through || resultsThrough >= through);
   const value = {
-    season, seasonType: 'Regular Season', through, source: 'stats.nba.com',
+    season, seasonType: 'Regular Season', through, source: await boxSource(db),
     players: (players.data || []).map(playerRow),
     teams: teamRows(teamGames),
     standings: standings(useResults ? standingRows(results) : teamGames),

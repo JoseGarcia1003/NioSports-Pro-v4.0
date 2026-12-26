@@ -1,7 +1,10 @@
 // One game by its provider id: the shared schedule while it is on it (yesterday,
 // today, tomorrow) and the stored final result afterwards, so its address keeps
-// working. Finished games bring the official box score of both teams.
+// working. Finished games bring the box score of both teams; with the ALL-STAR plan
+// it is also there while they are played, and the injury report before they start.
 import { TEAMS } from '$lib/nba/season.js';
+import { liveBox, liveLines } from './nba-box.js';
+import { injuriesOf, loadInjuries } from './nba-injuries.js';
 import { nbaSchedule } from './nba-schedule.js';
 import { dayFor } from './nba-props.js';
 
@@ -17,12 +20,12 @@ export function storedGame(r) {
   };
 }
 
-const BOX = 'player_id, player_name, team, minutes, pts, reb, ast, fgm, fga, fg3m, fg3a, stl, blk, tov, plus_minus';
+const BOX = 'player_id, player_name, team, minutes, pts, reb, ast, fgm, fga, fg3m, fg3a, stl, blk, tov, plus_minus, source';
 async function boxScore(db, day, home, visitor) {
   const { data, error } = await db.from('nba_complete_player_games').select(BOX).eq('game_date', day).in('team', [home, visitor]).order('minutes', { ascending: false });
   if (error || !data?.length) return null;
-  const side = code => data.filter(p => p.team === code).map(({ player_id, player_name, team: _, minutes, plus_minus, ...p }) => ({ id: player_id, name: player_name, min: Number(minutes), pm: plus_minus, ...p }));
-  const box = { home: side(home), visitor: side(visitor) };
+  const side = code => data.filter(p => p.team === code).map(({ player_id, player_name, team: _, minutes, plus_minus, source: __, ...p }) => ({ id: player_id, name: player_name, min: Number(minutes), pm: plus_minus, ...p }));
+  const box = { home: side(home), visitor: side(visitor), source: data[0].source ?? 'stats.nba.com' };
   return box.home.length && box.visitor.length ? box : null;
 }
 
@@ -43,5 +46,10 @@ export async function loadGame(db, apiKey, id, now = Date.now()) {
     else return null;
   }
   const final = /final/i.test(String(found.game.status_state || found.game.status || ''));
-  return { ...found, box: final ? await boxScore(db, found.day, found.game.home_team.abbreviation, found.game.visitor_team.abbreviation) : null };
+  const home = found.game.home_team.abbreviation, visitor = found.game.visitor_team.abbreviation;
+  // The report describes today: it says nothing about a game already played.
+  const [stored, report] = await Promise.all([final ? boxScore(db, found.day, home, visitor) : null,
+    !final && found.offset >= 0 && found.offset != null ? loadInjuries(db, apiKey, { now }) : null]);
+  const live = !stored && found.offset != null ? await liveLines(db, apiKey, found.game, { now }) : null;
+  return { ...found, box: stored ?? (live && liveBox(live, home, visitor)), injuries: injuriesOf(report, [visitor, home]) };
 }

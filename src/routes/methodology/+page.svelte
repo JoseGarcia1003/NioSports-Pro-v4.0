@@ -1,7 +1,7 @@
 <script>
   import { tr, link } from '$lib/i18n';
   const status = [
-    { label: tr('Datos deportivos'), value: tr('Tres fuentes de la NBA'), note: tr('Calendario y resultados (balldontlie), estadísticas por jugador y partido (stats.nba.com) y líneas de las casas (The Odds API). No tenemos parte de lesiones.') },
+    { label: tr('Datos deportivos'), value: tr('Tres fuentes de la NBA'), note: tr('Calendario y resultados (balldontlie), estadísticas por jugador y partido (stats.nba.com y balldontlie) y líneas de las casas (The Odds API). El parte de lesiones, cuando está disponible, se muestra aparte.') },
     { label: tr('Modelo predictivo'), value: tr('Cuatro estadísticas'), note: tr('Estima puntos, rebotes, asistencias y triples de cada jugador. No conoce las lesiones. La «lectura de los datos» es aparte: un resumen por reglas, no una probabilidad.') },
     { label: tr('Probabilidades'), value: tr('Probadas con partidos no vistos'), note: tr('El modelo supera a una referencia sencilla en partidos que no había visto. No hemos demostrado que supere a las casas de apuestas: con una muestra muy corta, todavía pierde. Detalle en Transparencia.') },
     { label: tr('Historial sellado'), value: tr('En marcha'), note: tr('Las señales se sellan antes de los partidos, no se editan y se comparan con el resultado final. La muestra aún es pequeña para medir acierto.') }

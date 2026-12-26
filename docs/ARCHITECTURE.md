@@ -31,6 +31,8 @@ Tareas programadas (`vercel.json`): `/api/cron/daily` dos veces al día (10:10 y
 | `src/lib/server/ingest-runs.js` | Registro de cada sincronización en `ingest_runs` |
 | `src/lib/server/data-audit.js` | Comprobación diaria de los datos (función SQL `nba_data_audit`): box scores contra resultados finales y contra sus propias sumas. Solo avisa, en «Estado del sistema» |
 | `src/lib/server/nba-ingest.js` | Validación de los box scores que envía el PC del propietario |
+| `src/lib/server/bdl.js`, `nba-box.js`, `nba-players.js` | Consultas del plan ALL-STAR de balldontlie: estadísticas en vivo y finales, y a qué jugador nuestro corresponde cada uno |
+| `src/lib/server/nba-injuries.js` | Parte de lesiones: una copia para toda la web y el registro de cada día |
 | `src/lib/server/nba-results.js` | Resultados finales y temporadas anteriores |
 | `src/lib/server/odds-cache.js` | Líneas de mercado con caché y reserva de créditos |
 | `src/lib/server/nba-schedule.js` | Una copia cacheada del calendario NBA para toda la web |
@@ -53,6 +55,8 @@ Tareas programadas (`vercel.json`): `/api/cron/daily` dos veces al día (10:10 y
 | Tabla | Contenido | Escritura |
 |---|---|---|
 | `nba_player_games` | box score por jugador y partido (clave natural `game_id, player_id`) | ingesta con `INGEST_SECRET`; upsert idempotente |
+| `nba_player_links` | identificador de balldontlie → identificador del jugador | función `nba_link_players`; el primer vínculo se conserva |
+| `nba_injury_reports` | qué decía el parte de lesiones cada día y desde cuándo | servidor |
 | `nba_signal_editions` | edición diaria de señales | solo inserción; trigger impide cambios |
 | `prediction_seals` | cadena de sellos SHA-256 (texto canónico exacto, huella, huella previa) | solo inserción; el trigger recalcula la huella, exige el orden y el sellado antes del primer partido |
 | `prediction_seal_anchors` | pruebas OpenTimestamps (.ots) | solo inserción |

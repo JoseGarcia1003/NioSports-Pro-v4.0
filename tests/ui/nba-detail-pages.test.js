@@ -97,6 +97,31 @@ describe('game page', () => {
     expect(players.querySelector('a[href="/sports/nba/jugador/7"]')).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Las figuras, frente a frente' }).textContent).toContain('Banchero');
   });
+  it('says who is out, next to the players and the stars, and admits when it does not know', async () => {
+    signIn();
+    const out = { id: 7, name: 'Jayson Tatum', team: 'BOS', status: 'Out', kind: 'out', returnDay: '2026-12-28' };
+    answers['/api/nba/props'] = { ...board, players: [{ ...board.players[0], injury: out }] };
+    answers['/api/nba/game'].injuries = { fetchedAt: '2026-12-25T20:00:00Z', teams: { BOS: [out], ORL: [] } };
+    const screen = render(GameReport, { id: 1 });
+    const report = await screen.findByRole('region', { name: 'Bajas y dudas' });
+    expect(report.textContent).toMatch(/Jayson Tatum.*Regreso previsto.*28.*Baja/);
+    expect(report.textContent).toContain('Nadie de este equipo figura en el parte.');
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Jugador por jugador' }).textContent).toContain('Baja'));
+    expect(screen.getByRole('region', { name: 'Las figuras, frente a frente' }).textContent).toMatch(/Jayson Tatum\s+Baja/);
+    cleanup(); delete answers['/api/nba/game'].injuries;
+    const blind = render(GameReport, { id: 1 });
+    await waitFor(() => expect(blind.getByRole('region', { name: 'Las figuras, frente a frente' }).textContent).toContain('No sabemos si juegan'));
+    expect(blind.queryByRole('region', { name: 'Bajas y dudas' })).toBeNull();
+  });
+  it('shows the statistics live, also of a player without a page yet', async () => {
+    const p = (id, name, pts) => ({ id, name, min: 20, pm: 3, pts, reb: 1, ast: 2, fgm: 4, fga: 9, fg3m: 1, fg3a: 3, stl: 0, blk: 0, tov: 1 });
+    answers['/api/nba/game'] = { ...answers['/api/nba/game'], game: game({ status_state: 'in_progress', status: '3rd Qtr', period: 3, home_team_score: 60, visitor_team_score: 58 }), box: { visitor: [p(7, 'Jayson Tatum', 22)], home: [p(null, 'Somebody New', 11)], source: 'balldontlie' } };
+    const screen = render(GameReport, { id: 1 });
+    const box = await screen.findByRole('region', { name: 'Estadísticas del partido' });
+    expect(box.textContent).toContain('Fuente: balldontlie. En vivo');
+    expect(box.querySelectorAll('tbody a')).toHaveLength(1);
+    expect(box.textContent).toContain('Somebody New');
+  });
   it('opens the bet slip with every market of the game', async () => {
     signIn();
     const screen = render(GameReport, { id: 1 });

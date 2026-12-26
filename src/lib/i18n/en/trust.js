@@ -154,7 +154,7 @@ export default {
   'Probabilidad estimada': 'Estimated probability',
   'Empate||fútbol': 'Draw',
   'Tres fuentes de la NBA': 'Three NBA sources',
-  'Calendario y resultados (balldontlie), estadísticas por jugador y partido (stats.nba.com) y líneas de las casas (The Odds API). No tenemos parte de lesiones.': 'Schedule and results (balldontlie), player stats by game (stats.nba.com) and sportsbook lines (The Odds API). We do not have an injury report.',
+  'Calendario y resultados (balldontlie), estadísticas por jugador y partido (stats.nba.com y balldontlie) y líneas de las casas (The Odds API). El parte de lesiones, cuando está disponible, se muestra aparte.': 'Schedule and results (balldontlie), player stats by game (stats.nba.com and balldontlie) and sportsbook lines (The Odds API). The injury report, when available, is shown separately.',
   'Modelo predictivo': 'Prediction model',
   'Cuatro estadísticas': 'Four stats',
   'Estima puntos, rebotes, asistencias y triples de cada jugador. No conoce las lesiones. La «lectura de los datos» es aparte: un resumen por reglas, no una probabilidad.': 'It estimates points, rebounds, assists and threes for each player. It does not know about injuries. The “data reading” is separate: a rule-based summary, not a probability.',
