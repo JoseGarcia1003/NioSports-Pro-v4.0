@@ -11,7 +11,7 @@ export async function GET({ request }) {
   const { uid } = await requireIdentity(request);
   const owner = isOwner(uid, env.OWNER_USER_IDS);
   // Only whether each setting exists, never its value, and only for the owner.
-  return json({ ...(await getEntitlements(uid)), owner, beta: !gatingEnabled(env), billing: billingState(env), ...(owner ? { setup: billingSetup(env) } : {}) }, { headers: NO_STORE });
+  return json({ ...(await getEntitlements(uid)), owner, beta: !gatingEnabled(env), billing: { open: billingState(env).open }, ...(owner ? { setup: billingSetup(env) } : {}) }, { headers: NO_STORE });
 }
 
 const RECENT_SECONDS = 5 * 60;

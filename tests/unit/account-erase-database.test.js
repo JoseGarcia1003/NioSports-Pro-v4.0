@@ -8,7 +8,7 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
   await db.exec(file('schema.sql'));
-  for (const m of ['20260919225143_identity_billing_ledger', '20261107021249_bankroll_limits', '20261225223000_account_erase']) await db.exec(file(`supabase/migrations/${m}.sql`));
+  for (const m of ['20260919225143_identity_billing_ledger', '20261107021249_bankroll_limits', '20261225223000_account_erase', '20261226160000_billing_memberships']) await db.exec(file(`supabase/migrations/${m}.sql`));
 }, 60000);
 afterAll(() => db?.close());
 const rows = async (sql, params) => (await db.query(sql, params)).rows;

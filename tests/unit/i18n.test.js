@@ -20,7 +20,7 @@ const NOT_INTERFACE = [
   'src/hooks.server.js', 'src/lib/ai/', 'src/routes/api/ai/', 'src/lib/models/', 'src/lib/server/',
   'src/lib/nba/season.js',
   'src/lib/product/page-meta.js', 'src/lib/components/PageMeta.svelte', 'src/lib/components/LanguageSwitch.svelte', 'src/lib/components/NbaWorkspace.svelte',
-  'src/routes/api/public/', 'src/routes/api/stripe/portal/', 'src/routes/sports/nba/props/+page.js'
+  'src/routes/api/public/', 'src/routes/sports/nba/props/+page.js'
 ];
 const scan = scanAll();
 const placeholders = text => [...text.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join();

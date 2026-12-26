@@ -8,8 +8,9 @@
   import { COMPARISON, PRO_PRICE, yearlySaving } from '$lib/product/plans.js';
   import { Check, Minus, ArrowUpRight } from 'lucide-svelte';
 
-  /** billing.open: the server accepts subscriptions. Until then nothing here can charge. */
-  export let data = { billing: { open: false, year: false } };
+  /** billing.open: the server accepts subscriptions. Until then nothing here can charge.
+   *  beta: the limits of the free plan are off and everyone has everything. */
+  export let data = { billing: { open: false, year: false }, beta: false };
   $: open = data.billing.open;
   let interval = 'month', busy = false;
   $: chosen = open && !data.billing.year ? 'month' : interval;
@@ -22,7 +23,7 @@
     if (!$userId) return goto(`/login?modo=registro&next=${encodeURIComponent('/pricing')}`);
     busy = true;
     try {
-      const res = await authenticatedFetch('/api/stripe/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ interval: chosen }) });
+      const res = await authenticatedFetch('/api/billing/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ interval: chosen }) });
       const body = await res.json();
       if (res.status === 409) toasts.error(tr('Ya tienes una suscripción. Puedes gestionarla desde tu cuenta.'));
       else if (!res.ok || !body.url) throw new Error();
@@ -43,8 +44,8 @@
 
 <div class="page">
   <header class="head">
-    <h1>{open ? tr('Elige cuánto quieres ver.') : tr('Hoy, todo Pro es gratis.')}</h1>
-    <p class="lead">{open ? tr('Empieza gratis y pasa a Pro solo si te sirve. Cancelas cuando quieras.') : tr('Estamos en beta abierta: con tu cuenta tienes los dos planes completos sin pagar. Así quedarán cuando termine.')}</p>
+    <h1>{data.beta ? tr('Hoy, todo Pro es gratis.') : tr('Elige cuánto quieres ver.')}</h1>
+    <p class="lead">{data.beta ? tr('Estamos en beta abierta: con tu cuenta tienes los dos planes completos sin pagar. Así quedarán cuando termine.') : open ? tr('Empieza gratis y pasa a Pro solo si te sirve. Cancelas cuando quieras.') : tr('Empieza con el plan gratuito. Pro se abrirá pronto y este será su precio.')}</p>
   </header>
 
   {#if !open || data.billing.year}
@@ -72,7 +73,7 @@
     </section>
 
     <section class="card pro" aria-labelledby="pro-title">
-      <div class="top"><h2 id="pro-title">Pro</h2>{#if !open}<span class="tag">{tr('Incluido en la beta')}</span>{/if}</div>
+      <div class="top"><h2 id="pro-title">Pro</h2>{#if !open}<span class="tag">{data.beta ? tr('Incluido en la beta') : tr('Muy pronto')}</span>{/if}</div>
       <p class="price"><b>{usd(chosen === 'year' ? PRO_PRICE.year / 12 : PRO_PRICE.month)}</b> <span>{tr('al mes')}</span></p>
       <p class="note">{chosen === 'year' ? tr('{total} en un pago al año.', { total: usd(PRO_PRICE.year) }) : tr('Se renueva cada mes.')} {#if !open}{tr('Precio previsto; hoy no se cobra.')}{/if}</p>
       <ul>
@@ -84,7 +85,7 @@
       {:else if open}
         <button type="button" class="cta" disabled={busy || $authLoading} on:click={subscribe}>{busy ? tr('Abriendo…') : tr('Pasar a Pro')}</button>
       {:else}
-        <p class="closed">{tr('Todavía no se puede contratar: disfrútalo gratis durante la beta.')}</p>
+        <p class="closed">{data.beta ? tr('Todavía no se puede contratar: disfrútalo gratis durante la beta.') : tr('Todavía no se puede contratar. Mientras tanto, sigue con el plan gratuito.')}</p>
       {/if}
     </section>
   </div>

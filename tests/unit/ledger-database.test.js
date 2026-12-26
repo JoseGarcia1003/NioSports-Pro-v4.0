@@ -8,6 +8,7 @@ beforeAll(async()=>{
   await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
   await db.exec(readFileSync('schema.sql','utf8'));
   await db.exec(readFileSync('supabase/migrations/20260919225143_identity_billing_ledger.sql','utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261226160000_billing_memberships.sql','utf8'));
 },60000);
 afterAll(async()=>await db?.close());
 async function apply(user,key,kind,amount,ticket=null,odds=null,outcome=null){
@@ -64,11 +65,18 @@ it('server can record movements but cannot rewrite or delete ledger history',asy
   for(const sql of ['delete from ledger_entries',"update ledger_entries set delta_minor=1",'truncate bankroll_wallets'])await expect(db.exec(sql)).rejects.toThrow();
  }finally{await db.exec('reset role');}
 });
-it('deduplicates Stripe events and rejects older entitlement state',async()=>{
-  const sql='select billing_apply_event($1,$2,$3,$4,$5,$6,$7,$8,$9) as applied';
-  const args=['evt-current','subscription.updated',100,'billing-user','cus-a','sub-a','elite','active','2099-01-01'];
-  expect((await db.query(sql,args)).rows[0].applied).toBe(true);
-  expect((await db.query(sql,args)).rows[0].applied).toBe(false);
-  expect((await db.query(sql,['evt-old',args[1],99,...args.slice(3,6),'free','canceled',null])).rows[0].applied).toBe(false);
-  expect((await db.query("select plan from billing_accounts where user_id='billing-user'")).rows[0].plan).toBe('elite');
+it('keeps one subscription per account whatever the order of the notices',async()=>{
+  const apply=async(event,user,membership,plan,status,end,updated,customer='user_a')=>(await db.query('select billing_apply_membership($1,$2,$3,$4,$5,$6,$7,$8,$9) as applied',[event,'membership.updated',user,customer,membership,plan,status,end,updated])).rows[0].applied;
+  const now=async user=>(await db.query('select plan,subscription_id from billing_accounts where user_id=$1',[user])).rows[0];
+  expect(await apply('e0','payer','mem_1','free','canceled',null,50)).toBe(false); // nothing to take away
+  expect(await now('payer')).toBeUndefined();
+  expect(await apply('e1','payer','mem_1','pro','active','2099-01-01',100)).toBe(true);
+  expect(await apply('e1','payer','mem_1','pro','active','2099-01-01',100)).toBe(false); // repeated
+  expect(await apply('e2','payer','mem_1','free','canceled',null,99)).toBe(false); // late
+  expect(await apply('e3','payer','mem_0','free','expired',null,500)).toBe(false); // another one, already over
+  expect(await now('payer')).toEqual({plan:'pro',subscription_id:'mem_1'});
+  expect(await apply('e4','payer','mem_1','free','canceled',null,101)).toBe(true);
+  expect(await apply('e5','payer','mem_2','pro','active','2099-01-01',90,'user_b')).toBe(true); // subscribes again, paying from another Whop account
+  expect(await now('payer')).toEqual({plan:'pro',subscription_id:'mem_2'});
+  expect(await apply('e6','friend','mem_3','pro','active','2099-01-01',1,'user_b')).toBe(true); // one payer, two accounts
 });

@@ -1,4 +1,7 @@
 import { env } from '$env/dynamic/private';
-import { billingState } from '$lib/server/access.js';
+import { billingState, gatingEnabled } from '$lib/server/access.js';
 
-export const load = () => ({ billing: billingState(env) });
+export const load = () => {
+  const { open, year } = billingState(env);
+  return { billing: { open, year }, beta: !gatingEnabled(env) };
+};

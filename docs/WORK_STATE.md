@@ -66,12 +66,14 @@
 ## VIGENTE — Planes y cuenta (25 de diciembre de 2026)
 
 - Planes Gratis y Pro (`src/lib/product/plans.js`: precios y reparto; `src/lib/server/access.js`: límites en el servidor). **Precio y reparto son una propuesta**: los confirma el propietario. Elite no se ofrece.
-- Con `PREMIUM_GATING_ENABLED` apagado, todo sigue gratis. Cobrar exige además `BILLING_ENABLED`, las claves de Stripe y `STRIPE_PRICE_PRO`; `STRIPE_PRICE_PRO_YEAR` es opcional. Las cuentas de `OWNER_USER_IDS` tienen siempre todo abierto y ven en Cuenta el panel «Lanzamiento de Pro».
+- Desde el 26/12/2026 el propietario pide límites para todos menos para él: `PREMIUM_GATING_ENABLED=true` en producción. Las cuentas de `OWNER_USER_IDS` tienen siempre todo abierto y ven en Cuenta el panel «Lanzamiento de Pro».
+- Cobro con Whop (Stripe no admite cuentas de Ecuador): `src/lib/server/whop.js` y `/api/billing/{checkout,portal,webhook}`. Variables: `WHOP_API_KEY`, `WHOP_WEBHOOK_SECRET`, `WHOP_PLAN_PRO`, `WHOP_PLAN_PRO_YEAR` (opcional) y `WHOP_SANDBOX`. Con las tres primeras, el propietario puede «Probar el pago»; los demás solo pueden pagar con `BILLING_ENABLED=true` y sin `WHOP_SANDBOX`.
+- El aviso de Whop se verifica por firma y se vuelve a consultar el estado actual. Eventos: `membership.activated`, `membership.deactivated`, `membership.updated` y `membership.cancel_at_period_end_changed`.
 - La persona puede cambiar su nombre, verificar su correo, descargar sus datos y borrar la cuenta. Una tabla nueva con `user_id` se añade a `account_erase` (migración) y a `/api/account/export`; `tests/unit/account-erase-database.test.js` lo comprueba para las migraciones que carga.
+- `20261226160000_billing_memberships.sql` debe aplicarse en Supabase **antes** de poner las claves de Whop; sin claves, nada la usa.
 - La migración `20261225223000_account_erase.sql` debe aplicarse en Supabase **antes** de publicar.
 
 ## Pendiente antes de cobrar
 
-- Procesador de pagos: Stripe no admite cuentas de Ecuador. Candidato por confirmar: Whop.
-
-- Revisión legal por jurisdicción, plan comercial de Vercel, copias de seguridad de la base de datos y prueba real de pagos. `BILLING_ENABLED` y `PREMIUM_GATING_ENABLED` siguen apagados.
+- Whop: cuenta verificada del propietario, claves en Vercel, pago de prueba y primer retiro a un banco de Ecuador.
+- Revisión legal por jurisdicción, plan comercial de Vercel, copias de seguridad de la base de datos y prueba real de pagos. `BILLING_ENABLED` sigue apagado.

@@ -84,5 +84,9 @@ describe('server entitlements',()=>{
     {plan:'elite',subscription_status:'active',current_period_end:'2000-01-01'}])('does not grant expired/inactive privileges',account=>{
       expect(effectivePlan(account)).toBe('free');
     });
+  it('keeps access for a day while the renewal is confirmed',()=>{
+    const at=hours=>effectivePlan({plan:'pro',subscription_status:'active',current_period_end:new Date(Date.now()-hours*3600e3).toISOString()});
+    expect([at(2),at(25)]).toEqual(['pro','free']);
+  });
   it('grants only current active plans',()=>expect(effectivePlan({plan:'pro',subscription_status:'active',current_period_end:'2099-01-01'})).toBe('pro'));
 });

@@ -40,7 +40,7 @@
 
     <section>
       <h2>{tr('4. Planes y Pagos')}</h2>
-      <p>{tr('El Servicio ofrece planes de suscripción procesados a través de Stripe. Al suscribirte:')}</p>
+      <p>{tr('El Servicio ofrece planes de suscripción procesados a través de Whop. Al suscribirte:')}</p>
       <ul>
         <li>{tr('Los cargos se realizan de forma recurrente (mensual o anual)')}</li>
         <li>{tr('Puedes cancelar en cualquier momento desde el portal de facturación')}</li>

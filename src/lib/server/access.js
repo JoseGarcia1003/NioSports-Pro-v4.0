@@ -18,13 +18,15 @@ export function gateEdition(edition, { plan, enabled }) {
 export function billingSetup(env) {
   return {
     gating: gatingEnabled(env), billing: env.BILLING_ENABLED === 'true',
-    secret: !!env.STRIPE_SECRET_KEY, webhook: !!env.STRIPE_WEBHOOK_SECRET,
-    month: !!env.STRIPE_PRICE_PRO, year: !!env.STRIPE_PRICE_PRO_YEAR
+    secret: !!env.WHOP_API_KEY, webhook: !!env.WHOP_WEBHOOK_SECRET,
+    month: !!env.WHOP_PLAN_PRO, year: !!env.WHOP_PLAN_PRO_YEAR, sandbox: env.WHOP_SANDBOX === 'true'
   };
 }
-/** Public answer: can someone subscribe right now, and with which intervals? */
+/** Can someone subscribe right now, and with which intervals? `testable`: the
+ *  processor is connected, so the owner can try it. Test cards pay nothing, so
+ *  the sandbox never opens the plans to everyone. */
 export function billingState(env) {
-  const { year, ...needed } = billingSetup(env);
-  const open = Object.values(needed).every(Boolean);
-  return { open, year: open && year };
+  const { gating, billing, secret, webhook, month, year, sandbox } = billingSetup(env);
+  const testable = secret && webhook && month, open = testable && gating && billing && !sandbox;
+  return { open, year: open && year, testable };
 }
