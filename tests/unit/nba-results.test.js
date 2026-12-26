@@ -137,7 +137,7 @@ describe('match context', () => {
     rpc: async () => ({ data: false, error: null }),
     from: t => {
       let key = null;
-      const q = { select: () => q, order: () => q, limit: () => q, eq: (k, v) => { if (k === 'key') key = v; return q; }, range: async (a, b) => ({ data: results.slice(a, b + 1), error: null }),
+      const q = { select: () => q, order: () => q, limit: () => q, in: () => q, lt: () => ({ order: () => ({ limit: async n => ({ data: results.filter(r => r.home === 'BOS').slice(0, n), error: null }) }) }), eq: (k, v) => { if (k === 'key') key = v; return q; }, range: async (a, b) => ({ data: results.slice(a, b + 1), error: null }),
         maybeSingle: async () => {
           if (t === 'ingest_runs') return { data: run, error: null };
           const games = { 'nba:schedule:2026-12-24': [listed(1, 'BOS', 'NYK')], 'nba:schedule:2026-12-25': [listed(2, 'NYK', 'MIA')] }[key];
@@ -158,6 +158,15 @@ describe('match context', () => {
     const t = await loadContext(db({ results, run: complete }), 'k', 1, NOW);
     expect(t.games[2].home).toMatchObject({ team: 'NYK', restDays: 0 });
     expect(t.games[2].visitor).toMatchObject({ team: 'MIA', restDays: 2 });
+  });
+  it('adds the full detail only when one game is asked for', async () => {
+    expect((await loadContext(db({ results, run: complete }), 'k', 0, NOW)).games[1].detail).toBeUndefined();
+    const { games } = await loadContext(db({ results, run: complete }), 'k', 0, NOW, 1);
+    expect(Object.keys(games)).toEqual(['1']);
+    expect(games[1].detail).toMatchObject({ of: 4, season: { BOS: [['2026-12-23', 'NYK', true]].map(x => expect.arrayContaining(x)) } });
+    expect(Object.keys(games[1].detail.ranks).sort()).toEqual(['BOS', 'NYK']);
+    expect(games[1].detail.meetings).toHaveLength(1);
+    expect((await loadContext(db({ results, run: complete }), 'k', 0, NOW, 99)).games).toEqual({});
   });
   it('shows nothing when results are too old to describe the present', async () => {
     const old = [toResult(raw(1, '2026-10-31', 'BOS', 'NYK', W, L))];

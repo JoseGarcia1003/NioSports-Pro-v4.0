@@ -56,3 +56,13 @@ export function marketTotalFor(game, totals) {
   const hit = totals.events.find(e => String(e.home).toLowerCase().endsWith(nickname(game.homeName)) && String(e.away).toLowerCase().endsWith(nickname(game.visitorName)) && Math.abs(Date.parse(e.commenceTime) - start) < 12 * 3600000);
   return hit && Number.isFinite(hit.consensus) ? { point: hit.consensus, books: hit.books?.length ?? 0, spread: hit.spread ?? null, homeChance: hit.homeChance ?? null } : null;
 }
+
+/**
+ * Points each team needs for the sportsbooks' total and handicap to hold, on the
+ * half point: with 215.5 and home -4.5, 110.5 and 105.5. Worked out, not offered by a book.
+ */
+export function impliedLines(market) {
+  if (!Number.isFinite(market?.point) || !Number.isFinite(market?.spread)) return null;
+  const half = v => Math.floor(v) + 0.5;
+  return { home: half((market.point - market.spread) / 2), visitor: half((market.point + market.spread) / 2) };
+}

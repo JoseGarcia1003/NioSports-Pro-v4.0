@@ -4,7 +4,7 @@
   import { clock, day, link, longDay, num, pct, tr } from '$lib/i18n';
   import { gameSlip } from '$lib/bankroll/picks.js';
   import { average, toGame } from '$lib/nba/props.js';
-  import { PERIODS, forPeriod, marketTotalFor, teamReferenceLine, toTeamGame } from '$lib/nba/team-props.js';
+  import { PERIODS, forPeriod, impliedLines, marketTotalFor, teamReferenceLine, toTeamGame } from '$lib/nba/team-props.js';
   import { gameStatus, totalLineFor } from '$lib/product/teams.js';
   import { teamBright } from '$lib/product/duel.js';
   import { topScorer } from '$lib/product/uniforms.js';
@@ -82,9 +82,10 @@
   $: boardGame = board?.games?.find(g => g.id === id) ?? null;
   $: market = boardGame && period === 'game' ? marketTotalFor(boardGame, lines) : null;
   $: scored = code => (Array.isArray(board?.teams?.[code]) ? forPeriod(board.teams[code].map(toTeamGame), period) : []);
+  $: implied = impliedLines(market);
   $: references = boardGame ? {
     total: market?.point ?? teamReferenceLine([...scored(home), ...scored(visitor)].sort((a, b) => b.date.localeCompare(a.date)).map(g => g.total)),
-    home: teamReferenceLine(scored(home).map(g => g.pf)), visitor: teamReferenceLine(scored(visitor).map(g => g.pf))
+    home: implied?.home ?? teamReferenceLine(scored(home).map(g => g.pf)), visitor: implied?.visitor ?? teamReferenceLine(scored(visitor).map(g => g.pf))
   } : { total: null, home: null, visitor: null };
 
   // Saving a bet on this game, in any of its markets and with the lines on screen.

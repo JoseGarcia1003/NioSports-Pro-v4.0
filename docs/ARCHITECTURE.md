@@ -152,6 +152,25 @@ La IA no produce probabilidades: solo explica una ficha de datos y su texto pasa
 - Son públicas `/api/nba/stats`, `/api/nba/trends` y `/api/nba/context`, con caché compartida y sin datos de la cuenta. Props, señales y bankroll exigen identidad.
 - Los box scores incompletos (menos de 235 minutos por equipo o puntos distintos del resultado final) se excluyen.
 
+## 4 ter. Mercado de puntos (`TeamGameAnalysis`, `src/lib/nba/team-analysis.js`)
+
+- Con un partido elegido, la página ocupa todo el ancho: tres mercados (total y puntos de cada equipo), los 20 últimos partidos, lectura a favor y en contra, motivos del modelo (`explainMarket`: suma exacta del pronóstico), puestos de ataque y defensa, periodos y enfrentamientos. Con todos, una tarjeta breve por partido.
+- Datos: `/api/nba/props` (sesión) y `/api/nba/context?game=<id>` (público): temporada de ambos equipos, puestos en la liga, descanso y últimos 10 enfrentamientos.
+- Línea de cada equipo: «Implícita», calculada con el total y el hándicap de las casas (`impliedLines`). La «Ref.» sale de la mediana de los propios últimos 10, así que su L10 ronda el 50 % por construcción: solo se usa si no hay líneas.
+- Peso de cada dato: `scripts/measure-team-lines.sql` → `team-line-evidence.json` (4.007 partidos, 18/10/2022 al 25/12/2026, equipos con 15+ partidos previos, línea neutra hecha con promedios anteriores). Cuenta a favor o en contra solo si sus casos parecidos pasaron del 52,4 %, el equilibrio a cuota 1,91.
+
+| Dato | 60 % o más por encima | 40 % o menos |
+|---|---|---|
+| Total: últimos 20 de ambos | supera el 56,5 % | supera el 38,5 % |
+| Total: enfrentamientos directos | 51,4 % | 45,8 % |
+| Equipo: su L10 | 51,6 % | 47,2 % |
+| Equipo: lo que permite el rival en L10 | 53,0 % | 46,2 % |
+| Equipo: de local / de visitante | 52,6 % | 46,3 % |
+| Equipo: sus partidos en la misma sede | 51,1 % | 48,5 % |
+| Equipo: enfrentamientos directos | 49,3 % | 47,8 % |
+
+- Límites: no son líneas de casas, que ya descuentan parte de esto; los bloques se solapan entre sí y no se suman; medido solo en partidos completos. No demuestra rentabilidad.
+
 ## 5. Sellado y verificación
 
 - Texto exacto = JSON canónico (RFC 8785) con esquema, edición, modelo, datos usados, entradas y huella previa. Huella = SHA-256 del texto.

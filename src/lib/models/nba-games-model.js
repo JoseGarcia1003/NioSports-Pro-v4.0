@@ -101,7 +101,10 @@ export function ratingPoints(ratings, { home, visitor }) {
   return {
     home: ratings.level + ratings.home + h.attack + v.defence + th * ratings.tired + tv * ratings.rivalTired,
     visitor: ratings.level - ratings.home + v.attack + h.defence + tv * ratings.tired + th * ratings.rivalTired,
-    homeTired: !!th, visitorTired: !!tv, average: ratings.average
+    homeTired: !!th, visitorTired: !!tv, average: ratings.average,
+    // The same sum, term by term: what explainMarket() turns into points of a market.
+    parts: { level: ratings.level, court: ratings.home, homeAttack: h.attack, homeDefence: h.defence, visitorAttack: v.attack, visitorDefence: v.defence,
+      homeRest: th * ratings.tired + tv * ratings.rivalTired, visitorRest: tv * ratings.tired + th * ratings.rivalTired }
   };
 }
 
@@ -155,5 +158,27 @@ export function describeGame(points, coefficients = trained.periods) {
 /** Full forecast of one game, or null when a team has too few stored games. */
 export function forecastGame(ratings, game) {
   const points = ratingPoints(ratings, game);
-  return points && { homeTired: points.homeTired, visitorTired: points.visitorTired, periods: describeGame(points) };
+  return points && { homeTired: points.homeTired, visitorTired: points.visitorTired, average: points.average, parts: points.parts, periods: describeGame(points) };
+}
+
+/**
+ * Why the model expects those points: its forecast of a market as a starting
+ * point plus what each fact adds or takes away. The sum is exactly the forecast.
+ * @param {{ average: Record<string, number>, parts: Record<string, number> }} forecast
+ * @param {'total'|'home'|'visitor'} market
+ * @returns {{ base: number, effects: { id: string, value: number }[] }}
+ */
+export function explainMarket({ average, parts: p }, period, market, coefficients = trained.periods) {
+  const c = coefficients[period];
+  // Points that a term adding `h` to the home rating and `v` to the visitor's moves in this market.
+  const moves = (h, v) => {
+    const total = c.total.b * (h + v), margin = c.margin.b * (h - v);
+    return market === 'total' ? total : market === 'home' ? (total + margin) / 2 : (total - margin) / 2;
+  };
+  const start = average[period] - c.total.b * average.regulation, tilt = market === 'total' ? 0 : market === 'home' ? c.margin.a : -c.margin.a;
+  return {
+    base: (market === 'total' ? start : (start + tilt) / 2) + moves(p.level, p.level),
+    effects: [['homeAttack', p.homeAttack, 0], ['visitorDefence', p.visitorDefence, 0], ['visitorAttack', 0, p.visitorAttack], ['homeDefence', 0, p.homeDefence], ['court', p.court, -p.court], ['rest', p.homeRest, p.visitorRest]]
+      .map(([id, h, v]) => ({ id, value: moves(h, v) }))
+  };
 }

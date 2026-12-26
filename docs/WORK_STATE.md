@@ -1,5 +1,10 @@
 # Punto de control — leer antes de continuar
 
+## VIGENTE — Mercado de puntos (26 de diciembre de 2026)
+
+- Análisis del partido a todo el ancho y peso medido de cada dato: `docs/ARCHITECTURE.md`, sección 4 ter. Sin migraciones.
+- Pendiente: repetir la medición con las líneas reales de `nba_game_lines` cuando haya varias semanas guardadas, y medirla por periodos.
+
 ## VIGENTE — Revisión de datos (26 de diciembre de 2026)
 
 - Datos de origen correctos: 157 jugadores comparados con Basketball-Reference (partidos, puntos, rebotes, asistencias y triples) y la clasificación con ESPN, sin diferencias; todos los totales de equipo coinciden con los resultados finales.

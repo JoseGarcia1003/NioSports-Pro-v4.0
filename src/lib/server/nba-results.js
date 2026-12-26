@@ -174,3 +174,12 @@ export async function seasonResults(db, season) {
     return error ? [] : data;
   } catch { return []; }
 }
+
+/** The last meetings of two teams before a day, newest first, across the stored seasons. */
+export async function meetingsOf(db, a, b, before, limit = 10) {
+  try {
+    if (![a, b].every(t => /^[A-Z]{3}$/.test(t))) return [];
+    const { data, error } = await db.from('nba_results').select(COLUMNS).in('home', [a, b]).in('visitor', [a, b]).lt('game_date', before).order('game_date', { ascending: false }).limit(limit);
+    return error ? [] : data;
+  } catch { return []; }
+}
