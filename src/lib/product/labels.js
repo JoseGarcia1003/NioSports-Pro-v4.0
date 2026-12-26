@@ -16,6 +16,9 @@ export function modelLabel(id) {
   const v = version.replace(/^reading-(model-)?/, '');
   return `${both ? tr('Lectura por reglas confirmada por el modelo') : tr(MODELS[name] ?? name)}${v ? ` · ${v.startsWith('v') ? v : `v${v}`}` : ''}`;
 }
+const INJURY = { out: msg('Baja'), doubtful: msg('Improbable'), questionable: msg('En duda'), probable: msg('Probable') };
+/** The provider's own word stays when it is none of the usual ones. */
+export const injuryLabel = i => tr(INJURY[i.kind] ?? i.status);
 export const marketLabel = m => tr(MARKETS[m] ?? m);
 export const sportLabel = s => tr(SPORTS[s] ?? s);
 /** Group keys from the track record: "nba:points" or a model id. */

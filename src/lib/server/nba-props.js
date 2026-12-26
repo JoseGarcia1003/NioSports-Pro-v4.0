@@ -2,6 +2,8 @@ import { calendarDays } from '$lib/nba/days.js';
 import { recentByTeam } from '$lib/nba/results.js';
 import { seasonFor } from '$lib/nba/season.js';
 import { boxScoresFresh } from '$lib/nba/freshness.js';
+import { boxSource } from './nba-box.js';
+import { injuryById, loadInjuries } from './nba-injuries.js';
 import { seasonResults } from './nba-results.js';
 import { nbaSchedule } from './nba-schedule.js';
 
@@ -49,6 +51,7 @@ export async function loadBoard(db, apiKey, offset = 0) {
   const teams = [...new Set(games.flatMap(g => [g.home, g.visitor]))];
   // Every game of the season, because the page shows season figures; at least 20 for
   // the L20. A traded player can have a few more games than any team.
+  const injuries = loadInjuries(db, apiKey);
   const results = await seasonResults(db, seasonFor(Date.parse(`${day}T12:00:00Z`)));
   const played = new Map();
   for (const r of results) for (const t of [r.home, r.visitor]) played.set(t, (played.get(t) || 0) + 1);
@@ -56,6 +59,9 @@ export async function loadBoard(db, apiKey, offset = 0) {
   const { data, error } = await db.rpc('nba_recent_player_games', { p_teams: teams, p_limit: limit });
   if (error) throw new Error('stats_unavailable');
   const players = selectPlayers(data || [], games);
+  // Who is out or in doubt: optional, and null when there is no report (not "nobody is out").
+  const report = await injuries;
+  if (report) { const hurt = injuryById(report); for (const p of players) p.injury = hurt.get(p.id) ?? null; }
   const statsThrough = players.reduce((max, p) => (p.games[0][0] > max ? p.games[0][0] : max), '') || null;
   const season = players[0]?.games[0]?.[8] ?? null;
   let defense = null;
@@ -88,7 +94,7 @@ export async function loadBoard(db, apiKey, offset = 0) {
   const teamGames = useResults ? recentByTeam(results, teams, boxGames) : boxGames;
   const teamsThrough = useResults ? resultsThrough : boxThrough;
   return { day, games, players, statsThrough, season, defense, defenseByPosition, teams: teamGames,
-    teamsThrough, teamsSource: useResults ? 'balldontlie' : 'stats.nba.com',
+    teamsThrough, teamsSource: useResults ? 'balldontlie' : 'stats.nba.com', statsSource: await boxSource(db), injuriesAt: report?.fetchedAt ?? null,
     statsFresh: boxScoresFresh(statsThrough, day), teamsFresh: boxScoresFresh(teamsThrough, day) };
 }
 

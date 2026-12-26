@@ -45,7 +45,7 @@ export default {
   'Guardar apuesta': 'Save bet',
   'Guardada. Añadir otra': 'Saved. Add another',
   '{stake} a cuota {odds}. Te quedan {balance} disponibles.': '{stake} at odds of {odds}. You have {balance} available.',
-  'Se liquida sola cuando llega el box score oficial, normalmente a la mañana siguiente.': 'It settles on its own when the official box score arrives, usually the next morning.',
+  'Se liquida sola cuando llegan sus estadísticas: al terminar el partido o a la mañana siguiente.': 'It settles on its own when his stats arrive: at the end of the game or the next morning.',
   'Se liquida sola minutos después del final del partido.': 'It settles on its own minutes after the game ends.',
   'Ver mis apuestas': 'See my bets',
   'Línea de tu casa': 'Line at your book',

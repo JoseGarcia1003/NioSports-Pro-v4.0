@@ -2,7 +2,7 @@
 export default {
   'En {n} partidos sin él.': 'Over {n} games without him.',
   'No jugó el último de {team}.': 'He missed the last {team} game.',
-  'Confirma antes si juega: no tenemos parte de lesiones.': 'Check whether he plays first: we have no injury report.',
+  'Confirma antes si juega.': 'Check whether he plays first.',
   '{n} diferencia más, sin respaldo suficiente': '{n} more difference without enough support',
   '{n} diferencias más, sin respaldo suficiente': '{n} more differences without enough support',
   'Ver {n} más': 'Show {n} more',

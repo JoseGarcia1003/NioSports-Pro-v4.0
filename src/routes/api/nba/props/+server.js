@@ -17,7 +17,7 @@ export async function GET({ url, request }) {
       for (const p of board.players) p.projections = publicProjections(forecasts.get(p.id));
     }
     const gameForecasts = full && board.teamsFresh && board.games.length ? await loadGameForecasts(db, board, board.day).catch(() => null) : null;
-    return json({ ...board, gameForecasts, locked: !full, sources: { schedule: 'balldontlie', stats: 'stats.nba.com' } });
+    return json({ ...board, gameForecasts, locked: !full, sources: { schedule: 'balldontlie', stats: board.statsSource ?? 'stats.nba.com' } });
   } catch (err) {
     return json({ error: err.message === 'stats_unavailable' ? 'stats_unavailable' : 'schedule_unavailable' }, { status: 503 });
   }

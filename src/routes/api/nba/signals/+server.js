@@ -3,6 +3,7 @@ import { env } from '$env/dynamic/private';
 import { adminDatabase, planFor } from '$lib/server/entitlements.js';
 import { gateEdition, gatingEnabled } from '$lib/server/access.js';
 import { requireIdentity } from '$lib/server/identity.js';
+import { injuryById, loadInjuries } from '$lib/server/nba-injuries.js';
 import { ensureEdition } from '$lib/server/signal-edition.js';
 import { settledHistory } from '$lib/server/signal-results.js';
 
@@ -17,7 +18,10 @@ export async function GET({ request }) {
   const enabled = gatingEnabled(env);
   const plan = enabled ? await planFor(uid, env) : null;
   const gated = gateEdition(edition, { plan, enabled });
-  return json({ day, edition: gated.edition, locked: gated.locked, reason, history, seal }, { headers: { 'Cache-Control': 'no-store' } });
+  // The sealed edition never changes: what was learned afterwards travels next to it.
+  const report = gated.edition?.entries?.length ? await loadInjuries(db, env.BALLDONTLIE_API_KEY || '') : null, hurt = injuryById(report);
+  const injuries = report && { fetchedAt: report.fetchedAt, players: Object.fromEntries(gated.edition.entries.filter(e => !e.locked && hurt.has(e.playerId)).map(e => [e.playerId, hurt.get(e.playerId)])) };
+  return json({ day, injuries, edition: gated.edition, locked: gated.locked, reason, history, seal }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 async function sealFor(db, day) {

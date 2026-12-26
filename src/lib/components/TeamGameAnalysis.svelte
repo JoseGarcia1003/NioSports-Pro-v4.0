@@ -161,7 +161,7 @@
             </li>
           {/each}
         </ul>
-        <p class="soft">{#if period === 'game'}{tr('El porcentaje de la derecha es lo que pasó en casos parecidos desde {year}: cuántas veces se cumplió «{side}» frente a una línea neutra, calculada con promedios. Un dato cuenta a favor o en contra si pasó del 52,4 %, lo que hace falta acertar a cuota 1,91 para no perder. Las casas ya descuentan parte de esto.', { year: EVIDENCE.from.slice(0, 4), side: side === 'over' ? tr('más de') : tr('menos de') })}{:else}{tr('Solo hemos medido cuánto pesa cada dato en partidos completos: en este periodo se muestran, pero no cuentan a favor ni en contra.')}{/if} {tr('No conocemos lesiones ni alineaciones. No es una recomendación de apuesta.')}</p>
+        <p class="soft">{#if period === 'game'}{tr('El porcentaje de la derecha es lo que pasó en casos parecidos desde {year}: cuántas veces se cumplió «{side}» frente a una línea neutra, calculada con promedios. Un dato cuenta a favor o en contra si pasó del 52,4 %, lo que hace falta acertar a cuota 1,91 para no perder. Las casas ya descuentan parte de esto.', { year: EVIDENCE.from.slice(0, 4), side: side === 'over' ? tr('más de') : tr('menos de') })}{:else}{tr('Solo hemos medido cuánto pesa cada dato en partidos completos: en este periodo se muestran, pero no cuentan a favor ni en contra.')}{/if} {tr('El modelo no conoce lesiones ni alineaciones. No es una recomendación de apuesta.')}</p>
       </section>
       {#if why}
         <section class="panel" aria-labelledby="tg-why">

@@ -18,6 +18,7 @@
   import AccountInvite from './AccountInvite.svelte';
   import BetSheet from './BetSheet.svelte';
   import HitTiles from './HitTiles.svelte';
+  import InjuryTag from './InjuryTag.svelte';
   import PlayerFigure from './PlayerFigure.svelte';
   import ProjectionStrip from './ProjectionStrip.svelte';
   import ProLock from './ProLock.svelte';
@@ -149,7 +150,7 @@
     <header class="hero" style={`--team:${backdrop(team)}`}>
       <div class="fig"><PlayerFigure {name} {team} decorative /></div>
       <div class="who">
-        <p class="team"><TeamMark {team} size={38} decorative /><span>{TEAMS[team]?.[2] ?? team}{#if number}{' · '}#{number}{/if}{#if position}{' · '}{position}{/if}</span></p>
+        <p class="team"><TeamMark {team} size={38} decorative /><span>{TEAMS[team]?.[2] ?? team}{#if number}{' · '}#{number}{/if}{#if position}{' · '}{position}{/if}</span><InjuryTag injury={entry?.injury} /></p>
         <h1><span>{name.slice(0, name.length - backName(name).length).trim()}</span>{' '}{backName(name)}</h1>
         {#if next}<a class="next" href={`/sports/nba/partido/${next.game.id}`}><b>{next.home ? 'vs' : '@'} {next.opponent}</b><span>{next.offset ? tr('Mañana') : tr('Hoy')} · {when(next.game)}</span></a>
         {:else if next === null}<p class="next quiet">{tr('Sin partido hoy ni mañana')}</p>{/if}
@@ -160,7 +161,7 @@
         </dl>
       {/if}
     </header>
-    {#if row}<p class="source">{tr('Promedios de {n} partidos de la fase regular {season}. Fuente: stats.nba.com, hasta el {date}.', { n: row.gp, season: season.season, date: longDay(season.through) })}</p>{/if}
+    {#if row}<p class="source">{tr('Promedios de {n} partidos de la fase regular {season}. Fuente: {source}, hasta el {date}.', { source: season.source ?? 'stats.nba.com', n: row.gp, season: season.season, date: longDay(season.through) })}</p>{/if}
     {#if stale}<StaleNotice through={season?.through ?? board?.statsThrough} />{/if}
 
     {#if !$isAuthenticated && !$authLoading}
@@ -195,7 +196,7 @@
           <div>
             <HitTiles tiles={samples} selected={sample} onSelect={key => (sample = key)} label={tr('Partidos del gráfico')} />
             <div class="graph"><PropChart games={charted} {stat} {line} {side} height={280} /></div>
-            <p class="muted">{tr('Del más antiguo (izquierda) al más reciente (derecha). Los partidos exactamente en la línea no cuentan. Fuente: stats.nba.com.')}</p>
+            <p class="muted">{tr('Del más antiguo (izquierda) al más reciente (derecha). Los partidos exactamente en la línea no cuentan. Fuente: {source}.', { source: season?.source ?? 'stats.nba.com' })}</p>
           </div>
           <div class="aside">
             {#if projection}<ProjectionStrip {projection} {line} odds={projectionLine(projection, line)} {side} unit={tr(STATS[stat].label).toLowerCase()} />
@@ -262,7 +263,7 @@
         {#if games.length > logged}<button type="button" class="act more" on:click={() => (logged += 20)}>{trn(games.length - logged, 'Ver más ({n} partido)', 'Ver más ({n} partidos)')}</button>{/if}
       </section>
     {/if}
-    <p class="source foot">{tr('Ilustración propia; no es una imagen oficial.')} {tr('Dorsales: Wikipedia (CC BY-SA), {date}.', { date: longDay(jerseys.asOf) })} {tr('No conocemos lesiones ni alineaciones: confirma si juega.')}</p>
+    <p class="source foot">{tr('Ilustración propia; no es una imagen oficial.')} {tr('Dorsales: Wikipedia (CC BY-SA), {date}.', { date: longDay(jerseys.asOf) })} {tr('No conocemos las alineaciones: confirma si juega.')}</p>
   {/if}
 </div>
 {#if draft}<BetSheet {draft} onClose={() => (draft = null)} />{/if}

@@ -115,7 +115,7 @@
 
     <section aria-labelledby="t-absent">
       <h2 id="t-absent" class="slash">{tr('Cuando falta la figura')}</h2>
-      <p class="muted">{tr('Partidos que el jugador se perdió con su equipo actual, desde {season}. No tenemos parte de lesiones: confirma si juega.', { season: data.fromSeason })}</p>
+      <p class="muted">{tr('Partidos que el jugador se perdió con su equipo actual, desde {season}. Confirma si juega.', { season: data.fromSeason })}</p>
       {#if absences.length}
         <div class="chips" role="group" aria-label={tr('Jugador ausente')}>
           {#each absences as a (a.player.id)}
@@ -187,7 +187,7 @@
       <h2>{tr('Cómo leerlo')}</h2>
       <dl>{#each Object.values(STRENGTH) as s}<div><dt>{tr(s.label)}</dt><dd>{tr(s.hint)}</dd></div>{/each}</dl>
       <p>{tr('En este partido comparamos {n} combinaciones y corregimos el resultado por esa cantidad: al buscar tanto, algunas rachas aparecen por azar. «Esperable» acerca lo observado a la cifra habitual según lo que se mantuvo en {games} partidos, del {from} al {to}. Describe una asociación, no una causa.', { n: num((data.vsOpponent[0]?.tests || 0) + (absences.find(a => a.onMates.length)?.onMates[0].tests || 0), 0), games: num(data.evidence.games, 0), from: day(data.evidence.from, { day: 'numeric', month: 'short', year: 'numeric' }), to: day(data.evidence.to, { day: 'numeric', month: 'short', year: 'numeric' }) })}</p>
-      <p>{#if data.through}{tr('Estadísticas de jugadores: stats.nba.com, hasta el {date}.', { date: longDay(data.through) })}{' '}{/if}{#if data.resultsThrough}{tr('Resultados: balldontlie, hasta el {date}.', { date: longDay(data.resultsThrough) })}{/if}{#if data.partial}{' '}{trn(data.partial, 'Dejamos fuera {n} partido con estadísticas incompletas.', 'Dejamos fuera {n} partidos con estadísticas incompletas.')}{/if}</p>
+      <p>{#if data.through}{tr('Estadísticas de jugadores: {source}, hasta el {date}.', { source: data.source ?? 'stats.nba.com', date: longDay(data.through) })}{' '}{/if}{#if data.resultsThrough}{tr('Resultados: balldontlie, hasta el {date}.', { date: longDay(data.resultsThrough) })}{/if}{#if data.partial}{' '}{trn(data.partial, 'Dejamos fuera {n} partido con estadísticas incompletas.', 'Dejamos fuera {n} partidos con estadísticas incompletas.')}{/if}</p>
     </footer>
   {/if}
 </div>

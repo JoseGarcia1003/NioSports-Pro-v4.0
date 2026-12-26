@@ -51,6 +51,10 @@ export function healthChecks(d, now = Date.now()) {
   const finals = runs.find(r => r.sport === 'nba' && r.kind === 'results');
   if (finals) add(finals.status === 'ok' && hours(finals.finished_at, now) <= 30 ? 'ok' : finals.status === 'failed' ? 'bad' : 'warn', tr('Resultados NBA'),
     tr('Última actualización {v}: {v2}{v3}{v4}.', { v: ago(hours(finals.finished_at, now)), v2: tr(RUN_STATUS[finals.status] ?? finals.status), v3: finals.data_as_of ? tr(', hasta el {data_as_of}', { data_as_of: finals.data_as_of }) : '', v4: finals.error_code ? ` · ${finals.error_code}` : '' }));
+  const hurt = runs.find(r => r.sport === 'nba' && r.kind === 'injuries');
+  if (!hurt) add('warn', tr('Parte de lesiones'), tr('Sin activar: necesita el plan ALL-STAR de balldontlie.'));
+  else add(hurt.status === 'ok' && hours(hurt.finished_at, now) <= 30 ? 'ok' : 'warn', tr('Parte de lesiones'),
+    tr('Última lectura {when}: {status}, {n} jugadores.', { when: ago(hours(hurt.finished_at, now)), status: tr(RUN_STATUS[hurt.status] ?? hurt.status), n: hurt.records_valid ?? 0 }));
   const seals = d?.seals;
   if (seals && Number(seals.count) > 0) add(Number(seals.anchored) >= Number(seals.count) ? 'ok' : 'warn', tr('Registro sellado'), tr('{count} sellos; {anchored} con anclaje externo.', { count: seals.count, anchored: seals.anchored }));
   const failed = Number(d?.failedRuns24h) || 0;

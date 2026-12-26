@@ -4,6 +4,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, afterAll, describe, it, expect, vi } from 'vitest';
 vi.mock('$env/dynamic/private', () => ({ env: {} }));
+import { pgClient } from '../mocks/pg-client.js';
 import { preparePick, settlePicks, bankrollView } from '../../src/lib/server/bets.js';
 
 let pg, db, n = 0;
@@ -12,34 +13,9 @@ beforeAll(async () => {
   pg = new PGlite();
   await pg.exec('create role anon; create role authenticated; create role service_role bypassrls;');
   for (const f of ['20260919225143_identity_billing_ledger.sql', '20261101211742_nba_player_games.sql', '20261224024348_nba_results.sql', '20261225000340_nba_complete_games.sql', '20261225221500_bankroll_picks.sql'].flatMap(f => (f.includes('complete') ? ['20261102012329_nba_players_positions.sql', f] : [f]))) await pg.exec(sql(f));
-  db = client();
+  db = pgClient(pg);
 }, 60000);
 afterAll(async () => { await pg?.close(); });
-
-/** The few supabase-js calls the module uses, over PGlite. */
-function client() {
-  const run = async (q, v) => { try { return { data: (await pg.query(q, v)).rows.map(plain), error: null }; } catch (error) { return { data: null, error }; } };
-  const plain = r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v instanceof Date ? (/date|day/.test(k) ? v.toISOString().slice(0, 10) : v.toISOString()) : typeof v === 'bigint' ? Number(v) : v]));
-  return {
-    async rpc(name, args) {
-      const keys = Object.keys(args);
-      const r = await run(`select ${name === 'nba_teams_played' ? '*' : 'x'} from ${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(',')}) x`, keys.map(k => (args[k] && typeof args[k] === 'object' && !Array.isArray(args[k]) ? JSON.stringify(args[k]) : args[k])));
-      return name === 'nba_teams_played' || r.error ? r : { data: r.data[0].x, error: null };
-    },
-    from(table) {
-      const where = [], values = []; let cols = '*', tail = '', one = false;
-      const add = (k, op, v) => { values.push(v); where.push(`${k} ${op} $${values.length}`); return q; };
-      const q = {
-        select: c => { cols = c; return q; }, eq: (k, v) => add(k, '=', v), neq: (k, v) => add(k, '<>', v),
-        in: (k, list) => { where.push(`${k} in (${list.map(v => { values.push(v); return `$${values.length}`; }).join(',')})`); return q; },
-        not: k => { where.push(`${k} is not null`); return q; }, order: (k, o) => { tail += ` order by ${k} ${o.ascending ? 'asc' : 'desc'}`; return q; }, limit: x => { tail += ` limit ${x}`; return q; },
-        maybeSingle: () => { one = true; return q; },
-        then: (ok, ko) => run(`select ${cols} from ${table}${where.length ? ` where ${where.join(' and ')}` : ''}${tail}`, values).then(r => (one ? { ...r, data: r.data?.[0] ?? null } : r)).then(ok, ko)
-      };
-      return q;
-    }
-  };
-}
 
 const NOW = Date.parse('2026-12-26T06:00:00Z'), BEFORE = Date.parse('2026-12-25T20:00:00Z'), DAY = '2026-12-25';
 const raw = (over = {}) => ({ id: 9, date: DAY, season: 2026, datetime: '2026-12-26T00:00:00Z', status: 'Final', status_state: 'final', period: 4, postseason: false,
@@ -129,6 +105,20 @@ describe('settling', () => {
     await boxScore(null);
     expect((await settle(uid)).settled).toBe(1);
     expect(await wallet(uid)).toMatchObject({ available_minor: 10000, reserved_minor: 0, profit_minor: 0, settled_stake_minor: 0 });
+  });
+  it('follows a player live and pays him when the finished game adds up, without waiting for the box score', async () => {
+    const uid = await user(), id = await save(uid, player);
+    const lines = (over, o = {}) => async () => ({ final: true, lines: [{ player_id: 7, team: 'BOS', minutes: 30, pts: 26, reb: 4, ast: 5, fg3m: 2, tov: 1, stl: 0, blk: 0, ...over }], ...o });
+    const run = (l, g = raw()) => settlePicks(db, {}, { uid, now: NOW, schedule: schedule(g), lines: l });
+    const playing = await run(lines({}, { final: false }), raw({ status_state: 'in_progress', status: '3rd Qtr', period: 3 }));
+    expect(playing).toMatchObject({ settled: 0, live: { [id]: { value: 26, final: false } } });
+    // Finished, but the points do not add up yet: it waits.
+    expect((await run(lines({}, { final: false }))).settled).toBe(0);
+    // Somebody of his team is not identified and he is not on the list: it may be him.
+    expect((await run(async () => ({ final: true, lines: [{ player_id: null, team: 'BOS', minutes: 30, pts: 26 }] }))).settled).toBe(0);
+    expect((await run(lines({}))).settled).toBe(1);
+    const { history } = await bankrollView(db, {}, uid, { settle: false });
+    expect(history[0].result).toMatchObject({ actual: 26, source: 'balldontlie' });
   });
   it('without a member it settles everybody, and never a manual ticket', async () => {
     const a = await user(), b = await user();
