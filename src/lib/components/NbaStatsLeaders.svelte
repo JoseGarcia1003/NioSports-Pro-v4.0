@@ -135,7 +135,7 @@
     {#if ranked.length > limit}
       <button type="button" class="more" on:click={() => (limit += 50)}>{tr('Mostrar 50 más ({v} restantes)', { v: ranked.length - limit })}</button>
     {/if}
-    <p class="foot">{tr('Promedios por partido calculados con el box score oficial de cada partido (stats.nba.com). Los porcentajes salen de los totales de la temporada, como en las tablas oficiales. Pueden diferir en una décima por redondeo de minutos.')}{' '}{tr('Dorsales: Wikipedia (CC BY-SA), {date}.', { date: longDay(jerseys.asOf) })}</p>
+    <p class="foot">{tr('Promedios por partido calculados con el box score oficial de cada partido ({source}). Los porcentajes salen de los totales de la temporada, como en las tablas oficiales. Pueden diferir en una décima por redondeo de minutos.', { source: data?.source ?? 'stats.nba.com' })}{' '}{tr('Dorsales: Wikipedia (CC BY-SA), {date}.', { date: longDay(jerseys.asOf) })}</p>
   {/if}
 </section>
 

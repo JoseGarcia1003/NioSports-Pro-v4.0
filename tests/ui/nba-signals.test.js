@@ -28,6 +28,13 @@ describe('NBA signals', () => {
     expect(document.body.textContent.match(/Cuenta solo sus últimos 20 partidos/g)).toHaveLength(1);
   });
 
+  it('warns next to a sealed signal when the player is in the injury report', async () => {
+    vi.stubGlobal('fetch', reply({ day: '2026-11-02', injuries: { fetchedAt: '2026-11-02T20:00:00Z', players: { 7: { id: 7, name: 'Jayson Tatum', kind: 'questionable', status: 'Questionable' } } }, edition: { day: '2026-11-02', sealedAt: '2026-11-02T17:00:00Z', method: 'reading-model-v4', entries: [entry, { ...entry, playerId: 8, name: 'Otro' }] }, history: { days: [], summary: { decided: 0 } } }));
+    const screen = render(NbaSignals);
+    await waitFor(() => expect(screen.getAllByText('En duda')).toHaveLength(1));
+    expect(document.body.textContent).toContain('una edición sellada no se cambia');
+  });
+
   it('reports settled history with its sample and keeps misses visible', async () => {
     const days = [{ day: '2026-11-01', sealedAt: '2026-11-01T17:00:00Z', entries: [{ ...entry, result: { status: 'hit', actual: 30 } }, { ...entry, name: 'Franz Wagner', result: { status: 'miss', actual: 12 } }] }];
     vi.stubGlobal('fetch', reply({ day: '2026-11-02', edition: null, reason: 'lines_unavailable', history: { days, summary: { decided: 2, hits: 1, pending: 0, rate: 0.5 } } }));

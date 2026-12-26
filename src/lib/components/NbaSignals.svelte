@@ -4,6 +4,7 @@
   import { ArrowUpRight } from 'lucide-svelte';
   import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
   import { teamStyle } from '$lib/product/teams.js';
+  import InjuryTag from './InjuryTag.svelte';
   import JerseyMark from './JerseyMark.svelte';
   import TeamMark from './TeamMark.svelte';
   import EditionSteps from './EditionSteps.svelte';
@@ -82,6 +83,7 @@
                 <span class="tally" title={tr('{favour} datos a favor y {against} en contra', { favour: s.favour, against: s.against })}><b>{s.favour}</b> {tr('a favor')}<br /><b>{s.against}</b> {tr('en contra')}</span>
               </div>
               <p class="pick"><span>{s.side === 'over' ? tr('Más de') : tr('Menos de')}</span> <b>{fmt(s.line)}</b> {tr('puntos')} <small>{trn(s.books, 'línea de mercado · {n} casa', 'línea de mercado · {n} casas')}</small></p>
+              {#if data.injuries?.players?.[s.playerId]}<p class="injury"><InjuryTag injury={data.injuries.players[s.playerId]} /> {tr('Confirma si juega antes de usar esta señal: una edición sellada no se cambia.')}</p>{/if}
               {#if s.model}
                 <p class="prob"><b>{pct(s.model.p, 0)}</b> {tr('probabilidad del modelo · rango probable {v}–{v2} pts (80 %)', { v: s.model.interval80[0], v2: s.model.interval80[1] })} <small title={s.model.model}>{modelLabel(s.model.model)}</small></p>
               {/if}
@@ -145,6 +147,7 @@
 <style>
   .trial { padding: 10px 12px; border-radius: 12px; background: var(--nio-gold-soft); border: 1px solid var(--nio-gold-border); font-size: 13px; line-height: 1.5; margin: 0 0 14px; }
   .trial a { color: inherit; }
+  .injury { margin: 0 0 10px; font-size: 13px; line-height: 1.6; color: var(--nio-muted); }
   .signals { margin: 0 0 40px; font-variant-numeric: tabular-nums; }
   h2 { font-family: var(--font-display); text-transform: uppercase; font-weight: 800; font-size: clamp(30px, 3.6vw, 46px); line-height: .98; margin: 0 0 10px; }
   .eyebrow { font-size: 14px; color: var(--nio-muted); margin: 0 0 6px; }

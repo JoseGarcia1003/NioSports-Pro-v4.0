@@ -2,7 +2,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { env } from '$env/dynamic/private';
 
 const upsert = vi.fn(async () => ({ error: null }));
-vi.mock('$lib/server/entitlements.js', () => ({ adminDatabase: () => ({ from: () => ({ upsert, select: () => ({ in: () => ({ limit: async () => ({ data: [], error: null }) }) }) }) }) }));
+let held = { data: [], error: null };
+vi.mock('$lib/server/entitlements.js', () => ({ adminDatabase: () => ({ rpc: async name => (name === 'nba_box_status' ? held : { data: [], error: null }), from: () => ({ upsert, select: () => ({ in: () => ({ limit: async () => ({ data: [], error: null }) }) }) }) }) }));
 
 const { authorized, validateRow, parseBatch, withHomeTeam, MAX_ROWS } = await import('../../src/lib/server/nba-ingest.js');
 const { POST } = await import('../../src/routes/api/ingest/nba-player-games/+server.js');
@@ -11,7 +12,7 @@ const SECRET = 'x'.repeat(40);
 const row = (over = {}) => ({ game_id: '0022600045', player_id: 1629639, season: '2026-27', season_type: 'Regular Season', game_date: '2026-10-30', player_name: 'Tyler Herro', team: 'MIL', opponent: 'HOU', is_home: true, won: true, minutes: 34.5, pts: 24, reb: 6, ast: 4, fg3m: 3, fg3a: 8, fgm: 9, fga: 18, ftm: 3, fta: 4, oreb: 1, dreb: 5, stl: 1, blk: 0, tov: 2, pf: 3, plus_minus: 7, ...over });
 const request = (body, auth = `Bearer ${SECRET}`) => ({ request: new Request('http://x/api/ingest/nba-player-games', { method: 'POST', headers: { authorization: auth, 'content-type': 'application/json' }, body: JSON.stringify(body) }) });
 
-afterEach(() => { env.INGEST_SECRET = undefined; upsert.mockClear(); });
+afterEach(() => { held = { data: [], error: null }; env.INGEST_SECRET = undefined; upsert.mockClear(); });
 
 describe('player box score ingestion', () => {
   it('accepts a consistent box score', () => {
@@ -51,6 +52,15 @@ describe('player box score ingestion', () => {
     const res = await POST(request({ rows: [row()] }, 'Bearer wrong'));
     expect(res.status).toBe(401);
     expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it('leaves alone a game already stored whole from the other source', async () => {
+    env.INGEST_SECRET = SECRET;
+    held = { data: ['MIL', 'HOU'].map(team => ({ game_date: '2026-10-30', team, source: 'balldontlie', complete: true })), error: null };
+    expect((await POST(request({ rows: [row()] }))).status).toBe(200);
+    expect(upsert).not.toHaveBeenCalled();
+    await POST(request({ rows: [row(), row({ game_date: '2026-10-31', game_id: '0022600046' })] }));
+    expect(upsert.mock.calls[0][0].map(r => r.game_id)).toEqual(['0022600046']);
   });
 
   it('stores a valid batch idempotently by game and player', async () => {

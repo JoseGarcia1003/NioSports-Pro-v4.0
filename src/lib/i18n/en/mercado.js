@@ -24,7 +24,7 @@ export default {
   'en {n} casos': 'in {n} cases',
   'El porcentaje de la derecha es lo que pasó en casos parecidos desde {year}: cuántas veces se cumplió «{side}» frente a una línea neutra, calculada con promedios. Un dato cuenta a favor o en contra si pasó del 52,4 %, lo que hace falta acertar a cuota 1,91 para no perder. Las casas ya descuentan parte de esto.': 'The percentage on the right is what happened in similar cases since {year}: how often “{side}” hit against a neutral line worked out from averages. A fact counts for or against when it passed 52.4%, what you need to hit at -110 to break even. Books already price in part of this.',
   'Solo hemos medido cuánto pesa cada dato en partidos completos: en este periodo se muestran, pero no cuentan a favor ni en contra.': 'We have only measured how much each fact weighs in full games, not by period: here the facts are shown but do not count for or against.',
-  'No conocemos lesiones ni alineaciones. No es una recomendación de apuesta.': 'We do not know injuries or lineups. This is not betting advice.',
+  'El modelo no conoce lesiones ni alineaciones. No es una recomendación de apuesta.': 'The model does not know injuries or lineups. This is not betting advice.',
   'Frente a la línea de {line}': 'Against the {line} line',
   'Dato': 'Figure',
   'Diferencia': 'Difference',

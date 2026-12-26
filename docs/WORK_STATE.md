@@ -1,5 +1,15 @@
 # Punto de control — leer antes de continuar
 
+## VIGENTE — Lesiones y estadísticas de balldontlie ALL-STAR (26 de diciembre de 2026)
+
+- Código preparado; **el plan (9,99 USD al mes) lo contrata el propietario**. La clave es la misma: sin el plan esas consultas responden 401, la web sigue como antes y vuelve a probar sola (`src/lib/server/bdl.js`).
+- La migración `20261226160000_balldontlie_players.sql` debe aplicarse ANTES de publicar el código.
+- Box scores (`src/lib/server/nba-box.js`): un partido se guarda entero y solo si suma el marcador final. Antes del primero se comparan hasta 6 partidos con los oficiales ya guardados; si difiere más del 2 % de los jugadores no se guarda nada (`sources_disagree`; detalle en `provider_cache`, clave `nba:check:box`).
+- Jugadores: `nba_player_links` une su identificador con el de la NBA (nombre, o apellido + inicial + equipo). Los nuevos reciben uno propio desde 1.900.000.000.
+- El envío del PC sigue funcionando y no pisa un partido ya guardado de balldontlie. **Retirarlo solo tras varios días sin diferencias.** El historial anterior sigue siendo de stats.nba.com.
+- Lesiones (`src/lib/server/nba-injuries.js`): se muestran en partido, props, ficha y señales; las señales nuevas excluyen bajas e improbables. **El modelo no las usa.** `nba_injury_reports` guarda lo que se sabía cada día para poder medirlo.
+- Pendiente al activar: comprobar los formatos con respuestas reales (los de lesiones salen de la especificación publicada, no de una respuesta vista), revisar `nba:check:box` y los vínculos `similar` y `new`.
+
 ## VIGENTE — Mercado de puntos (26 de diciembre de 2026)
 
 - Análisis del partido a todo el ancho y peso medido de cada dato: `docs/ARCHITECTURE.md`, sección 4 ter. Sin migraciones.
@@ -14,9 +24,9 @@
 ## VIGENTE — Apuestas guardadas y liquidación automática (25 de diciembre de 2026)
 
 - «Guardar apuesta» en Señales, Props y Mercado de puntos; historial en `/apuestas`. La selección viaja con el ticket (`bankroll_tickets.pick`) y el servidor la comprueba contra el calendario: nombres, equipos y horas nunca salen de la petición.
-- Liquidación en `src/lib/server/bets.js`: al abrir Hoy, Apuestas o Bankroll, al llegar box scores del PC, en el proceso diario y en `/api/cron/settle` (tres veces cada madrugada). Mercados de equipo: minutos después del final (balldontlie gratis). Jugadores: cuando llega el box score.
+- Liquidación en `src/lib/server/bets.js`: al abrir Hoy, Apuestas o Bankroll, al llegar box scores del PC, en el proceso diario y en `/api/cron/settle` (tres veces cada madrugada). Mercados de equipo: minutos después del final (balldontlie gratis). Jugadores: cuando llega el box score o, con ALL-STAR, al terminar el partido.
 - No se liquida solo, y lo decide el usuario: partido aplazado o cambiado de día, y 2.ª mitad con prórroga cuando el resultado depende de contarla. El jugador que no juega anula la apuesta. Un resultado equivocado se corrige con un movimiento nuevo (`bankroll_correct`); el libro no se edita.
-- **Vivo real de jugadores**: exige balldontlie ALL-STAR NBA (9,99 USD al mes, precio visto el 24/12/2026). Sin contratar ni programar.
+- **Vivo real de jugadores**: programado; se activa con el plan ALL-STAR (sección anterior).
 - La migración `20261225221500_bankroll_picks.sql` debe aplicarse ANTES de publicar el código.
 
 ## VIGENTE — Envío diario de estadísticas NBA desde el PC (25 de diciembre de 2026)
@@ -52,7 +62,7 @@
 - `nba-props@2.0.0` (once mercados de jugador) y `nba-games@1.0.0` (ganador, margen, total, puntos por equipo, mitad y cuartos), EN PRUEBA. Resultados, mercados sin mejora demostrada y cómo regenerarlos: `docs/ARCHITECTURE.md`, sección 4. Repetir la comparación con las casas con cada jornada de `nba_player_lines` y `nba_game_lines`.
 - Tras comprobar la versión en producción: retirar las funciones `nba_model_player_history` y `nba_model_team_games`, ya sin uso.
 - Tendencias: método y medición en la sección 4 bis. Pendiente: cuando `nba_results` tenga las temporadas anteriores completas, repetir la medición y quitar `/api/cron/nba-history` de `vercel.json`.
-- Mejora con más potencial: lesiones y ausencias (sin proveedor contratado).
+- Mejora con más potencial: lesiones y ausencias. Medirla cuando `nba_injury_reports` tenga varias semanas.
 
 ## VIGENTE — Idiomas
 

@@ -18,6 +18,8 @@
   import BetSheet from './BetSheet.svelte';
   import GameDuel from './GameDuel.svelte';
   import GameForecast from './GameForecast.svelte';
+  import InjuryReport from './InjuryReport.svelte';
+  import InjuryTag from './InjuryTag.svelte';
   import JerseyMark from './JerseyMark.svelte';
   import MatchPreview from './MatchPreview.svelte';
   import ProLock from './ProLock.svelte';
@@ -106,7 +108,9 @@
   $: findings = trends && !trends.stale ? topAbsences(trends.absences) : [];
   $: tally = (trends?.meetings ?? []).reduce((s, m) => { const w = m.homePts > m.visitorPts ? m.home : m.home === home ? visitor : home; return { ...s, [w]: (s[w] || 0) + 1 }; }, {});
   $: boxes = data?.box ? [[visitor, data.box.visitor], [home, data.box.home]] : [];
-  $: parts = [boxes.length && ['box', tr('Estadísticas')], scorers[0] && scorers[1] && ['stars', tr('Figuras')], (forecast || boardState === 'loading') && ['model', tr('Modelo')], squads.some(s => s.players.length) && ['players', tr('Jugadores')], trends && ['trends', tr('Tendencias')], preview && ['form', tr('Cómo llegan')]].filter(Boolean);
+  $: injuries = data?.injuries ?? null;
+  $: hurt = new Map(Object.values(injuries?.teams ?? {}).flat().map(p => [p.id, p]));
+  $: parts = [boxes.length && ['box', tr('Estadísticas')], injuries && ['injuries', tr('Bajas')], scorers[0] && scorers[1] && ['stars', tr('Figuras')], (forecast || boardState === 'loading') && ['model', tr('Modelo')], squads.some(s => s.players.length) && ['players', tr('Jugadores')], trends && ['trends', tr('Tendencias')], preview && ['form', tr('Cómo llegan')]].filter(Boolean);
 </script>
 
 <svelte:head><title>{game ? tr('{visitor} en {home} · NioSports Pro', { visitor: game.visitor_team.full_name, home: game.home_team.full_name }) : tr('Partido NBA · NioSports Pro')}</title></svelte:head>
@@ -137,21 +141,28 @@
               <div class="scroller" tabindex="0" role="region" aria-label={tr('Estadísticas de {team}', { team: code })}>
                 <table class="box">
                   <thead><tr><th scope="col">{tr('Jugador')}</th>{#each ['MIN', 'PTS', 'REB', 'AST', 'FG', '3P', 'STL', 'BLK', 'TOV', '+/-'] as c}<th scope="col">{c}</th>{/each}</tr></thead>
-                  <tbody>{#each players as p (p.id)}<tr><th scope="row"><a href={`/sports/nba/jugador/${p.id}`}>{p.name}</a></th><td>{num(p.min, 0)}</td><td class="main">{p.pts}</td><td>{p.reb}</td><td>{p.ast}</td><td>{p.fgm}/{p.fga}</td><td>{p.fg3m}/{p.fg3a}</td><td>{p.stl}</td><td>{p.blk}</td><td>{p.tov}</td><td>{p.pm == null ? '—' : p.pm > 0 ? `+${p.pm}` : p.pm}</td></tr>{/each}</tbody>
+                  <tbody>{#each players as p (p.id ?? p.name)}<tr><th scope="row">{#if p.id}<a href={`/sports/nba/jugador/${p.id}`}>{p.name}</a>{:else}{p.name}{/if}</th><td>{num(p.min, 0)}</td><td class="main">{p.pts}</td><td>{p.reb}</td><td>{p.ast}</td><td>{p.fgm}/{p.fga}</td><td>{p.fg3m}/{p.fg3a}</td><td>{p.stl}</td><td>{p.blk}</td><td>{p.tov}</td><td>{p.pm == null ? '—' : p.pm > 0 ? `+${p.pm}` : p.pm}</td></tr>{/each}</tbody>
                 </table>
               </div>
             </div>
           {/each}
         </div>
-        <p class="muted">{tr('Fuente: stats.nba.com.')}</p>
+        <p class="muted">{tr('Fuente: {source}.', { source: data.box.source ?? 'stats.nba.com' })}{#if status.live}{' '}{tr('En vivo: las cifras pueden corregirse.')}{/if}</p>
       </section>
     {:else if final}<p class="muted late">{tr('Las estadísticas de los jugadores llegan con el envío diario, al día siguiente del partido.')}</p>{/if}
+
+    {#if injuries}
+      <section id="injuries" aria-labelledby="g-injuries">
+        <h2 id="g-injuries" class="slash">{tr('Bajas y dudas')}</h2>
+        <InjuryReport report={injuries} teams={[[visitor, game.visitor_team.full_name], [home, game.home_team.full_name]]} />
+      </section>
+    {/if}
 
     {#if scorers[0] && scorers[1]}
       <section id="stars" aria-labelledby="g-stars">
         <h2 id="g-stars" class="slash">{tr('Las figuras, frente a frente')}</h2>
         <StarDuel visitor={scorers[0]} home={scorers[1]} />
-        <p class="muted">{tr('Máximo anotador de cada equipo esta temporada, entre quienes jugaron al menos la mitad de los partidos. Promedios hasta el {date}. No sabemos si juegan: confirma las bajas.', { date: longDay($nbaSeason.data.through) })}</p>
+        <p class="muted">{tr('Máximo anotador de cada equipo esta temporada, entre quienes jugaron al menos la mitad de los partidos. Promedios hasta el {date}.', { date: longDay($nbaSeason.data.through) })}{' '}{#if !injuries}{tr('No sabemos si juegan: confirma las bajas.')}{:else}{#each scorers.filter(s => hurt.has(s.id)) as s (s.id)}<b>{s.name}</b> <InjuryTag injury={hurt.get(s.id)} />{' '}{/each}{/if}</p>
       </section>
     {/if}
 
@@ -182,7 +193,7 @@
           <section id="players" aria-labelledby="g-players">
             <h2 id="g-players" class="slash">{tr('Jugador por jugador')}</h2>
             {#if statsStale}<StaleNotice through={board.statsThrough} />{/if}
-            <p class="muted">{projected ? tr('Cifra grande: lo que espera el modelo en prueba. Cifra pequeña: su promedio en los últimos 10 partidos.') : tr('Promedio de sus últimos 10 partidos.')} {tr('Rotación habitual según sus últimos 5 partidos; no conocemos bajas.')}</p>
+            <p class="muted">{projected ? tr('Cifra grande: lo que espera el modelo en prueba. Cifra pequeña: su promedio en los últimos 10 partidos.') : tr('Promedio de sus últimos 10 partidos.')} {injuries ? tr('Rotación habitual según sus últimos 5 partidos, aunque alguno sea baja.') : tr('Rotación habitual según sus últimos 5 partidos; no conocemos bajas.')}</p>
             <div class="squads">
               {#each squads as s (s.code)}
                 <div style={`--c:${teamBright(s.code)}`}>
@@ -191,7 +202,7 @@
                     <thead><tr><th scope="col">{tr('Jugador')}</th>{#each PROJECTED as [, label]}<th scope="col">{label}</th>{/each}</tr></thead>
                     <tbody>
                       {#each wide[s.code] ? s.players : s.players.slice(0, 8) as p (p.id)}
-                        <tr><th scope="row"><a href={`/sports/nba/jugador/${p.id}`}><JerseyMark name={p.name} team={p.team} size={40} /><span><b>{p.name}</b><small>{num(p.minutesL5, 0)} min L5</small></span></a></th>
+                        <tr><th scope="row"><a href={`/sports/nba/jugador/${p.id}`}><JerseyMark name={p.name} team={p.team} size={40} /><span><b>{p.name}</b><small>{num(p.minutesL5, 0)} min L5 <InjuryTag injury={p.injury} /></small></span></a></th>
                           {#each p.cells as c}<td>{#if c.mean != null}<b>{num(c.mean, 1, 1)}</b><small>{num(c.l10, 1, 1)}</small>{:else}<b>{num(c.l10, 1, 1)}</b>{/if}</td>{/each}</tr>
                       {/each}
                     </tbody>

@@ -18,7 +18,7 @@ it('withDeadline returns the fallback instead of waiting for a hung step', async
 it('a step that fails cannot stop the others, and the run touches nothing but the NBA', async () => {
   const db = fakeDb();
   const result = await runDaily(db, {}, { results: async () => { throw new Error('down'); }, edition: async () => ({ day: '2026-11-13', edition: null, created: false, reason: 'data_stale' }) });
-  expect(Object.keys(result.steps)).toEqual(['anchors', 'boxScores', 'results', 'history', 'bets', 'cache', 'edition']);
+  expect(Object.keys(result.steps)).toEqual(['anchors', 'boxScores', 'injuries', 'results', 'history', 'bets', 'cache', 'edition']);
   expect(result.steps.results).toEqual({ status: 'failed' });
   expect(result.steps.edition).toMatchObject({ sealed: false, reason: 'data_stale' });
   expect(new Set(db.runs.map(r => r.sport))).toEqual(new Set(['nba']));
@@ -41,9 +41,16 @@ it('it reports how fresh the stored box scores are', async () => {
   expect(result.steps.results).toMatchObject({ status: 'skipped', error: 'no_configured_provider' });
 }, 15000);
 
-it('prunes only cached day schedules older than two weeks', async () => {
+it('stores the box scores before settling bets, and reads the injuries before the edition', async () => {
+  const order = [], step = (name, value) => async () => { order.push(name); return value; };
+  const result = await runDaily(fakeDb(), {}, { results: step('results', { status: 'ok' }), past: async () => ({}), box: step('box', { games: 3, error: null }), injuries: step('injuries', { players: [{}, {}] }), bets: step('bets', { settled: 1, pending: 0 }), edition: step('edition', { day: 'x', edition: null, created: false, reason: 'data_stale' }) });
+  expect(order.indexOf('results')).toBeLessThan(order.indexOf('box')); expect(order.indexOf('box')).toBeLessThan(order.indexOf('bets')); expect(order.at(-1)).toBe('edition');
+  expect(result.steps).toMatchObject({ boxScores: { synced: 3 }, injuries: { status: 'ok', players: 2 } });
+}, 15000);
+
+it('prunes only cached live box scores and day schedules older than two weeks', async () => {
   const calls = [];
   const db = { from: t => { const c = { t }; const q = { delete: () => { c.op = 'delete'; return q; }, like: (k, v) => { c.like = v; return q; }, lt: async (k, v) => { c.lt = v; calls.push(c); return { error: null }; } }; return q; } };
   expect(await pruneSchedules(db, Date.parse('2026-12-24T12:00:00Z'))).toEqual({ status: 'ok' });
-  expect(calls).toEqual([{ t: 'provider_cache', op: 'delete', like: 'nba:schedule:%', lt: '2026-12-10T12:00:00.000Z' }]);
+  expect(calls).toEqual(['nba:schedule:%', 'nba:box:%'].map(like => ({ t: 'provider_cache', op: 'delete', like, lt: '2026-12-10T12:00:00.000Z' })));
 });

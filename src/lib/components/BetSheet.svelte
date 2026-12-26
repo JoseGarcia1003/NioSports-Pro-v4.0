@@ -73,7 +73,7 @@
         <span class="seal"><Check size={26} aria-hidden="true" /></span>
         <p class="what">{saved.title}</p>
         <p>{tr('{stake} a cuota {odds}. Te quedan {balance} disponibles.', { stake: money(saved.amountMinor), odds: num(saved.price, 2, 2), balance: money(saved.balance) })}</p>
-        <p class="small">{draft.market === 'player' ? tr('Se liquida sola cuando llega el box score oficial, normalmente a la mañana siguiente.') : tr('Se liquida sola minutos después del final del partido.')}</p>
+        <p class="small">{draft.market === 'player' ? tr('Se liquida sola cuando llegan sus estadísticas: al terminar el partido o a la mañana siguiente.') : tr('Se liquida sola minutos después del final del partido.')}</p>
         <a class="primary" href="/apuestas">{tr('Ver mis apuestas')}</a>
       </div>
     {:else}

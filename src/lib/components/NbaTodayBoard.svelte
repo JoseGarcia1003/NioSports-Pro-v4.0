@@ -48,7 +48,7 @@
       <a class="cta" href={insight ? `${cta.href}?game=${featured.id}` : cta.href}>{cta.label}</a>
     </GameDuel>
     {#if shown.length}
-      <ul class="findings">{#each shown as { t, a }}<li><b>{trendText(t)}</b><span>{tr('En {n} partidos sin él.', { n: t.sample.n })}{#if a.missedLast}{' '}{tr('No jugó el último de {team}.', { team: a.team })}{/if}{' '}{tr('Confirma antes si juega: no tenemos parte de lesiones.')}</span></li>{/each}</ul>
+      <ul class="findings">{#each shown as { t, a }}<li><b>{trendText(t)}</b><span>{tr('En {n} partidos sin él.', { n: t.sample.n })}{#if a.missedLast}{' '}{tr('No jugó el último de {team}.', { team: a.team })}{/if}{' '}{tr('Confirma antes si juega.')}</span></li>{/each}</ul>
     {/if}
   {:else if state === 'empty'}
     <p class="state">{tr('No hay partidos programados hoy según el proveedor.')}</p>

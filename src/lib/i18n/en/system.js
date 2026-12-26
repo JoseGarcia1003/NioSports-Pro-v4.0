@@ -1,5 +1,7 @@
 // English texts. Owner panel, data providers and analysis service messages.
 export default {
+  'Sin activar: necesita el plan ALL-STAR de balldontlie.': 'Not active: it needs balldontlie’s ALL-STAR plan.',
+  'Última lectura {when}: {status}, {n} jugadores.': 'Last read {when}: {status}, {n} players.',
   'Estado del sistema': 'System status',
   'Solo visible para el propietario · {checkedAt}': 'Visible only to the owner · {checkedAt}',
   'Sincronizando… (hasta 1 min)': 'Syncing… (up to 1 min)',
