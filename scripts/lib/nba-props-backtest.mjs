@@ -165,9 +165,9 @@ export function selections(rows, set, coefficients, all = set) {
   score(set, 'pts', coefficients, all).forEach((r, i) => {
     const e = set[i];
     if (!defense.has(e.date)) defense.set(e.date, allowedBefore(teams, e.date));
-    const games = e.prior.slice(0, 20).map(g => toGame([g.date, g.opponent, g.home, g.minutes, g.pts, g.reb, g.ast, g.fg3m, seasonOf(g.date), g.team]));
+    const games = e.prior.filter((g, i) => i < 20 || seasonOf(g.date) === seasonOf(e.date)).map(g => toGame([g.date, g.opponent, g.home, g.minutes, g.pts, g.reb, g.ast, g.fg3m, seasonOf(g.date), g.team]));
     for (const side of ['over', 'under']) {
-      const a = analyseProp({ games, history: games, stat: 'pts', side, line: r.line, opponent: e.row.opponent, home: e.row.home, defense: defense.get(e.date) });
+      const a = analyseProp({ games, stat: 'pts', side, line: r.line, opponent: e.row.opponent, home: e.row.home, defense: defense.get(e.date) });
       if (a.reading !== 'favorable') continue;
       const list = days.get(e.date) || days.set(e.date, []).get(e.date);
       list.push({ date: e.date, net: a.favour - a.against, p: side === 'over' ? r.p : 1 - r.p, hit: side === 'over' ? r.over : 1 - r.over });

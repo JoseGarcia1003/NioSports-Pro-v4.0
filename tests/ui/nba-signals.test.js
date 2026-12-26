@@ -20,6 +20,14 @@ describe('NBA signals', () => {
     expect(text).toContain('Sin señales liquidadas todavía');
   });
 
+  it('shows every reason, and the real scope of the texts sealed before the v4', async () => {
+    const findings = [...entry.findings, { weight: 1, title: 'Como visitante', text: 'Supera la línea en 8 de 12 partidos fuera (67 %).' }, { weight: 1, title: 'Defensa del rival', text: 'Texto tres' }, { weight: -1, title: 'Tendencia a la baja', text: 'Dato en contra' }];
+    vi.stubGlobal('fetch', reply({ day: '2026-11-02', edition: { day: '2026-11-02', sealedAt: '2026-11-02T17:00:00Z', method: 'reading-model-v3', entries: [{ ...entry, findings }] }, history: { days: [], summary: { decided: 0 } } }));
+    const screen = render(NbaSignals);
+    await waitFor(() => expect(screen.getByText(/Dato en contra/)).toBeTruthy());
+    expect(document.body.textContent.match(/Cuenta solo sus últimos 20 partidos/g)).toHaveLength(1);
+  });
+
   it('reports settled history with its sample and keeps misses visible', async () => {
     const days = [{ day: '2026-11-01', sealedAt: '2026-11-01T17:00:00Z', entries: [{ ...entry, result: { status: 'hit', actual: 30 } }, { ...entry, name: 'Franz Wagner', result: { status: 'miss', actual: 12 } }] }];
     vi.stubGlobal('fetch', reply({ day: '2026-11-02', edition: null, reason: 'lines_unavailable', history: { days, summary: { decided: 2, hits: 1, pending: 0, rate: 0.5 } } }));

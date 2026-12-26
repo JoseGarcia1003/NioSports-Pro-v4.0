@@ -19,6 +19,13 @@ describe('props board selection', () => {
     expect(out[0]).toMatchObject({ opp: 'CLE', home: true, gameId: 7, minutesL5: 33 });
   });
 
+  it('keeps every game of the season, and completes 20 with the previous one', () => {
+    const list = (now, before) => [...Array(now).fill(game(30)), ...Array(before).fill(game(30, '2025-26'))];
+    const count = rows => selectPlayers([{ player_id: 1, player_name: 'A', team: 'MIL', games: rows }], games)[0].games.length;
+    expect(count(list(31, 15))).toBe(31);
+    expect(count(list(12, 30))).toBe(20);
+  });
+
   it('reads the provider schedule and fails loudly on errors', async () => {
     const ok = async () => new Response(JSON.stringify({ data: [{ id: 1, datetime: 'x', status_state: 'scheduled', home_team: { abbreviation: 'ORL', full_name: 'Orlando Magic' }, visitor_team: { abbreviation: 'BOS', full_name: 'Boston Celtics' } }] }));
     expect((await fetchSchedule('2026-11-01', 'k', ok))[0]).toMatchObject({ home_team: { abbreviation: 'ORL' }, visitor_team: { abbreviation: 'BOS' } });

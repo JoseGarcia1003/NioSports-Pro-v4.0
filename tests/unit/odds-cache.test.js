@@ -146,7 +146,7 @@ describe('player points lines', () => {
   });
   it('builds a consensus per player and drops inconsistent sides', () => {
     const out = normalizePlayerPoints(ev);
-    expect(out['luka doncic'].consensus).toBe(34);
+    expect(out['luka doncic'].consensus).toBe(33.5); // a line some book offers, never the 34 in between
     expect(out['luka doncic'].books).toHaveLength(2);
     expect(out['jaren jackson']).toBeUndefined();
   });
@@ -168,13 +168,19 @@ describe('player points lines', () => {
     expect(consensusLine([book(20.5, 1.84, 1.92), book(20.5, 1.88, 1.88), book(21.5, 1.93, 1.8), book(21.5, 1.98, 1.8), book(20.5, 1.8, 1.95), book(24.5, 3, 1.36)])).toBe(20.5);
     expect(consensusLine([book(24.5, 3, 1.36)])).toBe(24.5);
   });
+  it('never invents a line between two real ones: takes the one with the most even prices', () => {
+    const book = (point, over, under) => ({ point, over, under });
+    expect(consensusLine([book(12.5, 1.7, 2.1), book(12.5, 1.72, 2.08), book(13.5, 1.9, 1.88), book(13.5, 1.95, 1.8), book(15.5, 3, 1.36)])).toBe(13.5);
+    expect(consensusLine([book(12.5, 1.9, 1.9), book(13.5, 2.1, 1.7)])).toBe(12.5);
+    expect(consensusLine([])).toBeNull();
+  });
   it('archives only what was just bought, and an archive failure does not hide the lines', async () => {
     const saved = [];
     const fetchImpl = async () => new Response(JSON.stringify(ev));
     const s = { ...store(), archiveLines: async rows => { saved.push(...rows); } };
     s.m.set(PROPS_KEY, { market: 'player_points', fetchedAt: '2026-11-02T14:00:00Z', events: { e9: { fetchedAt: '2026-11-02T14:00:00Z', commenceTime: '2026-11-02T23:30:00Z' } }, players: { old: { name: 'Old', eventId: 'e9', consensus: 9.5, books: [{}] } } });
     await getNbaPlayerPoints({ store: s, apiKey: 'k', events, quotaHint: 400, fetchImpl, now });
-    expect(saved).toEqual([expect.objectContaining({ event_id: 'e1', player_key: 'luka doncic', consensus: 34, fetched_at: new Date(now).toISOString(), commence_time: '2026-11-02T23:00:00Z' })]);
+    expect(saved).toEqual([expect.objectContaining({ event_id: 'e1', player_key: 'luka doncic', consensus: 33.5, fetched_at: new Date(now).toISOString(), commence_time: '2026-11-02T23:00:00Z' })]);
     const broken = { ...store(), archiveLines: async () => { throw new Error('down'); } };
     expect(await getNbaPlayerPoints({ store: broken, apiKey: 'k', events, quotaHint: 400, fetchImpl, now })).toMatchObject({ ok: true, cached: false });
   });

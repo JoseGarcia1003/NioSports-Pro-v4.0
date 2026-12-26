@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { adminDatabase } from '$lib/server/entitlements.js';
-import { authorized, parseBatch } from '$lib/server/nba-ingest.js';
+import { authorized, parseBatch, withHomeTeam } from '$lib/server/nba-ingest.js';
 import { settlePicks } from '$lib/server/bets.js';
 import { withDeadline } from '$lib/server/deadline.js';
 import { recordRun } from '$lib/server/ingest-runs.js';
@@ -16,8 +16,12 @@ export async function POST({ request }) {
   if (parsed.error) return json(parsed, { status: 422, headers: NO_STORE });
   const started = new Date().toISOString();
   const db = adminDatabase();
+  // Optional: without the results the rows are stored as they came and the next delivery corrects them.
+  const days = [...new Set(parsed.rows.map(r => r.game_date))];
+  const { data: results } = await db.from('nba_results').select('game_date, home, visitor').in('game_date', days).limit(1000);
+  const rows = withHomeTeam(parsed.rows, results);
   // Upsert on the natural key makes re-sending a batch idempotent (no duplicates).
-  const { error } = await db.from('nba_player_games').upsert(parsed.rows.map(r => ({ ...r, ingested_at: new Date().toISOString() })), { onConflict: 'game_id,player_id' });
+  const { error } = await db.from('nba_player_games').upsert(rows.map(r => ({ ...r, ingested_at: new Date().toISOString() })), { onConflict: 'game_id,player_id' });
   const asOf = parsed.rows.reduce((m, r) => (r.game_date > m ? r.game_date : m), '') || null;
   await recordRun(db, { sport: 'nba', kind: 'boxscores', provider: 'nba-stats-ingest', trigger: 'push', status: error ? 'failed' : 'ok', started_at: started,
     records_in: parsed.rows.length, records_valid: error ? 0 : parsed.rows.length, data_as_of: asOf, error_code: error ? 'database' : null });

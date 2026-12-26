@@ -8,6 +8,7 @@
   import TeamMark from './TeamMark.svelte';
   import EditionSteps from './EditionSteps.svelte';
   import BetSheet from './BetSheet.svelte';
+  import { partialScope } from '$lib/nba/signals.js';
   import { modelLabel } from '$lib/product/labels.js';
 
   // Sealed daily signals and their settled history. Every figure comes from the
@@ -85,8 +86,8 @@
                 <p class="prob"><b>{pct(s.model.p, 0)}</b> {tr('probabilidad del modelo · rango probable {v}–{v2} pts (80 %)', { v: s.model.interval80[0], v2: s.model.interval80[1] })} <small title={s.model.model}>{modelLabel(s.model.model)}</small></p>
               {/if}
               <ul class="why">
-                {#each s.findings.slice(0, 3) as f}
-                  <li class:pro={f.weight > 0} class:con={f.weight < 0}><span aria-hidden="true">{f.weight > 0 ? '▲' : '▼'}</span>{trText(f.text)}</li>
+                {#each s.findings as f}
+                  <li class:pro={f.weight > 0} class:con={f.weight < 0}><span aria-hidden="true">{f.weight > 0 ? '▲' : f.weight < 0 ? '▼' : '!'}</span><span>{trText(f.text)}{#if partialScope(data.edition.method, f.title)}{' '}{tr('Cuenta solo sus últimos 20 partidos, no toda la temporada.')}{/if}</span></li>
                 {/each}
               </ul>
               {#if canBet(s)}<button type="button" class="bet" on:click={() => betOn(s)}>{savedBets[keyOf(s)] ? tr('Guardada. Añadir otra') : tr('Guardar apuesta')}</button>{/if}
@@ -171,9 +172,9 @@
   .prob small { display: block; font-size: 13px; }
   .why { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .why li { display: grid; grid-template-columns: 18px 1fr; gap: 4px; font-size: 14px; line-height: 1.5; color: var(--nio-muted); }
-  .why li span { font-size: 11px; line-height: 1.9; }
-  .why li.pro span { color: var(--nio-hit); }
-  .why li.con span { color: var(--nio-miss); }
+  .why li > span:first-child { font-size: 11px; line-height: 1.9; }
+  .why li.pro > span:first-child { color: var(--nio-hit); }
+  .why li.con > span:first-child { color: var(--nio-miss); }
   .bet { align-self: end; min-height: 48px; border-radius: 12px; border: 1px solid var(--nio-gold-border); background: var(--nio-gold-soft); color: var(--nio-ink); font: 600 15px/1 var(--font-sans); cursor: pointer; transition: border-color .18s; }
   .bet:hover { border-color: var(--nio-gold); }
   .waiting { padding: 26px 28px; border: 1px solid var(--nio-border); border-radius: 20px; background: var(--nio-surface); }

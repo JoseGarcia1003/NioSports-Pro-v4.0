@@ -61,6 +61,15 @@ export function parseBatch(body) {
   return invalid.length ? { error: 'invalid rows', invalid } : { rows };
 }
 
+/**
+ * On a neutral court stats.nba.com marks both teams as visitors. The final result
+ * says which one was the home team (nba_results rows: game_date, home, visitor).
+ */
+export function withHomeTeam(rows, results) {
+  const home = new Map((results || []).flatMap(r => [[`${r.game_date}:${r.home}:${r.visitor}`, true], [`${r.game_date}:${r.visitor}:${r.home}`, false]]));
+  return rows.map(r => ({ ...r, is_home: home.get(`${r.game_date}:${r.team}:${r.opponent}`) ?? r.is_home }));
+}
+
 // ── Player positions (stats.nba.com PlayerIndex) ─────────────────────────────
 export const MAX_PLAYERS = 1000;
 const POSITION = /^[GFC](-[GFC])?$/;

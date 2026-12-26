@@ -8,8 +8,6 @@
   /** Old statistics describe the past: the reasons stay, the verdict does not. */
   export let stale = false;
   export let through = null;
-  /** The full history is still on its way. */
-  export let partial = false;
 </script>
 
 <section class="reading" aria-labelledby="reading-title">
@@ -17,7 +15,7 @@
     <h3 id="reading-title">{tr('Lectura de los datos')}</h3>
     {#if stale}<span class="verdict mixta">{tr('Sin veredicto')}</span>{:else}<span class={`verdict ${reading.reading}`}>{reading.reading === 'favorable' ? tr('Favorable') : reading.reading === 'desfavorable' ? tr('Desfavorable') : tr('Mixta')}</span>{/if}
   </div>
-  <p class="tally">{#if stale}{tr('Datos hasta el {statsThrough}: demasiado antiguos para un veredicto sobre el partido de hoy.{v}', { statsThrough: longDay(through), v: ' ' })}{/if}{trn(reading.favour, '{n} señal a favor', '{n} señales a favor')} · {tr('{n} en contra', { n: reading.against })} · {side === 'over' ? tr('para «más de {line}»', { line: num(line) }) : tr('para «menos de {line}»', { line: num(line) })}{#if partial} {tr('· cargando historial…')}{/if}</p>
+  <p class="tally">{#if stale}{tr('Datos hasta el {statsThrough}: demasiado antiguos para un veredicto sobre el partido de hoy.{v}', { statsThrough: longDay(through), v: ' ' })}{/if}{trn(reading.favour, '{n} señal a favor', '{n} señales a favor')} · {tr('{n} en contra', { n: reading.against })} · {side === 'over' ? tr('para «más de {line}»', { line: num(line) }) : tr('para «menos de {line}»', { line: num(line) })}</p>
   <ul>
     {#each reading.findings as f}
       <li class:pro={f.weight > 0} class:con={f.weight < 0} class:caution={f.caution}>

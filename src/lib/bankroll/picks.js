@@ -82,7 +82,8 @@ export function settleGame(pick, r) {
 
 /** Outcome of a player market from his official box score; a player who did not take the court voids the bet. */
 export function settlePlayer(pick, box) {
-  if (box.absent || !(Number(box.minutes) > 0)) return { outcome: 'void', actual: null };
+  // Minutes come rounded: a 0 in the box score is a player who did take the court for seconds.
+  if (box.absent) return { outcome: 'void', actual: null };
   const actual = STATS[pick.stat].value([null, null, null, null, ...['pts', 'reb', 'ast', 'fg3m', 'tov', 'stl', 'blk'].map(k => Number(box[k]))]);
   return Number.isFinite(actual) ? { outcome: over(actual, pick), actual } : { review: 'no_stat' };
 }

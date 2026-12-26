@@ -108,7 +108,7 @@
   $: stale = !!season?.stale || board?.statsFresh === false;
   $: projections = !stale && entry?.projections?.stats ? entry.projections.stats : null;
   $: projection = projections?.[stat] ?? null;
-  $: reading = next && games.length ? analyseProp({ games, history: Array.isArray(history) ? history : null, stat, side, line, opponent: next.opponent, home: next.home, defense: board?.defense }) : null;
+  $: reading = next && games.length ? analyseProp({ games, stat, side, line, opponent: next.opponent, home: next.home, defense: board?.defense }) : null;
   $: markets = games.length ? Object.entries(STATS).map(([key, s]) => {
     const l = lineFor(key), model = projections?.[key];
     return { key, label: s.label, season: average(ofSeason, key), l10: average(games, key, 10), line: l, h: sided(hitRate(games, key, l, 10), side), mean: model?.mean ?? null, odds: model ? projectionLine(model, l)?.[side] : null };
