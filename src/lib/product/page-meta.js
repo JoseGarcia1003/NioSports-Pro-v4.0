@@ -12,7 +12,7 @@ const PUBLIC = {
   '/sports/nba/tendencias': [msg('Tendencias NBA · NioSports Pro'), msg('Quién crece cuando falta la figura, historial entre equipos y qué parte de cada tendencia suele repetirse.')],
   '/sports/nba/estadisticas': [msg('Estadísticas NBA · NioSports Pro'), msg('Líderes de la NBA por jugador y equipo, calculados desde los box scores oficiales.')],
   '/sports/nba/clasificacion': [msg('Clasificación NBA · NioSports Pro'), msg('Las dos conferencias con balance en casa, fuera, racha y diferencia de puntos.')],
-  '/pricing': [msg('Planes · NioSports Pro'), msg('Qué incluye el plan gratuito y qué añade Pro. Durante la beta, todo es gratis con tu cuenta.')],
+  '/pricing': [msg('Planes · NioSports Pro'), msg('Qué incluye el plan gratuito, qué añade Pro y cuánto cuesta.')],
   '/methodology': [msg('Metodología · NioSports Pro'), msg('Cómo analizamos la NBA: datos con fuente, un modelo probado con partidos que no había visto y lo que aún no sabemos.')],
   '/verificar': [msg('Verificar pronósticos · NioSports Pro'), msg('Comprueba por ti mismo que los pronósticos de NioSports se registraron antes de cada partido y no se han modificado.')],
   '/transparencia': [msg('Transparencia · NioSports Pro'), msg('Rendimiento real y calibración de los pronósticos sellados de NioSports, con tamaños de muestra e intervalos de confianza.')],

@@ -38,9 +38,9 @@
     if (busy) return;
     busy = true; failure = '';
     try {
-      const res = await authenticatedFetch('/api/stripe/portal', { method: 'POST' });
+      const res = await authenticatedFetch('/api/billing/portal', { method: 'POST' });
       const data = await res.json();
-      if (!res.ok || !data.url) throw new Error(data.error || tr('No se pudo abrir la gestión de la suscripción.'));
+      if (!res.ok || !data.url) throw new Error(tr('No se pudo abrir la gestión de la suscripción.'));
       window.location.href = data.url;
     } catch (e) { failure = e.message; }
     finally { busy = false; }
@@ -93,7 +93,7 @@
         </ul>
       {/if}
       <div class="actions">
-        {#if paid && !sub.owner}<button type="button" class="ghost" disabled={busy} on:click={portal}>{busy ? tr('Abriendo…') : tr('Gestionar suscripción')}</button>{/if}
+        {#if paid}<button type="button" class="ghost" disabled={busy} on:click={portal}>{busy ? tr('Abriendo…') : tr('Gestionar suscripción')}</button>{/if}
         <a class="link" href={link('/pricing')}>{tr('Ver planes')} <ArrowUpRight size={14} aria-hidden="true" /></a>
       </div>
       {#if failure}<p class="error" role="alert">{failure}</p>{/if}
@@ -119,7 +119,7 @@
     {/if}
   </div>
 
-  {#if sub.owner && sub.setup}<PlanLaunch setup={sub.setup} />{/if}
+  {#if sub.owner && sub.setup}<PlanLaunch setup={sub.setup} {sub} />{/if}
   {#if $isAuthenticated}<OpsHealth />{/if}
 
   <section class="shortcuts" aria-labelledby="short-title">

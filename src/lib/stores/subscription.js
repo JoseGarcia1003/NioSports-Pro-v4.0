@@ -5,8 +5,6 @@ import { writable } from 'svelte/store';
 export const subscription = writable({
   plan: 'free',
   status: 'none',        // 'none', 'active', 'canceled', 'past_due'
-  stripeCustomerId: null,
-  stripeSubscriptionId: null,
   currentPeriodEnd: null,
 });
 

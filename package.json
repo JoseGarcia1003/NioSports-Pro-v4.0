@@ -23,7 +23,6 @@
     "firebase": "^13.1.0",
     "jose": "6.2.12",
     "lucide-svelte": "^0.577.0",
-    "stripe": "^20.4.1",
     "web-vitals": "^6.2.3"
   },
   "devDependencies": {
