@@ -2,7 +2,7 @@
 // scores; nothing is estimated beyond what the sample shows. It is a structured
 // summary of evidence, not a probability and not a recommendation.
 import { tr, trn, num, percentSign } from '$lib/i18n';
-import { STATS, statValue, hitRate, average, sided, seasonGames, defenseFor } from './props.js';
+import { STATS, statValue, hitRate, average, median, sided, seasonGames, defenseFor } from './props.js';
 
 const fmt = n => num(n);
 const pct = r => `${Math.round(r * 100)}${percentSign()}`;
@@ -12,31 +12,51 @@ function finding(weight, title, text, caution = false) {
   return { weight, title, text, caution };
 }
 
+/** Below this share of his usual minutes a game says more about the minutes than about him (injury, ejection, blowout). */
+const SHORT_GAME = 0.5;
+
 /**
- * @param {{ games: any[], history?: any[] | null, stat: string, side: 'over'|'under', line: number,
+ * `games` (newest first) must hold every game of the current season: the figures
+ * of the season are counted on them, and the page says «esta temporada».
+ * @param {{ games: any[], stat: string, side: 'over'|'under', line: number,
  *           opponent: string, home: boolean, defense?: Record<string, any> | null }} input
  */
-export function analyseProp({ games, history, stat, side, line, opponent, home, defense }) {
+export function analyseProp({ games, stat, side, line, opponent, home, defense }) {
   const label = tr(STATS[stat].label).toLowerCase();
   const over = side === 'over';
   const towards = side === 'over' ? 1 : -1;
-  const all = Array.isArray(history) && history.length ? history : games;
+  const season = seasonGames(games);
   const out = [];
+
+  // Games he left early count for the bet, so they stay in every figure; but form
+  // and average only weigh when they say the same without them.
+  const recent = games.slice(0, 10), usual = median(games.slice(0, 20).map(g => g.minutes)) ?? 0;
+  const complete = recent.filter(g => g.minutes >= usual * SHORT_GAME), short = recent.length - complete.length;
+  const steady = weigh => { const w = weigh(recent); return !short || weigh(complete) === w ? w : 0; };
+  const formWeight = list => { const { rate } = sided(hitRate(list, stat, line), side); return rate >= 0.6 ? 1 : rate != null && rate <= 0.4 ? -1 : 0; };
+  const marginWeight = list => { const diff = average(list, stat) - line; return line > 0 && Math.abs(diff) / line < 0.05 ? 0 : Math.sign(diff) === towards ? 1 : -1; };
 
   // 1. Recent hit rate (L10).
   const l10 = sided(hitRate(games, stat, line, 10), side);
   if (l10.over + l10.under >= 5) {
-    const w = l10.rate >= 0.6 ? 1 : l10.rate <= 0.4 ? -1 : 0;
-    out.push(finding(w, tr('Forma reciente'), tr(over ? 'Supera {line} en {hits} de sus últimos {n} partidos ({rate}).' : 'Queda por debajo de {line} en {hits} de sus últimos {n} partidos ({rate}).', { line: fmt(line), hits: l10.hits, n: l10.over + l10.under, rate: pct(l10.rate) })));
+    out.push(finding(steady(formWeight), tr('Forma reciente'), tr(over ? 'Supera {line} en {hits} de sus últimos {n} partidos ({rate}).' : 'Queda por debajo de {line} en {hits} de sus últimos {n} partidos ({rate}).', { line: fmt(line), hits: l10.hits, n: l10.over + l10.under, rate: pct(l10.rate) })));
   }
 
   // 2. Margin of the recent average against the line.
   const avg10 = average(games, stat, 10);
   if (avg10 != null && games.length >= 5) {
     const diff = avg10 - line;
-    const rel = line > 0 ? Math.abs(diff) / line : 0;
-    const w = rel < 0.05 ? 0 : Math.sign(diff) === towards ? 1 : -1;
-    out.push(finding(w, tr('Promedio frente a la línea'), tr('Promedia {avg10} {label} en L10, {v} {v2} de la línea.', { avg10: fmt(avg10), label, v: fmt(Math.abs(diff)), v2: diff >= 0 ? tr('por encima') : tr('por debajo') })));
+    out.push(finding(steady(marginWeight), tr('Promedio frente a la línea'), tr('Promedia {avg10} {label} en L10, {v} {v2} de la línea.', { avg10: fmt(avg10), label, v: fmt(Math.abs(diff)), v2: diff >= 0 ? tr('por encima') : tr('por debajo') })));
+  }
+
+  if (short && complete.length >= 5) {
+    const h = sided(hitRate(complete, stat, line), side);
+    out.push(finding(0, tr('Partidos cortos'), trn(short, over
+      ? 'En {n} de sus últimos {total} partidos jugó menos de la mitad de sus minutos habituales. Sin contarlo, promedia {avg} {label} y supera la línea en {hits} de {m}.'
+      : 'En {n} de sus últimos {total} partidos jugó menos de la mitad de sus minutos habituales. Sin contarlo, promedia {avg} {label} y queda por debajo de la línea en {hits} de {m}.', over
+      ? 'En {n} de sus últimos {total} partidos jugó menos de la mitad de sus minutos habituales. Sin contarlos, promedia {avg} {label} y supera la línea en {hits} de {m}.'
+      : 'En {n} de sus últimos {total} partidos jugó menos de la mitad de sus minutos habituales. Sin contarlos, promedia {avg} {label} y queda por debajo de la línea en {hits} de {m}.',
+    { total: recent.length, avg: fmt(average(complete, stat)), label, hits: h.hits, m: h.over + h.under }), true));
   }
 
   // 3. Trend: last 5 against last 20.
@@ -49,21 +69,21 @@ export function analyseProp({ games, history, stat, side, line, opponent, home, 
     }
   }
 
-  // 4. Tonight's venue.
-  const venue = sided(hitRate(all.filter(g => g.home === home), stat, line), side);
+  // 4. Tonight's venue, this season.
+  const venue = sided(hitRate(season.filter(g => g.home === home), stat, line), side);
   const venueN = venue.over + venue.under;
   if (venueN >= 5) {
     const w = venue.rate >= 0.6 ? 1 : venue.rate <= 0.4 ? -1 : 0;
-    out.push(finding(w, home ? tr('Como local') : tr('Como visitante'), tr(over ? 'Supera la línea en {hits} de {venueN} partidos {v} ({rate}).' : 'Queda por debajo de la línea en {hits} de {venueN} partidos {v} ({rate}).', { hits: venue.hits, venueN, v: home ? tr('en casa') : tr('fuera'), rate: pct(venue.rate) })));
+    out.push(finding(w, home ? tr('Como local') : tr('Como visitante'), tr(over ? 'Supera la línea en {hits} de sus {venueN} partidos {v} esta temporada ({rate}).' : 'Queda por debajo de la línea en {hits} de sus {venueN} partidos {v} esta temporada ({rate}).', { hits: venue.hits, venueN, v: home ? tr('en casa') : tr('fuera'), rate: pct(venue.rate) })));
   }
 
-  // 5. Head-to-head against tonight's opponent.
-  const h2h = sided(hitRate(all.filter(g => g.opponent === opponent), stat, line), side);
+  // 5. Head-to-head against tonight's opponent, this season.
+  const h2h = sided(hitRate(season.filter(g => g.opponent === opponent), stat, line), side);
   const h2hN = h2h.over + h2h.under;
   if (h2hN >= 2) {
     const small = h2hN < 4;
     const w = small ? 0 : h2h.rate >= 0.6 ? 1 : h2h.rate <= 0.4 ? -1 : 0;
-    out.push(finding(w, tr('Contra {opponent}', { opponent }), tr(over ? 'Supera la línea en {hits} de {h2hN} enfrentamientos guardados{v}.' : 'Queda por debajo de la línea en {hits} de {h2hN} enfrentamientos guardados{v}.', { hits: h2h.hits, h2hN, v: small ? tr('; muestra demasiado pequeña para pesar') : '' }), small));
+    out.push(finding(w, tr('Contra {opponent}', { opponent }), tr(over ? 'Supera la línea en {hits} de {h2hN} enfrentamientos de esta temporada{v}.' : 'Queda por debajo de la línea en {hits} de {h2hN} enfrentamientos de esta temporada{v}.', { hits: h2h.hits, h2hN, v: small ? tr('; muestra demasiado pequeña para pesar') : '' }), small));
   }
 
   // 6. Opponent defence for this stat.
@@ -77,8 +97,8 @@ export function analyseProp({ games, history, stat, side, line, opponent, home, 
 
   // 7. Minutes trend: fewer minutes undermine overs.
   const min5 = mean(games.slice(0, 5).map(g => g.minutes));
-  const minSeason = mean(seasonGames(games).map(g => g.minutes));
-  if (min5 != null && minSeason && seasonGames(games).length >= 5) {
+  const minSeason = mean(season.map(g => g.minutes));
+  if (min5 != null && minSeason && season.length >= 5) {
     const r = min5 / minSeason;
     if (r <= 0.85 || r >= 1.15) {
       const more = r > 1;
@@ -95,7 +115,7 @@ export function analyseProp({ games, history, stat, side, line, opponent, home, 
   }
 
   // 9. Current-season sample size.
-  const seasonN = seasonGames(games).length;
+  const seasonN = season.length;
   if (seasonN < 5) out.push(finding(0, tr('Temporada corta'), trn(seasonN, 'Solo {n} partido esta temporada; parte de la muestra viene de la anterior, con posibles cambios de equipo o rol.', 'Solo {n} partidos esta temporada; parte de la muestra viene de la anterior, con posibles cambios de equipo o rol.'), true));
 
   const favour = out.filter(f => f.weight > 0).length;

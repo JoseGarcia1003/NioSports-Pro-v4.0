@@ -8,6 +8,8 @@ import { nbaSchedule } from './nba-schedule.js';
 // Builds today's (or tomorrow's) props board: cached provider schedule + ingested box scores.
 
 export const MIN_MINUTES_L5 = 12;
+/** Games per player on the board: these, or the whole season when it is longer. */
+const MIN_GAMES = 20;
 
 const toGame = g => ({ id: g.id, datetime: g.datetime, status: g.status_state || g.status, home: g.home_team.abbreviation, visitor: g.visitor_team.abbreviation, homeName: g.home_team.full_name, visitorName: g.visitor_team.full_name });
 
@@ -21,7 +23,7 @@ export function selectPlayers(rows, games) {
     .map(r => {
       const l5 = r.games.slice(0, 5);
       const minutes = l5.reduce((s, g) => s + Number(g[3]), 0) / l5.length;
-      return { id: r.player_id, name: r.player_name, team: r.team, ...opponent.get(r.team), minutesL5: Math.round(minutes * 10) / 10, games: r.games };
+      return { id: r.player_id, name: r.player_name, team: r.team, ...opponent.get(r.team), minutesL5: Math.round(minutes * 10) / 10, games: r.games.filter((g, i) => i < MIN_GAMES || g[8] === season) };
     })
     .filter(p => p.minutesL5 >= MIN_MINUTES_L5)
     .sort((a, b) => b.minutesL5 - a.minutesL5);
@@ -45,7 +47,13 @@ export async function loadBoard(db, apiKey, offset = 0) {
   try { games = (await nbaSchedule(db, day, apiKey)).games.map(toGame); } catch { throw new Error('schedule_unavailable'); }
   if (!games.length) return { day, games: [], players: [], statsThrough: null, season: null, defense: null };
   const teams = [...new Set(games.flatMap(g => [g.home, g.visitor]))];
-  const { data, error } = await db.rpc('nba_recent_player_games', { p_teams: teams, p_limit: 20 });
+  // Every game of the season, because the page shows season figures; at least 20 for
+  // the L20. A traded player can have a few more games than any team.
+  const results = await seasonResults(db, seasonFor(Date.parse(`${day}T12:00:00Z`)));
+  const played = new Map();
+  for (const r of results) for (const t of [r.home, r.visitor]) played.set(t, (played.get(t) || 0) + 1);
+  const limit = played.size ? Math.min(82, Math.max(MIN_GAMES, Math.max(...played.values()) + 5)) : 82;
+  const { data, error } = await db.rpc('nba_recent_player_games', { p_teams: teams, p_limit: limit });
   if (error) throw new Error('stats_unavailable');
   const players = selectPlayers(data || [], games);
   const statsThrough = players.reduce((max, p) => (p.games[0][0] > max ? p.games[0][0] : max), '') || null;
@@ -72,9 +80,7 @@ export async function loadBoard(db, apiKey, offset = 0) {
   // Team points scored/allowed per game (team props); optional like the rest of the context.
   // Final results (with halves and quarters) lead; box-score sums only complete
   // the 20 games early in the season or while results are still loading.
-  const [recent, results] = await Promise.all([
-    db.rpc('nba_team_recent_games', { p_teams: teams, p_limit: 20 }), seasonResults(db, seasonFor(Date.parse(`${day}T12:00:00Z`)))
-  ]);
+  const recent = await db.rpc('nba_team_recent_games', { p_teams: teams, p_limit: 20 });
   const boxGames = recent.error ? null : Object.fromEntries((recent.data || []).map(r => [r.team, r.games]));
   const resultsThrough = results.reduce((max, r) => (r.game_date > max ? r.game_date : max), '') || null;
   const boxThrough = Object.values(boxGames || {}).reduce((max, g) => (g[0]?.[0] > max ? g[0][0] : max), '') || null;

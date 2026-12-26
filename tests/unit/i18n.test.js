@@ -106,7 +106,7 @@ describe('texts and formats', () => {
   it('translates sealed Spanish sentences without touching the record', () => {
     const game = (pts, i) => toGame([`2026-12-${20 - i}`, 'BOS', i % 2 === 0, 34, pts, 5, 4, 2, '2026-27', 'ORL']);
     const games = [30, 28, 31, 27, 29, 26, 25, 24, 28, 24, 12, 14].map(game);
-    const { findings } = analyseProp({ games, history: games, stat: 'pts', side: 'over', line: 23.5, opponent: 'BOS', home: true });
+    const { findings } = analyseProp({ games, stat: 'pts', side: 'over', line: 23.5, opponent: 'BOS', home: true });
     expect(findings.length).toBeGreaterThan(3);
     setLocale(english);
     for (const f of findings) {

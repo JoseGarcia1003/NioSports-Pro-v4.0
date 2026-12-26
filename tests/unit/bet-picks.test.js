@@ -47,7 +47,8 @@ describe('settling player markets', () => {
   it.each([['pra', 40, 'push'], ['pts', 27.5, 'win'], ['reb', 8.5, 'loss'], ['fg3m', 2.5, 'win'], ['tov', 2.5, 'loss'], ['stl', 0.5, 'win'], ['blk', 5.5, 'loss']])('%s over %s: %s', (stat, line, outcome) => expect(settlePlayer({ ...p, stat, line }, box).outcome).toBe(outcome));
   it('voids the bet of a player who did not play', () => {
     expect(settlePlayer(p, { absent: true }).outcome).toBe('void');
-    expect(settlePlayer(p, { ...box, minutes: 0 }).outcome).toBe('void');
+    // Minutes are rounded: 0 with a box score is someone who played a few seconds, so the bet stands.
+    expect(settlePlayer(p, { ...box, minutes: 0 }).outcome).toBe('push');
   });
 });
 
