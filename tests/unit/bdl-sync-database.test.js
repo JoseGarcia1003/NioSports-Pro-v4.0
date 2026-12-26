@@ -12,7 +12,7 @@ let pg, db;
 beforeAll(async () => {
   pg = new PGlite();
   await pg.exec('create role anon; create role authenticated; create role service_role bypassrls;');
-  for (const f of ['20261101211742_nba_player_games', '20261102012329_nba_players_positions', '20261224024348_nba_results', '20261225000340_nba_complete_games', '20261226160000_balldontlie_players']) await pg.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
+  for (const f of ['20261101211742_nba_player_games', '20261102012329_nba_players_positions', '20261224024348_nba_results', '20261225000340_nba_complete_games', '20261226161500_balldontlie_players']) await pg.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
   await pg.exec('create table ingest_runs(id int generated always as identity, sport text, kind text, provider text, trigger text, status text, started_at timestamptz, records_in int, records_valid int, records_rejected int, data_as_of text, error_code text, details jsonb);');
   db = pgClient(pg);
 }, 60000);
