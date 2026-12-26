@@ -10,6 +10,11 @@ export function vitalStatus(metric, p75) {
 }
 
 const RUN_STATUS = { ok: msg('correcta'), partial: msg('parcial'), failed: msg('fallida'), skipped: msg('omitida') };
+const AUDIT = {
+  missing_box: msg('partidos terminados sin estadísticas de jugadores'), incomplete_box: msg('partidos incompletos o con puntos distintos del resultado final'),
+  no_result: msg('partidos sin resultado final'), home_side: msg('equipos con la localía equivocada'),
+  box_math: msg('jugadores con cifras que no suman'), duplicate: msg('jugadores repetidos el mismo día')
+};
 const hours = (from, now) => (now - Date.parse(from)) / 3600000;
 const ago = h => (h < 1 ? tr('hace menos de 1 h') : h < 48 ? tr('hace {n} h', { n: Math.round(h) }) : tr('hace {n} días', { n: Math.round(h / 24) }));
 
@@ -44,13 +49,21 @@ export function healthChecks(d, now = Date.now()) {
 
   const runs = Array.isArray(d?.runs) ? d.runs : [];
   const box = runs.find(r => r.sport === 'nba' && r.kind === 'boxscores');
-  if (box?.provider === 'nba-stats-ingest') add(box.status === 'skipped' ? 'ok' : 'bad', tr('Entrega de box scores'),
-    tr(box.status === 'skipped' ? 'Revisado {when}: al día{last}.' : 'Revisado {when}: atrasada; el envío desde tu PC no está llegando{last}.', { when: ago(hours(box.finished_at, now)), last: box.data_as_of ? tr(' (último partido {day})', { day: box.data_as_of }) : '' }));
+  if (box?.provider === 'nba-stats-ingest') add(box.status === 'failed' ? 'bad' : 'ok', tr('Entrega de box scores'),
+    tr(box.status !== 'failed' ? 'Revisado {when}: al día{last}.' : 'Revisado {when}: atrasada; el envío desde tu PC no está llegando{last}.', { when: ago(hours(box.finished_at, now)), last: box.data_as_of ? tr(' (último partido {day})', { day: box.data_as_of }) : '' }));
   else if (box) add(box.status === 'ok' ? 'ok' : box.status === 'partial' ? 'warn' : 'bad', tr('Sincronización de box scores'),
     tr('Última ejecución {when} ({provider}): {status}{detail}.', { when: ago(hours(box.finished_at, now)), provider: box.provider, status: tr(RUN_STATUS[box.status] ?? box.status), detail: `${box.records_valid ? tr(', {n} filas', { n: box.records_valid }) : ''}${box.error_code ? ` · ${box.error_code}` : ''}` }));
   const finals = runs.find(r => r.sport === 'nba' && r.kind === 'results');
   if (finals) add(finals.status === 'ok' && hours(finals.finished_at, now) <= 30 ? 'ok' : finals.status === 'failed' ? 'bad' : 'warn', tr('Resultados NBA'),
     tr('Última actualización {v}: {v2}{v3}{v4}.', { v: ago(hours(finals.finished_at, now)), v2: tr(RUN_STATUS[finals.status] ?? finals.status), v3: finals.data_as_of ? tr(', hasta el {data_as_of}', { data_as_of: finals.data_as_of }) : '', v4: finals.error_code ? ` · ${finals.error_code}` : '' }));
+  const audit = runs.find(r => r.sport === 'nba' && r.kind === 'audit');
+  if (audit) {
+    const issues = audit.details?.issues ?? [], when = ago(hours(audit.finished_at, now));
+    const list = issues.map(i => `${i.n} ${tr(AUDIT[i.check] ?? i.check)} (${i.sample.join(', ')})`).join('; ');
+    if (audit.status === 'failed') add('bad', tr('Comprobación de datos'), tr('No se pudo hacer {when}.', { when }));
+    else if (issues.length) add('bad', tr('Comprobación de datos'), tr('Revisada {when}. No coincide: {list}.', { when, list }));
+    else add(hours(audit.finished_at, now) <= 30 ? 'ok' : 'warn', tr('Comprobación de datos'), tr('Revisada {when}: {n} partidos sin diferencias.', { when, n: audit.records_valid }));
+  }
   const seals = d?.seals;
   if (seals && Number(seals.count) > 0) add(Number(seals.anchored) >= Number(seals.count) ? 'ok' : 'warn', tr('Registro sellado'), tr('{count} sellos; {anchored} con anclaje externo.', { count: seals.count, anchored: seals.anchored }));
   const failed = Number(d?.failedRuns24h) || 0;

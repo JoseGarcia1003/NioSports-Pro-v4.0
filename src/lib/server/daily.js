@@ -7,15 +7,18 @@
 //   3. Final results with points per period (standings, team points, previews).
 //      Then a few requests for past seasons until the head-to-head history is full.
 //   4. Saved bets settled with those results and box scores.
-//   5. Today's signal edition: built, sealed and anchored before tip-off.
+//   5. The stored data checked against those results; it only reports.
+//   6. Today's signal edition: built, sealed and anchored before tip-off.
 import { recordRun } from './ingest-runs.js';
 import { syncNbaResults, syncPastResults } from './nba-results.js';
 import { ensureEdition } from './signal-edition.js';
 import { anchorSeal, unanchored } from './seals.js';
 import { settlePicks } from './bets.js';
+import { auditData } from './data-audit.js';
 import { dayFor } from './nba-props.js';
 import { withDeadline } from './deadline.js';
 import { boxScoresFresh } from '$lib/nba/freshness.js';
+import { seasonFor } from '$lib/nba/season.js';
 
 export { withDeadline };
 
@@ -61,9 +64,10 @@ export async function runDaily(db, env, { trigger = 'cron', results = syncNbaRes
   // Past seasons for the head-to-head trends: a no-op once they are complete.
   const history = safe(finals.then(() => past(db, { today: dayFor(0), apiKey: env.BALLDONTLIE_API_KEY, maxRequests: 2 })), 34000);
   const settled = safe(finals.then(() => bets(db, env)).then(({ settled, pending }) => ({ status: 'ok', settled, pending })), 30000);
+  const audited = safe(finals.then(() => auditData(db, { season: seasonFor(Date.parse(`${dayFor(0)}T12:00:00Z`)), trigger })), 30000);
   const pruned = safe(Promise.resolve().then(() => pruneSchedules(db)), 5000);
 
-  const steps = { anchors: await anchors, boxScores: await boxScores, results: await finals, history: await history, bets: await settled, cache: await pruned };
+  const steps = { anchors: await anchors, boxScores: await boxScores, results: await finals, history: await history, bets: await settled, audit: await audited, cache: await pruned };
   // The edition needs the results just stored, so it runs last, with what is left of ~50 s.
   const left = Math.max(4000, 50000 - (Date.now() - startedAt));
   steps.edition = await withDeadline(edition(db, env).then(e => ({ day: e.day, sealed: !!e.edition, created: e.created, entries: e.edition?.entries?.length ?? 0, reason: e.reason }))

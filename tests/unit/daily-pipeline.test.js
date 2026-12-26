@@ -2,6 +2,7 @@
 import { it, expect, vi } from 'vitest';
 vi.mock('$env/dynamic/private', () => ({ env: {} }));
 import { boxScoresFresh } from '../../src/lib/nba/freshness.js';
+import { auditData } from '../../src/lib/server/data-audit.js';
 import { runDaily, withDeadline, pruneSchedules } from '../../src/lib/server/daily.js';
 
 function fakeDb() {
@@ -18,7 +19,7 @@ it('withDeadline returns the fallback instead of waiting for a hung step', async
 it('a step that fails cannot stop the others, and the run touches nothing but the NBA', async () => {
   const db = fakeDb();
   const result = await runDaily(db, {}, { results: async () => { throw new Error('down'); }, edition: async () => ({ day: '2026-11-13', edition: null, created: false, reason: 'data_stale' }) });
-  expect(Object.keys(result.steps)).toEqual(['anchors', 'boxScores', 'results', 'history', 'bets', 'cache', 'edition']);
+  expect(Object.keys(result.steps)).toEqual(['anchors', 'boxScores', 'results', 'history', 'bets', 'audit', 'cache', 'edition']);
   expect(result.steps.results).toEqual({ status: 'failed' });
   expect(result.steps.edition).toMatchObject({ sealed: false, reason: 'data_stale' });
   expect(new Set(db.runs.map(r => r.sport))).toEqual(new Set(['nba']));
@@ -46,4 +47,15 @@ it('prunes only cached day schedules older than two weeks', async () => {
   const db = { from: t => { const c = { t }; const q = { delete: () => { c.op = 'delete'; return q; }, like: (k, v) => { c.like = v; return q; }, lt: async (k, v) => { c.lt = v; calls.push(c); return { error: null }; } }; return q; } };
   expect(await pruneSchedules(db, Date.parse('2026-12-24T12:00:00Z'))).toEqual({ status: 'ok' });
   expect(calls).toEqual([{ t: 'provider_cache', op: 'delete', like: 'nba:schedule:%', lt: '2026-12-10T12:00:00.000Z' }]);
+});
+
+it('the data check reports what does not match, and says so when it could not run', async () => {
+  const issues = [{ check: 'home_side', n: 1, sample: ['2026-11-07 IND'] }];
+  const db = Object.assign(fakeDb(), { rpc: async (name, args) => ({ data: name === 'nba_data_audit' && args.p_season === '2026-27' ? { games: 452, through: '2026-12-25', issues } : [], error: null }) });
+  expect(await auditData(db, { season: '2026-27' })).toEqual({ status: 'partial', games: 452, issues });
+  expect(db.runs[0]).toMatchObject({ kind: 'audit', status: 'partial', records_in: 452, records_valid: 451, records_rejected: 1, error_code: 'data_mismatch', details: { issues } });
+  issues.length = 0;
+  expect(await auditData(db, { season: '2026-27' })).toMatchObject({ status: 'ok' });
+  expect(await auditData({ ...db, rpc: async () => ({ data: null, error: { message: 'x' } }) }, { season: '2026-27' })).toMatchObject({ status: 'failed' });
+  expect(db.runs.at(-1)).toMatchObject({ kind: 'audit', status: 'failed' });
 });

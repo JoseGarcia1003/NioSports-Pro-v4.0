@@ -7,9 +7,11 @@
 
 ## VIGENTE — Revisión de datos (26 de diciembre de 2026)
 
-- Datos de origen correctos: 157 jugadores comparados con Basketball-Reference (partidos, puntos, rebotes, asistencias y triples) y la clasificación con ESPN, sin diferencias; todos los totales de equipo coinciden con los resultados finales.
+- Datos de origen correctos: 227 de 504 jugadores (los de más puntos) comparados con Basketball-Reference hasta el 24/12 (puntos, rebotes, asistencias, triples, robos, tapones y pérdidas) y la clasificación con ESPN, sin diferencias; todos los totales de equipo coinciden con los resultados finales.
 - Corregido: cifras de «temporada», local, visitante y rival que solo contaban los últimos 20 partidos (Señales, Props, ficha del jugador); líneas intermedias que ninguna casa ofrecía; partidos en cancha neutral guardados sin equipo local; jugador con segundos en cancha tratado como si no hubiera jugado.
-- Pendiente: repetir la medición de las señales con la regla v4 (`scripts/lib/nba-props-backtest.mjs`).
+- Comprobación automática en el proceso diario (`nba_data_audit`): partidos sin box score o incompletos, puntos distintos del resultado, localía, sumas y repetidos. Se lee en «Estado del sistema». No compara robos, tapones ni pérdidas con otra fuente: eso exige un segundo proveedor.
+- La migración `20261226160000_nba_data_audit.sql` debe aplicarse ANTES de publicar el código; también corrige la localía de seis partidos en cancha neutral.
+- Regla v4 medida (`docs/ARCHITECTURE.md`, sección 4): sin diferencia demostrada con la v3. Repetir con más jornadas.
 
 ## VIGENTE — Apuestas guardadas y liquidación automática (25 de diciembre de 2026)
 
@@ -40,7 +42,7 @@
 
 - Decisiones del propietario: ilustración propia para los jugadores (de espaldas, con apellido, dorsal y colores) y emblemas propios para los 30 equipos, en lugar de fotos y logos oficiales.
 - Portada nueva con los máximos anotadores del partido destacado y los líderes de la temporada. Mercado de puntos cubre partido, dos mitades y cuatro cuartos (2.ª mitad y 4.º cuarto, sin prórroga).
-- Dorsales en `src/lib/nba/jerseys.json`: copia de Wikipedia del 25/12/2026. **Hay que refrescarla tras los traspasos**; mientras tanto un jugador traspasado sale sin número.
+- Dorsales en `src/lib/nba/jerseys.json`: copia de Wikipedia del 25/12/2026, contrastada el 26/12 con ESPN y, donde no coincidían, con Basketball-Reference. **Hay que refrescarla tras los traspasos**; mientras tanto un jugador traspasado sale sin número.
 
 ## VIGENTE — Claves y envío diario
 

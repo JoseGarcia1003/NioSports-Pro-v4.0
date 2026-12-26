@@ -109,3 +109,27 @@ it('keeps game lines append-only, taken before tip-off and private', async () =>
   await db.exec('set role anon');
   try { await expect(db.exec('select * from nba_game_lines')).rejects.toThrow(); } finally { await db.exec('reset role'); }
 });
+
+it('the daily data check names each mismatch and fixes the home side of neutral games', async () => {
+  for (const f of ['20261102002438_nba_signal_editions', '20261102025324_first_party_observability', '20261107014907_prediction_seal_ledger', '20261107015003_ingest_runs']) await db.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
+  const day = '2026-12-10';
+  await side('0022600101', 'DEN', 'IND', false, { pts: 110, date: day }); await side('0022600101', 'IND', 'DEN', false, { pts: 101, date: day });
+  await final(101, 'IND', 'DEN', 101, 110, day);
+  await final(102, 'ATL', 'MIA', 120, 110, day);
+  await db.exec(readFileSync('supabase/migrations/20261226160000_nba_data_audit.sql', 'utf8'));
+  const homes = (await db.query("select distinct team, is_home from nba_player_games where game_id = '0022600101' order by 1")).rows;
+  expect(homes).toEqual([{ team: 'DEN', is_home: false }, { team: 'IND', is_home: true }]);
+  const audit = async () => Object.fromEntries((await db.query("select nba_data_audit('2026-27') as a")).rows[0].a.issues.map(i => [i.check, i.sample]));
+  const before = await audit();
+  expect(before.missing_box).toEqual([`${day} MIA-ATL`]);
+  expect(before.incomplete_box).toEqual([`${DAY} GSW-LAC`, `${DAY} MIL-MIN`]);
+  expect(before.home_side).toBeUndefined();
+  await db.exec("update nba_player_games set is_home = true where game_id = '0022600101'; update nba_player_games set fgm = fgm + 1, fga = fga + 1 where game_id = '0022600101' and player_name = 'DEN 1'");
+  const after = await audit();
+  expect(after.home_side).toEqual([`${day} DEN`]);
+  expect(after.box_math).toContain(`${day} DEN 1`);
+  await db.query("insert into ingest_runs(sport,kind,provider,trigger,status,started_at,details) values('nba','audit','nio-audit','cron','partial',now(),'{\"issues\":[]}')");
+  expect((await db.query('select ops_health() as h')).rows[0].h.runs[0]).toMatchObject({ kind: 'audit', details: { issues: [] } });
+  await db.exec('set role anon');
+  try { await expect(db.query("select nba_data_audit('2026-27')")).rejects.toThrow(); } finally { await db.exec('reset role'); }
+});
