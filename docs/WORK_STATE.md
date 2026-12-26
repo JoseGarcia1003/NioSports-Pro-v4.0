@@ -5,6 +5,12 @@
 - Análisis del partido a todo el ancho y peso medido de cada dato: `docs/ARCHITECTURE.md`, sección 4 ter. Sin migraciones.
 - Pendiente: repetir la medición con las líneas reales de `nba_game_lines` cuando haya varias semanas guardadas, y medirla por periodos.
 
+## VIGENTE — Revisión de datos (26 de diciembre de 2026)
+
+- Datos de origen correctos: 157 jugadores comparados con Basketball-Reference (partidos, puntos, rebotes, asistencias y triples) y la clasificación con ESPN, sin diferencias; todos los totales de equipo coinciden con los resultados finales.
+- Corregido: cifras de «temporada», local, visitante y rival que solo contaban los últimos 20 partidos (Señales, Props, ficha del jugador); líneas intermedias que ninguna casa ofrecía; partidos en cancha neutral guardados sin equipo local; jugador con segundos en cancha tratado como si no hubiera jugado.
+- Pendiente: repetir la medición de las señales con la regla v4 (`scripts/lib/nba-props-backtest.mjs`).
+
 ## VIGENTE — Apuestas guardadas y liquidación automática (25 de diciembre de 2026)
 
 - «Guardar apuesta» en Señales, Props y Mercado de puntos; historial en `/apuestas`. La selección viaja con el ticket (`bankroll_tickets.pick`) y el servidor la comprueba contra el calendario: nombres, equipos y horas nunca salen de la petición.

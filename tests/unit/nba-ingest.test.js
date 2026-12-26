@@ -2,9 +2,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { env } from '$env/dynamic/private';
 
 const upsert = vi.fn(async () => ({ error: null }));
-vi.mock('$lib/server/entitlements.js', () => ({ adminDatabase: () => ({ from: () => ({ upsert }) }) }));
+vi.mock('$lib/server/entitlements.js', () => ({ adminDatabase: () => ({ from: () => ({ upsert, select: () => ({ in: () => ({ limit: async () => ({ data: [], error: null }) }) }) }) }) }));
 
-const { authorized, validateRow, parseBatch, MAX_ROWS } = await import('../../src/lib/server/nba-ingest.js');
+const { authorized, validateRow, parseBatch, withHomeTeam, MAX_ROWS } = await import('../../src/lib/server/nba-ingest.js');
 const { POST } = await import('../../src/routes/api/ingest/nba-player-games/+server.js');
 
 const SECRET = 'x'.repeat(40);
@@ -59,6 +59,13 @@ describe('player box score ingestion', () => {
     expect(res.status).toBe(200);
     expect((await res.json()).stored).toBe(2);
     expect(upsert.mock.calls[0][1]).toEqual({ onConflict: 'game_id,player_id' });
+  });
+
+  it('takes the home team of a neutral-court game from the final result', () => {
+    // Mexico City, 7/11/2026: stats.nba.com lists both teams as visitors.
+    const rows = [{ team: 'IND', opponent: 'DEN' }, { team: 'DEN', opponent: 'IND' }, { team: 'BOS', opponent: 'NYK' }].map(r => ({ ...r, game_date: '2026-11-07', is_home: false }));
+    expect(withHomeTeam(rows, [{ game_date: '2026-11-07', home: 'IND', visitor: 'DEN' }]).map(r => r.is_home)).toEqual([true, false, false]);
+    expect(withHomeTeam(rows, null)).toEqual(rows);
   });
 
   it('returns 422 with row-level reasons for invalid data', async () => {

@@ -5,6 +5,7 @@
   import { playerKey, startLabel } from '$lib/product/teams.js';
   import { duelStyle } from '$lib/product/duel.js';
   import { analyseProp } from '$lib/nba/analysis.js';
+  import { mainBooks } from '$lib/nba/lines.js';
   import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
   import { fetchBoard, keptBoard } from '$lib/stores/nba-board.js';
   import { projectionLine } from '$lib/stats/calibration.js';
@@ -245,7 +246,7 @@
             </button></span>
             <span class="line" role="cell">
               <button type="button" aria-label={tr('Bajar línea')} on:click={() => nudge(r.p, -0.5)}>−</button>
-              <b class:custom={r.custom} title={r.custom ? tr('Línea ajustada por ti') : r.book ? tr('Mediana de {length} casas', { length: r.book.books.length }) : tr('Línea de referencia')}>{fmt(r.line)}</b>
+              <b class:custom={r.custom} title={r.custom ? tr('Línea ajustada por ti') : r.book ? tr('Mediana de {length} casas', { length: mainBooks(r.book.books).length }) : tr('Línea de referencia')}>{fmt(r.line)}</b>
               <button type="button" aria-label={tr('Subir línea')} on:click={() => nudge(r.p, 0.5)}>+</button>
               {#if r.custom}<button type="button" class="reset" aria-label={tr('Volver a la línea inicial')} on:click={() => reset(r.p)}>↺</button>{:else}<em class="src" class:mkt={r.book}>{r.book ? tr('Casa') : tr('Ref.')}</em>{/if}
             </span>
@@ -268,8 +269,7 @@
       {#if rows.length > shown}<button type="button" class="more" on:click={() => (shown += PAGE)}>{tr('Mostrar {PAGE} jugadores más · {v} restantes', { PAGE: Math.min(PAGE, rows.length - shown), v: rows.length - shown })}</button>{/if}
 
       {#if detail}
-        {@const hist = Array.isArray(history[detail.p.id]) ? history[detail.p.id] : null}
-        {@const reading = analyseProp({ games: detail.p.games, history: hist, stat, side, line: detail.line, opponent: detail.p.opp, home: detail.p.home, defense: payload?.defense })}
+        {@const reading = analyseProp({ games: detail.p.games, stat, side, line: detail.line, opponent: detail.p.opp, home: detail.p.home, defense: payload?.defense })}
         <button type="button" class="veil" tabindex="-1" aria-label={tr('Cerrar')} on:click={close}></button>
         <aside class="detail" style={`--team:${backdrop(detail.p.team)}`} bind:this={detailEl} aria-label={tr('Detalle de {name}', { name: detail.p.name })}>
           <div class="close-bar"><button type="button" class="close" aria-label={tr('Cerrar detalle')} on:click={close}>✕</button></div>
@@ -285,7 +285,7 @@
           {:else if payload.locked}
             <ProLock title={tr('Estimación del modelo por jugador.')} text={tr('Resultado esperado e intervalo en once mercados.')} />
           {/if}
-          <PropReading {reading} {side} line={detail.line} stale={statsStale} through={payload.statsThrough} partial={history[detail.p.id] === 'loading'} />
+          <PropReading {reading} {side} line={detail.line} stale={statsStale} through={payload.statsThrough} />
           {#key detail.p.id}
             <PropSplits {stat} line={detail.line} {side} history={history[detail.p.id]} mates={mates[detail.p.id]} opponent={detail.p.opp} position={detail.p.position} defense={payload?.defense} defenseByPosition={payload?.defenseByPosition} />
           {/key}

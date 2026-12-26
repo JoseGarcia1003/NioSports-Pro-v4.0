@@ -119,7 +119,13 @@ Entrenamiento, prueba y producción usan las mismas funciones.
 - Props: guardar el texto de `select nba_model_rows('2025-10-01', '<día siguiente al último>')` y `node scripts/train-nba-props.mjs filas.csv --cuts 2026-10-01,2026-11-01,2026-12-01 --lines lineas.json --write`.
 - Partidos: exportar `nba_results` a JSON y `node scripts/train-nba-games.mjs resultados.json --cut 2026-10-01 --write`.
 
-**Señales (`reading-model-v3`)**: lectura favorable, probabilidad del modelo ≥ 55 % y, desde la v3, al menos tres casas con línea (una sola puede ser un valor atípico). Contra la línea propia acertaron 70,5 % (n = 643) frente a 63,0 % (n = 684) sin el modelo. **Esa línea es más fácil que la de las casas: nada de esto demuestra rentabilidad.**
+**Señales (`reading-model-v4`)**: lectura favorable, probabilidad del modelo ≥ 55 % y, desde la v3, al menos tres casas con línea (una sola puede ser un valor atípico). Desde la v4 (26/12/2026):
+
+- Local, visitante, rival y media de minutos se cuentan sobre **toda la temporada actual**. Antes salían de los últimos 20 partidos, a veces con partidos de la temporada anterior, sin decirlo. Los textos ya sellados no se editan: la página añade su alcance real (`partialScope`).
+- Un partido con menos de la mitad de los minutos habituales sigue contando, se avisa, y ni la forma ni el promedio pesan si sin él dicen otra cosa.
+- La línea es siempre una que alguna casa ofrece (`src/lib/nba/lines.js`).
+
+Medición anterior a la v4, sin repetir todavía: contra la línea propia acertaron 70,5 % (n = 643) frente a 63,0 % (n = 684) sin el modelo. **Esa línea es más fácil que la de las casas: nada de esto demuestra rentabilidad.**
 
 **Comparación con el mercado**: `nba_player_lines` (puntos de jugador) y `nba_game_lines` (ganador, hándicap y total) guardan, sin edición posible, cada línea comprada. Créditos de The Odds API: 3 por actualización de partidos cada 12 horas y 1 por partido y día para los jugadores; caben en los 500 gratuitos al mes.
 

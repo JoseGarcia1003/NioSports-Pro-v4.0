@@ -14,7 +14,7 @@ it('counts every sealed entry; nothing can be dropped selectively', async () => 
     { playerId: 5, name: 'E', side: 'under', line: 9.5 }
   ];
   const { text, hash } = await makeSeal({ editionKey: 'nba:points:2026-11-08', sport: 'nba', market: 'points', day: '2026-11-08', sealedAt: '2026-11-08T15:00:00Z', firstEventAt: '2026-11-09T00:00:00Z', revealAfter: '2026-11-09T02:00:00Z', model: { id: 'nba-points', version: '1.0.0' }, entries, prevHash: GENESIS });
-  const box = { 1: { pts: 25, minutes: 30 }, 2: { pts: 14, minutes: 28 }, 3: { pts: 15, minutes: 20 }, 4: { pts: 0, minutes: 0 } };
+  const box = { 1: { pts: 25, minutes: 30 }, 2: { pts: 14, minutes: 28 }, 3: { pts: 15, minutes: 20 }, 4: { pts: 0, minutes: 0, absent: true } };
   const rows = settledEntries({ seq: 1, hash, text, backfilled: false }, e => box[e.playerId] || null);
   expect(rows.map(r => r.outcome)).toEqual(['hit', 'miss', 'push', 'void', 'pending']);
   const t = trackRecord(rows);

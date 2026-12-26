@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildSignals, settle, summarize, MAX_SIGNALS } from '../../src/lib/nba/signals.js';
+import { buildSignals, partialScope, settle, summarize, MAX_SIGNALS } from '../../src/lib/nba/signals.js';
 
 // tuple: [date, opp, home, min, pts, reb, ast, fg3m, season, team]
 const t = (pts, extra = {}) => ['2026-10-30', extra.opp ?? 'CHI', extra.home ?? true, 34, pts, 5, 4, 2, extra.season ?? '2026-27', 'BOS'];
@@ -45,6 +45,13 @@ describe('daily signals', () => {
     expect(out.map(s => s.playerId)).toEqual([4, 1]);
   });
 
+  it('marks which sealed texts counted only the last 20 games', () => {
+    expect(partialScope('reading-model-v3', 'Como visitante')).toBe(true);
+    expect(partialScope('reading-model-v2', 'Menos minutos')).toBe(true);
+    expect(partialScope('reading-model-v3', 'Forma reciente')).toBe(false);
+    expect(partialScope('reading-model-v4', 'Como visitante')).toBe(false);
+  });
+
   it('caps the edition size', () => {
     const many = Array.from({ length: 20 }, (_, i) => player(i + 1, 1, 'p1'));
     expect(buildSignals({ players: many, market, games, defense, forecasts, now }).length).toBe(MAX_SIGNALS);
@@ -55,7 +62,8 @@ describe('daily signals', () => {
     expect(settle(over, { pts: 30, minutes: 34 })).toEqual({ status: 'hit', actual: 30 });
     expect(settle(under, { pts: 30, minutes: 34 })).toEqual({ status: 'miss', actual: 30 });
     expect(settle(whole, { pts: 25, minutes: 34 })).toEqual({ status: 'push', actual: 25 });
-    expect(settle(over, { pts: 0, minutes: 0 }).status).toBe('void');
+    expect(settle(over, { pts: 0, minutes: 0, absent: true }).status).toBe('void');
+    expect(settle(over, { pts: 0, minutes: 0 }).status).toBe('miss'); // a few seconds on court, rounded to 0
     expect(settle(over, null)).toEqual({ status: 'pending' });
   });
 
