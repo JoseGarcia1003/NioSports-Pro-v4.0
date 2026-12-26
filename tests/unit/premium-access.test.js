@@ -18,8 +18,8 @@ it('paid plans see every selection', () => {
   for (const plan of ['pro', 'elite', 'owner']) expect(gateEdition(edition, { plan, enabled: true }).locked).toBe(0);
 });
 it('opens the payment only with every setting in place; the yearly price is optional', () => {
-  const env = { PREMIUM_GATING_ENABLED: 'true', BILLING_ENABLED: 'true', STRIPE_SECRET_KEY: 's', STRIPE_WEBHOOK_SECRET: 'w', STRIPE_PRICE_PRO: 'm' };
-  expect(billingState(env)).toEqual({ open: true, year: false });
-  expect(billingState({ ...env, STRIPE_PRICE_PRO_YEAR: 'y' })).toEqual({ open: true, year: true });
-  for (const key of Object.keys(env)) expect(billingState({ ...env, [key]: '', STRIPE_PRICE_PRO_YEAR: 'y' })).toEqual({ open: false, year: false });
+  const env = { PREMIUM_GATING_ENABLED: 'true', BILLING_ENABLED: 'true', WHOP_API_KEY: 's', WHOP_WEBHOOK_SECRET: 'w', WHOP_PLAN_PRO: 'm' };
+  expect(billingState(env)).toMatchObject({ open: true, year: false });
+  expect(billingState({ ...env, WHOP_PLAN_PRO_YEAR: 'y' })).toMatchObject({ open: true, year: true });
+  for (const key of Object.keys(env)) expect(billingState({ ...env, [key]: '', WHOP_PLAN_PRO_YEAR: 'y' })).toMatchObject({ open: false, year: false });
 });

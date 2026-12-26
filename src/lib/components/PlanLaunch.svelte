@@ -3,11 +3,28 @@
   // come from the server as yes/no; the decisions outside the code stay manual.
   import { tr } from '$lib/i18n';
   import { Check, Circle } from 'lucide-svelte';
+  import { authenticatedFetch } from '$lib/services/authenticated-fetch.js';
   export let setup;
+  /** The owner's own subscription, if a payment has been tried. */
+  export let sub = {};
+  $: connected = setup.secret && setup.webhook && setup.month;
+  $: tried = sub.status && sub.status !== 'none';
+  let busy = false, failure = '';
+  async function tryPayment() {
+    if (busy) return;
+    busy = true; failure = '';
+    try {
+      const res = await authenticatedFetch('/api/billing/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ interval: 'month' }) });
+      const { url } = await res.json();
+      if (!res.ok || !url) throw new Error();
+      window.location.href = url;
+    } catch { failure = tr('No se pudo abrir el pago. No se te ha cobrado nada.'); }
+    finally { busy = false; }
+  }
   $: settings = [
-    [setup.secret && setup.webhook, tr('Conexión con el procesador de pagos'), 'STRIPE_SECRET_KEY · STRIPE_WEBHOOK_SECRET'],
-    [setup.month, tr('Precio mensual creado'), 'STRIPE_PRICE_PRO'],
-    [setup.year, tr('Precio anual creado'), 'STRIPE_PRICE_PRO_YEAR'],
+    [setup.secret && setup.webhook, tr('Conexión con el procesador de pagos'), 'WHOP_API_KEY · WHOP_WEBHOOK_SECRET'],
+    [setup.month, tr('Precio mensual creado'), 'WHOP_PLAN_PRO'],
+    [setup.year, tr('Precio anual creado'), 'WHOP_PLAN_PRO_YEAR'],
     [setup.gating, tr('Límites del plan gratuito encendidos'), 'PREMIUM_GATING_ENABLED'],
     [setup.billing, tr('Cobro encendido'), 'BILLING_ENABLED']
   ];
@@ -31,6 +48,12 @@
       <ul>{#each outside as text}<li><span class="mark"><Circle size={14} aria-hidden="true" /></span><span>{text}</span></li>{/each}</ul>
     </div>
   </div>
+  {#if tried}<p role="status">{tr('Pago recibido: plan {plan}, estado {status}.', { plan: sub.plan, status: sub.status })}</p>
+  {:else if connected}
+    <button type="button" disabled={busy} on:click={tryPayment}>{busy ? tr('Abriendo…') : tr('Probar el pago')}</button>
+    <p class="hint">{setup.sandbox ? tr('Modo de prueba: usa una tarjeta de prueba de Whop. Nadie más puede pagar.') : tr('Modo real: se cobrará a la tarjeta que uses.')}</p>
+    {#if failure}<p role="alert">{failure}</p>{/if}
+  {/if}
   <p>{tr('Que un ajuste exista no prueba que funcione: falta un pago de prueba de principio a fin. La página no deja cobrar hasta que estén todos, salvo el precio anual, que es opcional.')}</p>
 </section>
 
@@ -41,6 +64,9 @@
   h3 { font-size: 14px; font-weight: 700; margin: 0 0 10px; }
   small, p { color: var(--nio-muted); font-size: 13px; line-height: 1.55; }
   p { margin: 18px 0 0; }
+  button { min-height: 48px; margin-top: 20px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--nio-action); color: var(--nio-action-ink); font: 700 15px var(--font-sans); cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  .hint { margin-top: 8px; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; font-size: 14px; line-height: 1.45; color: var(--nio-muted); }

@@ -9,10 +9,13 @@ export function adminDatabase() {
   return createClient(env.VITE_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
+// The renewal is charged when the period ends and its notice takes a while: a
+// paying member must not lose access in between.
+const RENEWAL_GRACE = 24 * 3600 * 1000;
 export function effectivePlan(account, now = Date.now()) {
   if (!account || !['active', 'trialing'].includes(account.subscription_status) ||
       !['pro', 'elite'].includes(account.plan) ||
-      !(Date.parse(account.current_period_end) > now)) return 'free';
+      !(Date.parse(account.current_period_end) + RENEWAL_GRACE > now)) return 'free';
   return account.plan;
 }
 

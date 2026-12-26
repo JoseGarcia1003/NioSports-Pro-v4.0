@@ -30,6 +30,24 @@ describe('plan of the account', () => {
   });
 });
 
+describe('trying the payment', () => {
+  const setup = { gating: true, billing: false, secret: true, webhook: true, month: true, year: false, sandbox: true };
+  it('is offered to the owner once the processor is connected', async () => {
+    const screen = open({ owner: true, setup });
+    expect(document.body.textContent).toContain('Modo de prueba');
+    await fireEvent.click(screen.getByRole('button', { name: 'Probar el pago' }));
+    expect(api.mock.calls.some(([url]) => url === '/api/billing/checkout')).toBe(true);
+  });
+  it('is not offered before that, nor after a payment, which can be managed', () => {
+    let screen = open({ owner: true, setup: { ...setup, webhook: false } });
+    expect(screen.queryByRole('button', { name: 'Probar el pago' })).toBeNull(); cleanup();
+    screen = open({ owner: true, setup, plan: 'pro', status: 'active' });
+    expect(screen.queryByRole('button', { name: 'Probar el pago' })).toBeNull();
+    expect(document.body.textContent).toContain('Pago recibido: plan pro, estado active.');
+    expect(screen.getByRole('button', { name: 'Gestionar suscripción' })).toBeTruthy();
+  });
+});
+
 describe('deleting the account', () => {
   async function fill(screen) {
     await fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));

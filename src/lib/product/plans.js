@@ -2,7 +2,7 @@
 // account screen and the server gate (src/lib/server/access.js) follow this split.
 import { msg } from '$lib/i18n';
 
-/** US dollars. The yearly price must match the Stripe price STRIPE_PRICE_PRO_YEAR. */
+/** US dollars. Both must match the prices created in Whop (WHOP_PLAN_PRO and WHOP_PLAN_PRO_YEAR). */
 export const PRO_PRICE = { month: 14.99, year: 119.99 };
 export const yearlySaving = () => 1 - PRO_PRICE.year / (PRO_PRICE.month * 12);
 export const INTERVALS = ['month', 'year'];

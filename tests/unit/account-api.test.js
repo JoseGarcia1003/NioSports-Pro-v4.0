@@ -20,14 +20,14 @@ afterEach(() => { for (const k of ['OWNER_USER_IDS', 'PREMIUM_GATING_ENABLED', '
 describe('account information', () => {
   it('tells a member the beta state but nothing about the settings', async () => {
     const body = await (await GET({ request })).json();
-    expect(body).toMatchObject({ plan: 'free', owner: false, beta: true, billing: { open: false, year: false } });
+    expect(body).toMatchObject({ plan: 'free', owner: false, beta: true, billing: { open: false } });
     expect(body).not.toHaveProperty('setup');
   });
   it('gives the owner yes/no answers, never a secret', async () => {
     env.OWNER_USER_IDS = 'u1';
     const body = await (await GET({ request })).json();
     expect(Object.values(body.setup).every(v => typeof v === 'boolean')).toBe(true);
-    expect(JSON.stringify(body)).not.toContain(env.STRIPE_SECRET_KEY);
+    expect(JSON.stringify(body)).not.toContain(env.WHOP_API_KEY);
   });
 });
 
